@@ -1,0 +1,92 @@
+# VAMIREO.erp
+
+Webbasierte Warenwirtschaft für Werkstätten – Lager, Einkauf, Produktion und Auftragsbearbeitung
+bis zur Rechnung mit E-Rechnung. Eigenständige Anwendung der VAMIREO-Familie.
+Lizenz: GPL-3.0-or-later, © Thomas Warnecke.
+
+## Herkunft
+
+VAMIREO.erp ist aus dem VAMIREO-Gesamtsystem herausgelöst (HL-002, Nr. 79):
+
+- **ERP-Fachteil:** VAMIREO 0.37.5, Commit `25d33ec` ([tomi-w80/VAMIREO](https://github.com/tomi-w80/VAMIREO)),
+  fachlich unverändert.
+- **Grundausstattung** (Anmeldung, Zwei-Faktor, Windows-Anmeldung, sys-Bereich, E-Mail, Handbücher,
+  Betrieb): VAMIREO.doku 0.5.5, Commit `b204eea`
+  ([tomi-w80/VAMIREO.doku](https://github.com/tomi-w80/VAMIREO.doku)).
+
+Die Git-Historie der Quellen ist nicht übernommen. Daten aus VAMIREO werden nicht übernommen;
+VAMIREO.erp startet mit leerer Datenbank.
+
+## Status
+
+**Version 0.1.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+der Abnahme ([`docs/ABNAHME.md`](docs/ABNAHME.md)), geplant ab 01.01.2027
+([`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md)).
+
+Vorhanden in 0.1.0:
+
+- Alle ERP-Funktionen wie in VAMIREO 0.37.5: Artikel, Lager und Lagerplätze, Buchen, Bestände,
+  Bewegungen, Stücklisten, Kunden und Lieferanten, Preise, Bestellvorschläge, Bestellungen,
+  Wareneingang, Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen mit E-Rechnung
+  (ZUGFeRD, XRechnung), Chargen, Fertigungsaufträge und -vorschläge, Röstprotokoll, Formulare für
+  Belege, CSV-Import, Kamera-Scan von QR-Codes
+- Rollen Lager, Lagerleitung, ERP-Administration, ERP-Revision und Auftragsbearbeitung; Rechte je
+  Rolle in sys pflegbar; Zuordnung zu Lagern über Lagergruppen
+- Fachbereiche für die Standorte unter erp → Einstellungen
+- Eigene Datenbank auf PostgreSQL 17 mit einer Grundmigration, die das Schema von 0.37.5 abbildet
+  (ein Test vergleicht beides)
+- Anmeldung mit lokalem Konto, Active Directory (eigene Zugangsgruppe) und Windows-Anmeldung über
+  Kerberos; Zwei-Faktor-Anmeldung Pflicht für die Systemadministration
+- Sys-Bereich nach VAMIREO.sys mit Benutzern und Rechten, Anbindungen, E-Mail-Versand,
+  Audit-Protokoll, Einstellungen (Links zu anderen VAMIREO-Anwendungen) und Info
+- Benutzer- und Administrationshandbuch in der Anwendung (sys → Info), durchsuchbar, mit
+  „?“-Hilfe auf den Seiten
+- Eigene App „VAMIREO.erp“ mit Seite „Keine Verbindung“; Bedienung auf Smartphone und Tablet
+- Betrieb unter eigener, einstellbarer Adresse hinter dem nginx der Einrichtung, auch neben
+  VAMIREO.doku auf demselben Docker-Host (eigener Port 8091, eigene Netze)
+- Betriebsskripte für Installation, Update, verschlüsselte Sicherung, Wiederherstellung,
+  Deinstallation und das erste Administratorkonto (`scripts/`)
+- CI: Backend (SQLite und PostgreSQL 17, Migrationen hin und zurück, Mailpit), Frontend,
+  Teststapel mit Compose, E2E mit Playwright und axe, Probelauf für Sicherung und
+  Wiederherstellung, ShellCheck, Trivy für Repository und Images
+
+Noch **nicht** vorhanden (geplante Version):
+
+- Neue Handbuchbilder aus dieser Anwendung und die Werkzeuge dafür (0.2.0); bis dahin zeigen die
+  Bilder im Handbuch den Stand von VAMIREO 0.37.5
+- Echtbetrieb (1.0.0) nach der Abnahme auf dem Server der Einrichtung
+- Fachliche Erweiterungen ab VAMIREO 0.38.0 (z. B. Mischen und Abfüllen, Lohnfertigung, Inventur):
+  nach 1.0.0
+
+## Schnellstart
+
+Installation und Betrieb hinter nginx: [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
+Administration: [`docs/ADMINISTRATION.md`](docs/ADMINISTRATION.md).
+
+```bash
+scripts/install --url https://erp.example.org
+```
+
+Entwicklung:
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml --env-file .env up --build
+```
+
+## Aufbau
+
+| Ordner / Datei | Inhalt |
+|---|---|
+| `backend/` | API (FastAPI, SQLAlchemy, Alembic), Worker, ERP-Fachteil in `app/erp/` und `app/api/erp/` |
+| `frontend/` | Oberfläche (React, Vite; ERP-Seiten in `src/erp/`) und Proxy-Container (nginx) |
+| `e2e/` | Browser-Tests (Playwright, axe) und Probelauf für den Betrieb |
+| `scripts/` | Installation, Update, Sicherung, Wiederherstellung |
+| `assets/branding/` | Logos |
+| `tools/` | Hilfsskripte für CI und Handbuch |
+| `docs/` | Pflichtenheft, Anforderungen, Architektur, Sicherheit, Betrieb, Handbücher, Entscheidungen |
+| `compose.yaml`, `compose.dev.yaml`, `compose.test.yaml` | Betrieb, Entwicklung, Test |
+| `VERSION`, `CHANGELOG.md` | einzige Quelle für Version und Änderungen |
+
+Maßgeblich sind außerdem die gemeinsamen technischen Anforderungen
+(`TECHNISCHE_ANFORDERUNGEN_VAMIREO.md` in [tomi-w80/VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys)).
+Abweichungen davon stehen in [`docs/decisions/0015-abweichungen-ta.md`](docs/decisions/0015-abweichungen-ta.md).
