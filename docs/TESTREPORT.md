@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.1.0 |
-| Stand | Branch `claude/erp-0.1.0` |
+| Stand | Branch `claude/erp-0.1.0`, Pull Request [#1](https://github.com/tomi-w80/VAMIREO.erp/pull/1) |
 | Datum | 15.12.2026 |
-| CI-Lauf | noch nicht gelaufen – die CI startet mit dem Pull Request |
+| CI-Lauf | [Lauf 49385295836](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/49385295836) auf `b2569d7`: alle 9 Jobs grün. Backend mit SQLite 800 / 15 / 0, mit PostgreSQL 17 und Test-KDC 812 / 3 / 0; Browser-Tests im Compose-Stapel 50 bestanden; Images, Compose, Probelauf (Installation 41 s, Wiederherstellung 25 s), Trivy und ShellCheck ohne Befund |
 | Geprüft von | Claude Code (lokal) |
 
 Erste Fassung von VAMIREO.erp als eigenständige Anwendung (ADR 0021, Nr. 79): ERP-Fachteil aus
@@ -34,8 +34,16 @@ VAMIREO.doku 0.5.5, eine Grundmigration, leerer Start ohne Datenübernahme.
 | Frontend-Tests | `npm test` | bestanden (39 Testdateien) | 269 / 0 / 0 |
 | Lint, Typprüfung, Build im Frontend | `npm run lint && npm run typecheck && npm run build` | bestanden; Build nur mit dem bekannten Hinweis zur Größe eines Bündels | – |
 | Browser-Tests mit axe (lokal, ohne Proxy) | `e2e/browser`, Playwright | bestanden (vor den letzten Textänderungen) | 50 / 0 / 0 |
-| Docker-Images, Compose-Stapel, Probelauf, Trivy | CI-Jobs `images`, `compose`, `probelauf`, `e2e` | **nicht lokal gelaufen** (kein Docker in der Arbeitsumgebung); prüft erst die CI | – |
-| ShellCheck | CI-Job `skripte` | nicht lokal gelaufen | – |
+| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI-Jobs `images`, `compose`, `probelauf`, `e2e`, `trivy`, `skripte` | lokal nicht gelaufen (kein Docker); in der CI bestanden, siehe CI-Lauf oben | – |
+
+### Korrekturen aus den ersten CI-Läufen
+
+- Lauf 49377866844: Die Grunddaten der Grundmigration (`backend/migrations/grunddaten_erp_0_37_5.sql`)
+  fehlten im Repository, weil `.gitignore` alle SQL-Dateien ausschloss. Datei eingecheckt, Ausnahme
+  ergänzt (`0aaa7b6`).
+- Lauf 49380085106: Der Probelauf erwartete Artikel und Partner aus `seed-demo`, das in VAMIREO.erp
+  nur Konten und Fachbereiche anlegt. Der Probelauf legt jetzt einen synthetischen Artikel und
+  Lieferanten (Nummer `0815`) selbst an (`b2569d7`); vorher lokal gegen eine laufende API geprüft.
 
 ### Handbuchbilder
 
