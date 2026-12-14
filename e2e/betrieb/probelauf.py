@@ -69,9 +69,29 @@ def counts() -> dict[str, int]:
     return result
 
 
+def testdaten(erik: Session) -> None:
+    """Ein synthetischer Artikel und ein Lieferant; seed-demo legt nur Konten und Fachbereiche an."""
+    status, units = erik.call("GET", "/erp/v1/units")
+    assert status == 200, f"Einheiten: {status}"
+    stk = next(u for u in units if u["code"] == "Stk")
+    status, _ = erik.call(
+        "POST",
+        "/erp/v1/items",
+        {"item_number": "0815", "name1": "Probelauf-Artikel", "item_type": "purchased", "unit_id": stk["id"]},
+    )
+    assert status == 201, f"Artikel anlegen: {status}"
+    status, _ = erik.call(
+        "POST", "/erp/v1/partners", {"partner_number": "0815", "name": "Probelauf-Lieferant", "is_supplier": True}
+    )
+    assert status == 201, f"Partner anlegen: {status}"
+
+
 def anlegen() -> None:
     FOLDER.mkdir(parents=True, exist_ok=True)
     PROBE.write_bytes(CONTENT)
+    status, erik = login("erik.erp")
+    assert status == 200, f"Anmeldung erik.erp: {status}"
+    testdaten(erik)
     zahlen = counts()
     assert zahlen["artikel"] > 0 and zahlen["partner"] > 0, zahlen
     COUNTS.write_text(json.dumps(zahlen))
