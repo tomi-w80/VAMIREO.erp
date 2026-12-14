@@ -10,6 +10,7 @@ secrets/
 # Daten, Backups, Uploads
 *.sql
 !backend/migrations/grundschema_*.sql
+!backend/migrations/grunddaten_*.sql
 *.dump
 *.backup
 backups/
