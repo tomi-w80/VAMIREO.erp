@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Update von VAMIREO.erp (HL-507, TA-B05).
+#
+#   scripts/update [vX.Y.Z] [--ohne-sicherung]
+#
+# 1. Sicherung mit scripts/backup (außer mit --ohne-sicherung)
+# 2. mit Versionsangabe: diesen Stand holen (git fetch --tags, git checkout vX.Y.Z)
+# 3. Abbilder neu bauen (mit aktualisierten Systempaketen) und Dienste neu starten;
+#    die API migriert die Datenbank beim Start (alembic upgrade head)
+# Bei einem Fehler nach Schritt 3: auf den vorigen Stand zurück (git checkout <alt>) und
+# scripts/restore mit der Sicherung aus Schritt 1.
+source "$(dirname "$0")/lib.sh"
+require_env
+TAG=""
+BACKUP=1
+for arg in "$@"; do
+  case "$arg" in
+    --ohne-sicherung) BACKUP=0 ;;
+    v[0-9]*) TAG="$arg" ;;
+    *) die "unbekannte Angabe: $arg" ;;
+  esac
+done
+before="$(cat VERSION)"
+if [ "$BACKUP" = 1 ]; then
+  "$ROOT/scripts/backup"
+else
+  warn "Update ohne vorherige Sicherung."
+fi
+if [ -n "$TAG" ]; then
+  need git
+  [ -z "$(git status --porcelain --untracked-files=no)" ] || die "Arbeitskopie hat Änderungen – bitte zuerst klären."
+  git fetch --tags --quiet
+  # lib.sh setzt umask 077 (Sicherungen, Geheimnisse). Die Programmdateien müssen aber für den
+  # Benutzer in den Containern lesbar bleiben – sonst startet die API nach dem Update nicht
+  # („docker-entrypoint.sh: Permission denied“, behoben in 0.5.3).
+  ( umask 022 && git checkout --quiet "$TAG" )
+fi
+info "Update von $before auf $(cat VERSION) ..."
+[ "${ERP_BUILD:-1}" = "0" ] || compose build --pull
+startpruefung
+compose up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${SERVICES[@]}"
+info "VAMIREO.erp $(api_version) läuft, Migrationsstand $(db_sql 'SELECT version_num FROM alembic_version')."

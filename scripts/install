@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Erstinstallation von VAMIREO.erp (HL-507, TA-B03/B05).
+#
+#   scripts/install --url https://erp.example.org [--nur-konfiguration]
+#
+# --nur-konfiguration legt nur .env und die Passphrase an und startet nichts – zum Prüfen von .env
+# vor dem ersten Start (Netze, UPSTREAM_PROXIES). Danach scripts/install ohne Angaben aufrufen.
+#
+# Legt .env aus .env.example an und erzeugt dabei die Geheimnisse (Sitzungsschlüssel,
+# Datenbankpasswort) sowie die Passphrase für Sicherungen in secrets/. Vorhandene Dateien werden
+# nie überschrieben. Danach werden die Abbilder gebaut und alle Dienste gestartet; die Datenbank
+# wird beim Start der API migriert. Ein Administratorkonto legt danach scripts/create-admin an.
+source "$(dirname "$0")/lib.sh"
+
+URL=""
+ONLY_CONFIG=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --url) URL="${2:-}"; shift 2 ;;
+    --nur-konfiguration) ONLY_CONFIG=1; shift ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    *) die "unbekannte Angabe: $1" ;;
+  esac
+done
+
+need docker; need openssl; need gpg "für verschlüsselte Sicherungen"
+docker compose version >/dev/null 2>&1 || die "Docker Compose (Plugin) fehlt."
+
+random() { openssl rand -base64 "$1" | tr -d '\n/+='; }
+set_env() {  # Schlüssel Wert – ersetzt die Zeile in .env
+  local tmp; tmp="$(mktemp "$ENV_FILE.XXXX")"
+  awk -v k="$1" -v v="$2" 'BEGIN{FS=OFS="="} $1==k{print k "=" v; done=1; next} {print} END{if(!done) print k "=" v}' \
+    "$ENV_FILE" > "$tmp" && mv "$tmp" "$ENV_FILE"
+}
+
+if [ -f "$ENV_FILE" ]; then
+  info "$ENV_FILE ist vorhanden und bleibt unverändert."
+  [ -z "$URL" ] || warn "--url wird ignoriert; die Adresse steht in $ENV_FILE (LH_PUBLIC_URL)."
+else
+  [ -n "$URL" ] || die "Adresse fehlt: scripts/install --url https://erp.example.org"
+  case "$URL" in https://*|http://127.0.0.1*|http://localhost*) ;; *) die "Adresse muss mit https:// beginnen." ;; esac
+  cp .env.example "$ENV_FILE"
+  chmod 600 "$ENV_FILE"
+  set_env LH_PUBLIC_URL "${URL%/}"
+  set_env LH_SECRET_KEY "$(random 48)"
+  set_env POSTGRES_PASSWORD "$(random 32)"
+  info "$ENV_FILE angelegt (Adresse ${URL%/}, Geheimnisse neu erzeugt)."
+fi
+grep -qiE '^(LH_SECRET_KEY|POSTGRES_PASSWORD)=.*change-me' "$ENV_FILE" \
+  && die "$ENV_FILE enthält noch Platzhalter (change-me) – bitte ersetzen."
+
+mkdir -p "$(dirname "$PASSPHRASE_FILE")"
+chmod 700 "$(dirname "$PASSPHRASE_FILE")"
+if [ -s "$PASSPHRASE_FILE" ]; then
+  info "Passphrase für Sicherungen ist vorhanden ($PASSPHRASE_FILE)."
+else
+  random 48 > "$PASSPHRASE_FILE"
+  chmod 600 "$PASSPHRASE_FILE"
+  info "Passphrase für Sicherungen erzeugt: $PASSPHRASE_FILE"
+  warn "Diese Datei zusätzlich getrennt von den Sicherungen aufbewahren – ohne sie ist keine Wiederherstellung möglich."
+fi
+
+if [ "$ONLY_CONFIG" = 1 ]; then
+  info "Konfiguration angelegt. $ENV_FILE prüfen, dann scripts/install ohne Angaben aufrufen."
+  exit 0
+fi
+
+info "Dienste bauen und starten (beim ersten Mal einige Minuten) ..."
+[ "${ERP_BUILD:-1}" = "0" ] || compose build
+startpruefung
+compose up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${SERVICES[@]}"
+info "VAMIREO.erp $(api_version) läuft."
+cat <<EOF
+
+Nächste Schritte:
+  1. Administratorkonto anlegen:     scripts/create-admin vorname.nachname --name "Vorname Nachname"
+  2. nginx der Einrichtung einrichten: docs/INSTALLATION.md, Abschnitt 6
+  3. Erste Sicherung prüfen:          scripts/backup
+EOF

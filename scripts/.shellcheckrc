@@ -1,0 +1,4 @@
+# SC2016: Variablen wie $POSTGRES_USER sollen absichtlich erst im Container ausgewertet werden.
+disable=SC2016
+external-sources=true
+source-path=SCRIPTDIR

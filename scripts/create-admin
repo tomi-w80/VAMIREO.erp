@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Lokales Administratorkonto anlegen (Systemadministration, HL-507).
+#
+#   scripts/create-admin benutzername [--name "Anzeigename"]
+#
+# Das Konto erhält nur die Rolle Systemadministration. Ein Startpasswort wird erzeugt und einmal
+# angezeigt; bei der ersten Anmeldung werden ein eigenes Passwort und die Zwei-Faktor-Anmeldung
+# eingerichtet (HL-401, TA-P04).
+source "$(dirname "$0")/lib.sh"
+[ $# -ge 1 ] || die "Benutzername fehlt: scripts/create-admin benutzername [--name \"Anzeigename\"]"
+require_env
+tty=-T
+[ -t 0 ] && tty=""
+# shellcheck disable=SC2086
+compose exec $tty api python -m app.cli create-admin "$@"

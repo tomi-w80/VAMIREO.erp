@@ -1,0 +1,301 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: lh_test
+          POSTGRES_USER: lh_test
+          POSTGRES_PASSWORD: lh_test_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lh_test" --health-interval 5s --health-retries 10
+      # Simulation eines Mailservers für TA-M09 (nimmt an, stellt nicht zu)
+      mailpit:
+        image: axllent/mailpit:v1.21.8
+        ports: ["1025:1025", "8025:8025"]
+    env:
+      LH_ENVIRONMENT: test
+      # Windows-Anmeldung mit echten Tickets eines lokalen MIT-KDC (HL-403, tests/kdc.py)
+      LH_TEST_KDC: required
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: MIT Kerberos (Bibliothek für gssapi, KDC für die Tests)
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            libkrb5-dev krb5-kdc krb5-admin-server krb5-user
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+      - name: E-Mail-Versand gegen Mailpit (TA-M09, Simulation)
+        env:
+          LH_TEST_SMTP_HOST: 127.0.0.1
+        run: pytest tests/test_mailpit.py
+      - name: Tests gegen PostgreSQL 17 inkl. Grundmigration und Schemavergleich (HL-201–203)
+        env:
+          LH_TEST_DATABASE_URL: postgresql+psycopg://lh_test:lh_test_only@localhost:5432/lh_test
+        run: pytest
+      - name: Migrationen gegen PostgreSQL 17 (hoch und runter)
+        env:
+          LH_DATABASE_URL: postgresql+psycopg://lh_test:lh_test_only@localhost:5432/lh_test
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          alembic check
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  handbuch-hinweis:
+    # TA-H03: weist auf Oberflächenänderungen ohne Handbuchänderung hin (nur Warnung)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: tools/handbuch-hinweis.sh "origin/${{ github.base_ref }}" HEAD
+
+  compose:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      BASE: http://127.0.0.1:8091
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
+        run: mkdir -p secrets && touch secrets/kerberos.keytab
+      - name: Testkonfiguration aus .env.example erzeugen (nur CI, keine echten Werte)
+        run: |
+          set -eu
+          cp .env.example .env
+          sed -i "s/^LH_SECRET_KEY=.*/LH_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')/" .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')/" .env
+      - name: Gesamtsystem im Testbetrieb starten (compose.test.yaml, ohne ClamAV)
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env up -d --build --wait --wait-timeout 300 db api proxy
+      - name: Nur ein Port, nur an 127.0.0.1 (HL-502)
+        run: |
+          set -eu
+          ports=$(docker compose -f compose.yaml -f compose.test.yaml --env-file .env ps --format '{{range .Publishers}}{{if .PublishedPort}}{{.URL}}:{{.PublishedPort}} {{end}}{{end}}' | tr ' ' '\n' | grep . | sort -u)
+          echo "$ports"
+          test "$ports" = "127.0.0.1:8091"
+      - name: Healthcheck, Version und Herkunftsprüfung über den Proxy-Container
+        run: |
+          set -eu
+          curl -fsS "$BASE/api/health/ready"
+          # fremde Herkunft wird abgewiesen (HL-505)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://boese.example.org' -H 'Content-Type: application/json' -d '{}' "$BASE/api/auth/login")
+          test "$code" = 403
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Origin: $BASE" -H 'Content-Type: application/json' -d '{"username":"x","password":"y"}' "$BASE/api/auth/login")
+          test "$code" = 401
+      - name: Cache-Vorgaben und Sicherheits-Header des Proxy-Containers
+        # Startseite darf nie ungefragt aus dem Zwischenspeicher kommen (sonst alte Oberfläche nach Updates)
+        run: |
+          set -eu
+          page=$(curl -fsSI "$BASE/")
+          echo "$page" | grep -qi '^cache-control: no-cache'
+          echo "$page" | grep -qi '^content-security-policy:'
+          # Kamera nur für den eigenen Kamera-Scan, kein Mikrofon
+          echo "$page" | grep -qi '^permissions-policy:.*camera=(self)'
+          echo "$page" | grep -qi '^permissions-policy:.*microphone=()'
+          # HSTS setzt nur der vorgeschaltete nginx (HL-503)
+          ! echo "$page" | grep -qi '^strict-transport-security:'
+          curl -fsS "$BASE/impressum" | grep -q '<div id="root">'
+          curl -fsS "$BASE/api/public/imprint" | grep -q '"text"'
+          curl -fsS "$BASE/datenschutz" | grep -q '<div id="root">'
+          curl -fsS "$BASE/api/public/privacy" | grep -q '"text"'
+          # Handbücher liegen in der Anwendung (HL-406), das PDF-Handbuch gibt es nicht mehr
+          curl -fsS "$BASE/handbuch" | grep -q '<div id="root">'
+          curl -fsS "$BASE/handbuch/administration" | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/handbook.pdf")" = 404
+          asset=$(curl -fsS "$BASE/" | grep -o '/assets/[^"]*\.js' | head -1)
+          headers=$(curl -fsSI "$BASE$asset")
+          echo "$headers" | grep -qi '^cache-control:.*immutable'
+          curl -fsSI "$BASE/sw.js" | grep -qi '^cache-control: no-cache'
+          # HL-410: Sicherheits-Header genau einmal, auch bei der API
+          api=$(curl -fsS -D - -o /dev/null "$BASE/api/health")  # GET: die API kennt kein HEAD
+          test "$(echo "$api" | grep -ci '^x-frame-options:')" = 1
+          test "$(echo "$api" | grep -ci '^x-content-type-options:')" = 1
+          echo "$api" | grep -qi '^content-security-policy:'
+          curl -fsSI "$BASE/handbuch" | grep -qi '^content-security-policy:'
+          # HL-408: eigener Name, Seite „Keine Verbindung“
+          curl -fsS "$BASE/manifest.webmanifest" | grep -q '"name": "VAMIREO.erp"'
+          curl -fsS "$BASE/offline.html" | grep -q 'Keine Verbindung'
+          curl -fsSI "$BASE/offline.css" | grep -qi '^content-type: text/css'
+      - name: Logs bei Fehler
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env logs --no-color
+
+  skripte:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Betriebsskripte prüfen (ShellCheck, HL-507)
+        run: |
+          shellcheck --version
+          shellcheck -x -s bash scripts/lib.sh scripts/install scripts/update scripts/backup \
+            scripts/restore scripts/uninstall scripts/create-admin scripts/reset-2fa \
+            e2e/betrieb/probelauf.sh \
+            tools/handbuch-hinweis.sh tools/image-rechte.sh
+
+  probelauf:
+    # Installation, Sicherung, Neuinstallation, Startprüfung, Wiederherstellung und Update über die
+    # Betriebsskripte – nur Demodaten.
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, skripte]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
+        run: mkdir -p secrets && touch secrets/kerberos.keytab
+      - name: Arbeitskopie nur für den Eigentümer lesbar (wie nach git checkout mit umask 077)
+        run: chmod -R go-rwx backend frontend docs VERSION CHANGELOG.md
+      - name: Abbilder bauen
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env.example build api proxy
+      - name: Probelauf Installation, Sicherung und Wiederherstellung (HL-507)
+        run: e2e/betrieb/probelauf.sh
+      - name: Logs bei Fehler
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env logs --no-color
+
+  e2e:
+    # Browser-Tests mit axe (HL-601, HL-603, TA-T01): hell und dunkel, Telefon 360 px und Tablet
+    # (HL-412). Nur synthetische Demodaten in einer frischen Datenbank.
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      E2E_BASE_URL: http://127.0.0.1:8091
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
+        run: mkdir -p secrets && touch secrets/kerberos.keytab
+      - name: Testkonfiguration aus .env.example erzeugen (nur CI, keine echten Werte)
+        run: |
+          set -eu
+          cp .env.example .env
+          sed -i "s/^LH_SECRET_KEY=.*/LH_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')/" .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')/" .env
+      - name: Teststapel starten und Demodaten anlegen
+        run: |
+          set -eu
+          docker compose -f compose.yaml -f compose.test.yaml --env-file .env up -d --build --wait --wait-timeout 300 db api proxy
+          docker compose -f compose.yaml -f compose.test.yaml --env-file .env exec -T api python -m app.cli seed-demo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/browser/package-lock.json
+      - name: Playwright installieren
+        working-directory: e2e/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Browser-Tests (Playwright mit axe)
+        working-directory: e2e/browser
+        run: npx playwright test
+      - name: Bericht bei Fehler
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-bericht
+          path: |
+            e2e/browser/bericht
+            e2e/browser/ergebnisse
+          retention-days: 7
+      - name: Logs bei Fehler
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env logs --no-color api proxy
+
+  images:
+    # Images bauen und mit Trivy prüfen (TA-T01): API (auch Worker) und Proxy
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      TRIVY_VERSION: "0.77.0"
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
+        run: mkdir -p secrets && touch secrets/kerberos.keytab
+      - name: Arbeitskopie nur für den Eigentümer lesbar (wie nach git checkout mit umask 077)
+        run: chmod -R go-rwx backend frontend docs VERSION CHANGELOG.md
+      - name: Images bauen
+        run: |
+          set -eu
+          cp .env.example .env
+          docker compose --env-file .env build api proxy
+          docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep vamireo-erp
+      - name: Dateirechte in den Images (Benutzer der Container darf alles lesen, 0.5.3)
+        run: tools/image-rechte.sh
+      - name: Trivy installieren
+        run: |
+          set -eu
+          f="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$f" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$f"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" trivy
+      - name: Images prüfen (Trivy)
+        run: |
+          set -u
+          # Beide Images prüfen und erst danach scheitern, damit jeder Befund sichtbar ist
+          fehler=0
+          for image in vamireo-erp-api vamireo-erp-proxy; do
+            echo "== $image"
+            "$RUNNER_TEMP/trivy" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+              --exit-code 1 --format table "$image:latest" || fehler=1
+          done
+          exit "$fehler"
+
+  trivy:
+    runs-on: ubuntu-latest
+    env:
+      # Feste Version, Download mit Prüfsumme statt einer Action mit verschiebbarem Tag
+      TRIVY_VERSION: "0.77.0"
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy installieren
+        run: |
+          set -eu
+          f="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$f" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$f"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" trivy
+      - name: Abhängigkeiten, Secrets und Konfiguration prüfen (Trivy)
+        run: >-
+          "$RUNNER_TEMP/trivy" fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL
+          --ignore-unfixed --exit-code 1 --format table .
