@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.erp 0.1.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und geplant.
+Stand: VAMIREO.erp 0.2.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und geplant.
 Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von Anforderungen
 zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -110,8 +110,11 @@ cd e2e/browser && npm ci && E2E_BASE_URL=http://127.0.0.1:8091 npx playwright te
 
 Braucht einen laufenden Stapel mit Demokonten, Ablauf in [`e2e/README.md`](../e2e/README.md).
 - `barrierefreiheit.spec.ts`: axe mit WCAG 2.0/2.1/2.2 A und AA auf Anmeldung, Impressum,
-  ERP-Seiten des Lagers (Artikel, Lager, Buchen, Bestände, Bewegungen) und sys-Seiten; schwere und
-  kritische Verstöße lassen den Test scheitern (HL-603).
+  allen ERP-Seiten von Lager, Lagerleitung (Einkauf, Fertigung, Partner, Chargen),
+  Auftragsbearbeitung und ERP-Administration (Einstellungen) sowie den sys-Seiten, hell und
+  dunkel; schwere und kritische Verstöße lassen den Test scheitern (HL-603).
+- `ablaeufe.spec.ts`: Fachbereich anlegen und doppelt anlegen, Navigation des Lagers ohne
+  Einstellungen und Verkaufsbelege, default deny am Server (403 ohne Recht, 401 ohne Anmeldung).
 - `mobil.spec.ts`: kein waagerechtes Scrollen, Navigation als Schublade, Bedienelemente
   mindestens 44 px (HL-412).
 
@@ -134,8 +137,9 @@ Braucht einen laufenden Stapel mit Demokonten, Ablauf in [`e2e/README.md`](../e2
 
 ## 2. Geplant – noch nicht vorhanden
 
-- 0.2.0: Browser-Tests für weitere ERP-Seiten (Einkauf, Auftragsbearbeitung, Fertigung,
-  Einstellungen) mit axe und auf dem Telefon; Werkzeuge für neue Handbuchbilder.
+- Telefon und Tablet: Bisher prüft `mobil.spec.ts` nur die Seiten des Lagers. Die Masken der
+  Lagerleitung, der Auftragsbearbeitung und der Einstellungen werden am Arbeitsplatz bedient und
+  sind auf dem Telefon noch nicht eigens geprüft.
 
 ## 3. Manuelle Prüfungen
 
