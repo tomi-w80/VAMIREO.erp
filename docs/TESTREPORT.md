@@ -14,10 +14,10 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.2.2 |
-| Stand | Branch `claude/erp-0.2.2` |
+| Stand | Branch `claude/erp-0.2.2`, Commit `599fa4d` |
 | Datum | 15.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
-| Geprüft von | Claude Code (lokal) |
+| CI-Lauf | [49557307876](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/49557307876): alle 9 Jobs bestanden (skripte, trivy, backend, handbuch-hinweis, frontend, images, probelauf, compose, e2e) |
+| Geprüft von | Claude Code (lokal und CI) |
 
 Korrekturen aus der Abnahme auf dem Server: Ohne Verbindung gab es keinen Hinweis (M6), ein doppelt
 eingetragener Variablenname in `LH_KERBEROS_SERVICE_PRINCIPAL` fiel erst im Selbsttest auf, und ohne
@@ -37,7 +37,7 @@ Schemaänderung.
 | Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 839 / 3 / 1 |
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend | `npm run lint && npm run typecheck && npx vitest run && npm run build` | bestanden | 282 / 0 / 0 |
-| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI | lokal nicht gelaufen (kein Docker); folgt mit der CI | – |
+| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI | bestanden im CI-Lauf 49557307876 (Jobs images, compose, probelauf, trivy, skripte) | – |
 
 Neues Handbuchbild `keine-verbindung.jpg` (Benutzerhandbuch Kapitel 5) mit `tools/handbuch-bilder.cjs`
 (Schritt `keine-verbindung`) aus den Handbuch-Demodaten aufgenommen und angesehen. In zwei Testdateien
