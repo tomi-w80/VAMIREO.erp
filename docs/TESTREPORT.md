@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.2.0 |
-| Stand | Branch `claude/erp-0.2.0` |
+| Stand | Branch `claude/erp-0.2.0`, Pull Request [#2](https://github.com/tomi-w80/VAMIREO.erp/pull/2) |
 | Datum | 15.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49487690462](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/49487690462) auf `238e88a`: alle 9 Jobs grün. Backend mit SQLite 797 / 15 / 0, mit PostgreSQL 17 und Test-KDC 809 / 3 / 0; Browser-Tests im Compose-Stapel 102 bestanden; Images, Compose, Probelauf (Installation 42 s, Wiederherstellung 25 s), Trivy und ShellCheck ohne Befund |
 | Geprüft von | Claude Code (lokal) |
 
 Handbuchbilder aus VAMIREO.erp selbst, Werkzeuge dafür in `tools/`, ungenutzte Reste aus doku
@@ -34,7 +34,7 @@ entfallen und durch Tests der verbleibenden Hilfen ersetzt sind.
 | Frontend-Tests | `npm test` | bestanden (39 Testdateien) | 269 / 0 / 0 |
 | Lint, Typprüfung, Build im Frontend | `npm run lint && npm run typecheck && npm run build` | bestanden; Build nur mit dem bekannten Hinweis zur Größe eines Bündels | – |
 | Browser-Tests mit axe (lokal, ohne Proxy) | `e2e/browser`, Playwright, frische Datenbank mit `seed-demo` | bestanden | 102 / 0 / 0 |
-| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI-Jobs `images`, `compose`, `probelauf`, `e2e`, `trivy`, `skripte` | lokal nicht gelaufen (kein Docker); folgt mit der CI | – |
+| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI-Jobs `images`, `compose`, `probelauf`, `e2e`, `trivy`, `skripte` | lokal nicht gelaufen (kein Docker); in der CI bestanden, siehe CI-Lauf oben | – |
 
 Neu in den Browser-Tests (`ablaeufe.spec.ts`, `barrierefreiheit.spec.ts`):
 
