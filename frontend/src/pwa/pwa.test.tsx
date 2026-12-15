@@ -180,7 +180,7 @@ describe("Service Worker im Ablauf (TA-W02, TA-W03)", () => {
     expect(sw.stores.has("vamireo-erp-9.9.9")).toBe(true);
     expect(await sw.request("/handbuch", "navigate")).toBe("netz:/");
     sw.stores.get("vamireo-erp-9.9.9")!.delete("/");
-    expect(await sw.request("/klienten", "navigate")).toBe("netz:/offline.html");
+    expect(await sw.request("/lager", "navigate")).toBe("netz:/offline.html");
   });
 
   it("speichert mit Verbindung geladene Seiten nicht", async () => {

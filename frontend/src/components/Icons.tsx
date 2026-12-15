@@ -21,64 +21,6 @@ function Svg({ size = 28, children }: IconProps & { children: React.ReactNode })
   );
 }
 
-/** Betreuungsdokumentation: Person mit Herz */
-export function IconCare(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle cx="9" cy="7" r="3.2" />
-      <path d="M3.5 20v-1.2A4.8 4.8 0 0 1 8.3 14h1.4a4.8 4.8 0 0 1 3 1" />
-      <path d="M17.5 20.5s-4-2.4-4-5.1a2 2 0 0 1 4-0.6 2 2 0 0 1 4 0.6c0 2.7-4 5.1-4 5.1Z" />
-    </Svg>
-  );
-}
-
-/** Gruppendokumentation: drei Personen */
-export function IconGroup(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle cx="12" cy="7.5" r="2.8" />
-      <circle cx="5.2" cy="9.5" r="2.2" />
-      <circle cx="18.8" cy="9.5" r="2.2" />
-      <path d="M7.5 19.5v-1a4.5 4.5 0 0 1 9 0v1" />
-      <path d="M2 18.5v-.5a3.2 3.2 0 0 1 4.6-2.9" />
-      <path d="M22 18.5v-.5a3.2 3.2 0 0 0-4.6-2.9" />
-    </Svg>
-  );
-}
-
-/** Maßnahmennachweis: Klemmbrett mit Haken */
-export function IconMeasure(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="5" y="4.5" width="14" height="16.5" rx="2" />
-      <path d="M9 4.5V3.8A1.3 1.3 0 0 1 10.3 2.5h3.4A1.3 1.3 0 0 1 15 3.8v.7" />
-      <path d="M9 4.5h6v1.5H9z" />
-      <path d="m8.8 13.2 2.2 2.2 4.4-4.6" />
-    </Svg>
-  );
-}
-
-/** Meine Klienten: Karteikarte mit Person */
-export function IconClients(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="2.5" y="4.5" width="19" height="15" rx="2" />
-      <circle cx="8.5" cy="11" r="2.3" />
-      <path d="M5 16.5a3.6 3.6 0 0 1 7 0" />
-      <path d="M14.5 9.5h4.5M14.5 12.5h4.5M14.5 15.5h3" />
-    </Svg>
-  );
-}
-
-/** Schnelldokumentation: Blitz */
-export function IconQuick(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8Z" />
-    </Svg>
-  );
-}
-
 /** Übersicht: Haus */
 export function IconHome(props: IconProps) {
   return (
@@ -98,39 +40,6 @@ export function IconDocs(props: IconProps) {
       <path d="M14.5 3.5V8H19" />
       <path d="M10 12h6M10 15h6M10 18h4" />
       <path d="M4.5 6.5v15h11" />
-    </Svg>
-  );
-}
-
-/** Neue Dokumentation: Dokument mit Plus */
-export function IconNewDoc(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M13.5 3.5H6v17h12V8z" />
-      <path d="M13.5 3.5V8H18" />
-      <path d="M12 11v6M9 14h6" />
-    </Svg>
-  );
-}
-
-/** Kontakte: Adressbuch */
-export function IconContacts(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="5" y="3" width="14" height="18" rx="2" />
-      <circle cx="12" cy="10" r="2.5" />
-      <path d="M8.5 17a3.5 3.5 0 0 1 7 0" />
-      <path d="M3 7h2M3 12h2M3 17h2" />
-    </Svg>
-  );
-}
-
-/** Kataloge: Liste mit Markierungen */
-export function IconCatalog(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M9 6h11M9 12h11M9 18h11" />
-      <path d="M4 5.5h1.5V7H4zM4 11.5h1.5V13H4zM4 17.5h1.5V19H4z" />
     </Svg>
   );
 }
@@ -158,33 +67,12 @@ export function IconInfo(props: IconProps) {
   );
 }
 
-/** Benachrichtigungen: Glocke */
-export function IconBell(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" />
-      <path d="M10 20.5a2 2 0 0 0 4 0" />
-    </Svg>
-  );
-}
-
 /** Mein Profil / Einstellungen: Zahnrad */
 export function IconGear(props: IconProps) {
   return (
     <Svg {...props}>
       <path d="M10.12 4.95 L10.38 2.54 L13.62 2.54 L13.88 4.95 L15.66 5.68 L17.54 4.16 L19.84 6.46 L18.32 8.34 L19.05 10.12 L21.46 10.38 L21.46 13.62 L19.05 13.88 L18.32 15.66 L19.84 17.54 L17.54 19.84 L15.66 18.32 L13.88 19.05 L13.62 21.46 L10.38 21.46 L10.12 19.05 L8.34 18.32 L6.46 19.84 L4.16 17.54 L5.68 15.66 L4.95 13.88 L2.54 13.62 L2.54 10.38 L4.95 10.12 L5.68 8.34 L4.16 6.46 L6.46 4.16 L8.34 5.68Z" />
       <circle cx="12" cy="12" r="3.2" />
-    </Svg>
-  );
-}
-
-/** Diktieren: Mikrofon */
-export function IconMic(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" />
-      <path d="M12 18v3M8.5 21h7" />
     </Svg>
   );
 }
@@ -211,97 +99,6 @@ export function IconSidebar(props: IconProps) {
   );
 }
 
-/** Favorit: Stern (gefüllt, wenn aktiv) */
-export function IconStar({ size = 22, filled = false }: IconProps & { filled?: boolean }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill={filled ? "currentColor" : "none"}
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1-4.5-4.3 6.1-.8z" />
-    </svg>
-  );
-}
-
-/** Fällig: Kalender */
-export function IconCalendar(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
-      <path d="M3.5 10h17M8 3v4M16 3v4" />
-    </Svg>
-  );
-}
-
-/** Hinweise: Sprechblase */
-export function IconHint(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M4 5.5h16v11H11l-4.5 3.5v-3.5H4z" />
-    </Svg>
-  );
-}
-
-/** Geburtstag: Torte mit Kerze */
-export function IconCake(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M4 20.5v-7a1.5 1.5 0 0 1 1.5-1.5h13a1.5 1.5 0 0 1 1.5 1.5v7z" />
-      <path d="M4 16c1.3 0 1.3 1 2.7 1s1.3-1 2.6-1 1.4 1 2.7 1 1.3-1 2.7-1 1.3 1 2.6 1S18.7 16 20 16" />
-      <path d="M12 12V8.5M12 6.2c.9-.9.9-1.8 0-3-.9 1.2-.9 2.1 0 3z" />
-    </Svg>
-  );
-}
-
-/** Suche: Lupe */
-export function IconSearch(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle cx="10.5" cy="10.5" r="6" />
-      <path d="m15 15 5 5" />
-    </Svg>
-  );
-}
-
-/** Kachelansicht */
-export function IconGrid(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="4" y="4" width="6.5" height="6.5" rx="1" />
-      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1" />
-      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1" />
-      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" />
-    </Svg>
-  );
-}
-
-/** Zuletzt geöffnet: Uhr */
-export function IconClock(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 7.5V12l3 2" />
-    </Svg>
-  );
-}
-
-/** Mitteilungen: Papierflieger */
-export function IconMessage(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M20.5 3.5 3 10.5l6.5 2.5 2.5 6.5z" />
-      <path d="M9.5 13 20.5 3.5" />
-    </Svg>
-  );
-}
-
 /** Artikel / Paket (VAMIREO.erp) */
 export function IconBox(props: IconProps) {
   return (
@@ -318,17 +115,6 @@ export function IconWarehouse(props: IconProps) {
     <Svg {...props}>
       <path d="M2.5 9 12 4l9.5 5v11.5h-19z" />
       <path d="M6.5 20.5v-8h11v8M6.5 15.5h11" />
-    </Svg>
-  );
-}
-
-/** Geschäftspartner */
-export function IconHandshake(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="m2.5 11 4-4 4 1.5 3-1.5 4 1 4 3" />
-      <path d="m6.5 7 5.5 7.5a1.6 1.6 0 0 0 2.4.2l.6-.6M9 13.5l2.2 2.6a1.5 1.5 0 0 0 2.2.1M17.5 9l-3.5 1.5-2.5-1" />
-      <path d="M2.5 11v5l3 1M21.5 11.5v4.5l-3 1" />
     </Svg>
   );
 }
@@ -381,18 +167,6 @@ export function IconJournal(props: IconProps) {
       <path d="M4 5h10M4 10h8M4 15h6" />
       <circle cx="17" cy="16" r="4.5" />
       <path d="M17 13.8V16l1.6 1" />
-    </Svg>
-  );
-}
-
-/** Stückliste (Baum aus Teilen) */
-export function IconTree(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="9" y="3" width="6" height="4.5" rx="1" />
-      <rect x="3" y="16.5" width="6" height="4.5" rx="1" />
-      <rect x="15" y="16.5" width="6" height="4.5" rx="1" />
-      <path d="M12 7.5V12M6 16.5V12h12v4.5" />
     </Svg>
   );
 }
