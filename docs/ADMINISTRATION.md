@@ -44,6 +44,7 @@ auch fachlich arbeitet, hat zwei Konten.
   Systemadministration mit hinterlegter Adresse. Ein- und ausschalten lässt er sich unter
   sys → Einstellungen (Kapitel A5).
 
+![Die Benutzerliste (Demodaten)](bilder/benutzer.jpg)
 
 **Erstes Konto der Systemadministration:** legt der Betrieb auf dem Server an (Betriebshandbuch).
 Bei der ersten Anmeldung vergeben Sie ein eigenes Passwort und richten die Zwei-Faktor-Anmeldung ein.
@@ -101,6 +102,7 @@ Schaltfläche **Mit Windows-Anmeldung anmelden**. Konten aus der Windows-Anmeldu
 gleiche Zugangsgruppe, beim ersten Mal ein Konto ohne Rollen, keine Sys-Rechte. Die Keytab legt der
 Betrieb auf dem Server ab (Teil B, Kapitel B5).
 
+![Sys → Verzeichnisdienst: Bereich Windows-Anmeldung mit Zustand, Kerberos-Bereich und Keytab ohne Schlüssel (Demodaten)](bilder/windows-anmeldung.jpg)
 
 ## A4. E-Mail-Versand
 
@@ -117,6 +119,7 @@ das bisherige erhalten. Solange hier nichts gespeichert ist, gelten die Werte au
 der Hinweis über dem Formular sagt, welche gerade gelten. Zertifikatsname, eigene
 Zertifizierungsstelle und Zeitlimit stehen unter **Weitere Einstellungen** (Betriebshandbuch).
 
+![Die Einstellungen des Mailservers; hier gelten noch die Werte aus der Installation (Demodaten)](bilder/mailserver.jpg)
 
 **Testmail:** Geben Sie eine Adresse ein (leer = Ihre eigene) und wählen Sie **Testmail senden**.
 Schlägt der Versand fehl, nennt VAMIREO.erp die Ursache, z. B. Anmeldung, Zertifikat oder
@@ -135,6 +138,7 @@ nicht erreichbar) bis zu fünfmal mit wachsendem Abstand erneut. Das Protokoll z
 Worker-Dienst zuletzt gelaufen ist, und listet die Aufträge mit Empfänger, Art, Zustand, Versuchen
 und Zeitpunkten – ohne Inhalte. Filtern Sie nach **Zustand**, **Art** und Zeitraum (**Von**, **Bis**).
 
+![Das Versandprotokoll mit Aufträgen in verschiedenen Zuständen (Demodaten)](bilder/mailversand.jpg)
 
 - **wartet** und **wird gesendet:** Der Auftrag ist noch in Arbeit.
 - **gesendet**, **unterdrückt** (z. B. Konto inzwischen gesperrt oder ohne passende Rolle) und
@@ -155,7 +159,8 @@ Protokoll.
 ## A5. Einstellungen
 
 sys → System → **Einstellungen**, Abschnitt **VAMIREO-Anwendungen:** Links zu den anderen
-VAMIREO-Anwendungen der Einrichtung, z. B. VAMIREO.erp. Jede Zeile hat einen Namen und eine Adresse;
+VAMIREO-Anwendungen der Einrichtung; vorbelegt sind VAMIREO.doku, VAMIREO.project und
+VAMIREO.recruiting. Jede Zeile hat einen Namen und eine Adresse;
 mit den Pfeilen legen Sie die Reihenfolge fest, **Anwendung hinzufügen** ergänzt eine weitere.
 
 - Ein Link erscheint unten im Menü erst, wenn eine Adresse eingetragen ist.
@@ -164,6 +169,7 @@ mit den Pfeilen legen Sie die Reihenfolge fest, **Anwendung hinzufügen** ergän
 - Nach dem **Speichern** erscheinen die Links nach dem nächsten Neuladen der Seite. Jede Änderung
   steht mit dem vorherigen und dem neuen Stand im Audit-Protokoll.
 
+![Die Einstellungen mit den Links zu anderen VAMIREO-Anwendungen (Demodaten)](bilder/einstellungen.jpg)
 
 Abschnitt **Hinweis auf neue Versionen:** Ist das Häkchen gesetzt, erhalten nach einem Update alle
 aktiven Konten mit der Rolle Lagerleitung, ERP- oder Systemadministration und hinterlegter
@@ -184,6 +190,7 @@ Aktionen wie Buchungen, Freigaben und ausgegebene Belege. Neueste Einträge steh
   Passwörter. Lange Angaben wie „vorher/nachher“ klappen Sie mit einem Klick auf.
 - Einträge lassen sich nicht ändern oder löschen.
 
+![Das Audit-Protokoll mit Filtern (Demodaten)](bilder/audit-protokoll.jpg)
 
 ## A7. Info
 
