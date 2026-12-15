@@ -1,5 +1,6 @@
 """Zentrale Konfiguration – ausschließlich über Umgebungsvariablen (TECH-003)."""
 
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -163,6 +164,19 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
+    def _check_kerberos_principal(self) -> "Settings":
+        # Ein falsch eingetragener Prinzipal fällt sonst erst bei der Windows-Anmeldung auf
+        # (z. B. doppelt eingetragener Variablenname in .env, Probeinstallation 0.2.1).
+        value = self.kerberos_service_principal.strip()
+        if value and not _gueltiger_prinzipal(value):
+            raise ValueError(
+                "LH_KERBEROS_SERVICE_PRINCIPAL hat nicht die Form HTTP/<Hostname>@<BEREICH> "
+                "(z. B. HTTP/erp.example.org@EXAMPLE.LOCAL) – nur der Wert, ohne Variablennamen, "
+                "Anführungszeichen oder Leerzeichen."
+            )
+        return self
+
+    @model_validator(mode="after")
     def _forbid_unsafe_production(self) -> "Settings":
         # Produktion darf nicht mit Platzhalter-Geheimnissen starten (TECH-003).
         if self.environment == "production":
@@ -194,3 +208,11 @@ def _gueltiger_dn(value: str) -> bool:
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+_PRINZIPAL = re.compile(r"HTTP/[A-Za-z0-9.-]+@[A-Za-z0-9.-]+")
+
+
+def _gueltiger_prinzipal(value: str) -> bool:
+    """Dienstprinzipal der Windows-Anmeldung: HTTP/<Hostname>@<BEREICH> (TA-SSO19)."""
+    return _PRINZIPAL.fullmatch(value) is not None
