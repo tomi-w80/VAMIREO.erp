@@ -30,7 +30,7 @@ keine Änderung an der Oberfläche.
 | Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
 |---|---|---|---|
 | Neue Tests | `pytest tests/test_ldap_dn.py` und `test_falscher_basis_dn_zeigt_meldung_statt_serverfehler` | bestanden: gültige und ungültige Basis- und Gruppen-DN, Startprüfung mit Meldung ohne Geheimnisse, Suche mit Fehler bei `members`, `check` und `find`, API antwortet mit 502 und Meldung statt 500 | 17 / 0 / 0 |
-| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung); gezählt aus der Fortschrittsausgabe, weil die Abschlusszeile beim ersten Lauf fehlte – Wiederholung läuft | 814 / 15 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung); vollständige Wiederholung mit Rückgabewert 0 | 814 / 15 / 0 |
 | Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16); ein erster Lauf brach ab, weil die lokale Datenbank zwischendurch ausfiel, und wurde wiederholt | 825 / 3 / 1 |
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend | unverändert | nicht erneut gelaufen | – |
