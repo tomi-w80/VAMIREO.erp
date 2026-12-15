@@ -116,7 +116,8 @@ Braucht einen laufenden Stapel mit Demokonten, Ablauf in [`e2e/README.md`](../e2
 - `ablaeufe.spec.ts`: Fachbereich anlegen und doppelt anlegen, Navigation des Lagers ohne
   Einstellungen und Verkaufsbelege, default deny am Server (403 ohne Recht, 401 ohne Anmeldung).
 - `mobil.spec.ts`: kein waagerechtes Scrollen, Navigation als Schublade, Bedienelemente
-  mindestens 44 px (HL-412).
+  mindestens 44 px (HL-412); ohne Verbindung (Netz im Browser abgeschaltet): Hinweis erscheint und
+  verschwindet nach dem Wiederverbinden, Start ohne Netz zeigt „Keine Verbindung“ (TA-W02, 0.2.2).
 
 ### 1.7 CI
 

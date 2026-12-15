@@ -165,6 +165,27 @@ describe("Menge im Bestellvorschlag", () => {
     });
   });
 
+  it("übernimmt die gespeicherte Handmenge nach dem Neuladen", async () => {
+    let saved = false;
+    mockApi((url) => {
+      if (url.includes("/quantity")) {
+        saved = true;
+        return json(proposal({ quantity: "30", manual_quantity: "30" }));
+      }
+      return json([
+        saved ? proposal({ quantity: "30", manual_quantity: "30" }) : proposal(),
+      ]);
+    });
+    render(<Proposals me={LEAD} onOpen={() => {}} />);
+    const input = await screen.findByLabelText("Bestellmenge 400010");
+    fireEvent.change(input, { target: { value: "30" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(saved).toBe(true));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Bestellmenge 400010")).toHaveValue("30"),
+    );
+  });
+
   it("zeigt ohne Freigaberecht nur die Menge", async () => {
     mockApi(() => json([proposal()]));
     render(<Proposals me={READER} onOpen={() => {}} />);

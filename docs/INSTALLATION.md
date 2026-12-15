@@ -973,6 +973,8 @@ Einstellungen aus der Probezeit werden dabei neu eingetragen. Ablauf als Checkli
 | Größere Uploads scheitern mit „413 Request Entity Too Large“ | `client_max_body_size` fehlt im nginx der Einrichtung (Standard dort 1 MB, Abschnitt 6). |
 | Testmail schlägt fehl | Die Meldung nennt die Ursache (Abschnitt 12). |
 | Hinweis auf neue Versionen kommt nicht an | Versand aus, Empfänger ohne Adresse oder Worker läuft nicht: sys → E-Mail-Versand → Versandprotokoll (Abschnitt 12). |
+| Startprüfung: „LH_KERBEROS_SERVICE_PRINCIPAL hat nicht die Form HTTP/<Hostname>@<BEREICH>“ | In `.env` nur den Wert eintragen, z. B. `LH_KERBEROS_SERVICE_PRINCIPAL=HTTP/erp.example.org@FIRMA.LOCAL` – ohne doppelten Variablennamen und ohne Anführungszeichen; danach `--force-recreate api worker` (Abschnitt 15). |
+| Unter sys → Verzeichnisdienst fehlt der Bereich „Windows-Anmeldung“ | Das angemeldete Konto hat die Rolle Verzeichnisadministration nicht: `docker compose --env-file .env exec api python -m app.cli grant-directory-admin <Konto>`, dann ab- und wieder anmelden. |
 | Startprüfung: „LH_LDAP_BASE_DN ist kein gültiger LDAP-Name (DN)“ oder Verzeichnisdienst: „Die Suche im Verzeichnis ist fehlgeschlagen“ | Basis-DN als `DC=firma,DC=local` eintragen, nicht als Domänenname; Gruppe als Name oder vollständiger DN (Abschnitt 13.5). |
 | AD-Verbindungstest: Zertifikatsdatei nicht gefunden | Datei liegt nicht in `certs/` des Installationsverzeichnisses oder Name weicht ab (Abschnitt 13.3). |
 | Windows-Anmeldung klappt nicht | Tabellen in Abschnitt 15.8 und Selbsttest `kerberos-test` (15.7). |

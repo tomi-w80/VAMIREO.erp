@@ -67,14 +67,14 @@ describe("Active Directory", () => {
       if (url.endsWith("/admin/kerberos")) return json(KERBEROS_OFF);
       return json({
         enabled: true,
-        host: "ad01.wfb-weddersleben.local",
+        host: "ad01.beispiel.local",
         port: 636,
         security: "ldaps",
         tls_name: null,
         ca_file: "/etc/vamireo/certs/ad01.pem",
-        base_dn: "DC=wfb-weddersleben,DC=local",
+        base_dn: "DC=beispiel,DC=local",
         group: "grp_vamireo_benutzer",
-        bind_user: "vamireo@wfb-weddersleben.local",
+        bind_user: "vamireo@beispiel.local",
         recheck_minutes: 15,
       });
     });
@@ -90,6 +90,26 @@ describe("Active Directory", () => {
     render(<AdminDirectory me={ME} />);
     expect(await screen.findByText(/sieht nur die Verzeichnisadministration/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Verbindung testen" })).toBeNull();
+  });
+
+  it("zeigt ohne Verzeichnisadministration, wie die Windows-Anmeldung eingerichtet wird (0.2.2)", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      String(input).includes("/members") ? json([]) : String(input).includes("/users") ? json([]) : json({ enabled: true }),
+    );
+    render(<AdminDirectory me={ME} />);
+    const hinweis = await screen.findByRole("note");
+    expect(hinweis).toHaveTextContent("Verzeichnisadministration");
+    expect(hinweis).toHaveTextContent("grant-directory-admin");
+    expect(screen.queryByRole("button", { name: /Windows-Anmeldung.*speichern|Speichern/ })).toBeNull();
+  });
+
+  it("zeigt der Verzeichnisadministration die Einrichtung statt des Hinweises", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      String(input).endsWith("/admin/kerberos") ? json(KERBEROS_OFF) : json({ enabled: true }),
+    );
+    render(<AdminDirectory me={{ ...ME, roles: ["directory_admin"] }} />);
+    expect(await screen.findByRole("heading", { name: "Windows-Anmeldung" })).toBeInTheDocument();
+    expect(screen.queryByText(/grant-directory-admin/)).toBeNull();
   });
 
   it("übernimmt ausgewählte Mitglieder wie ein bestehendes Konto", async () => {

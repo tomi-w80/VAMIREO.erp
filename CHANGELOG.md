@@ -9,6 +9,22 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.2.2] - 2026-12-15 – Hinweis ohne Verbindung, Prüfung des Dienstprinzipals
+
+### Hinzugefügt
+
+- Hinweis „Keine Verbindung zum Server“: Erreicht VAMIREO.erp den Server nicht (Gerät offline oder Server nicht erreichbar), erscheint oben ein Balken mit dem Hinweis, dass Buchungen, Belege und Änderungen erst wieder mit Verbindung möglich sind. Er verschwindet von selbst, sobald die Verbindung wieder steht; „Erneut prüfen“ prüft sofort.
+- Startet die App ohne Verbindung, erscheint die Seite „Keine Verbindung“ mit „Erneut versuchen“ statt der Anmeldeseite.
+- sys → Anbindungen → Verzeichnisdienst: Konten ohne die Rolle Verzeichnisadministration sehen einen Hinweis, wie die Windows-Anmeldung eingerichtet wird (Rolle auf dem Server mit `grant-directory-admin` vergeben).
+
+### Geändert
+
+- Die Startprüfung von `scripts/install`, `scripts/update` und der API prüft `LH_KERBEROS_SERVICE_PRINCIPAL` auf die Form `HTTP/<Hostname>@<BEREICH>`. Ein doppelt eingetragener Variablenname oder Anführungszeichen fallen damit vor dem Start auf.
+
+### Behoben
+
+- Bestellmenge im Bestellvorschlag und in der Planung: Eine sehr schnell nach dem Laden eingegebene Menge konnte beim ersten Anzeigen der Zeile wieder geleert werden. Das Feld übernimmt die gespeicherte Menge jetzt nur noch, wenn sie sich auf dem Server ändert (in der CI aufgefallen).
+
 ## [0.2.1] - 2026-12-15 – Verständliche Meldung bei falschem Basis-DN
 
 ### Behoben

@@ -4,6 +4,7 @@ import App from "./App";
 import { Imprint, legalPageFor } from "./components/Imprint";
 import { HandbookStandalone } from "./help/HandbookStandalone";
 import { registerServiceWorker } from "./pwa/register";
+import { ConnectionBanner } from "./pwa/ConnectionBanner";
 import { UpdateBanner } from "./pwa/UpdateBanner";
 import "./styles.css";
 import { initTheme } from "./theme";
@@ -24,6 +25,7 @@ function page() {
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode>
+    <ConnectionBanner />
     {page()}
     <UpdateBanner />
   </StrictMode>);

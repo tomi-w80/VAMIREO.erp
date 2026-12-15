@@ -9,6 +9,57 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.2.2
+
+| | |
+|---|---|
+| Version | 0.2.2 |
+| Stand | Branch `claude/erp-0.2.2`, Commit `599fa4d` |
+| Datum | 15.12.2026 |
+| CI-Lauf | [49557307876](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/49557307876): alle 9 Jobs bestanden (skripte, trivy, backend, handbuch-hinweis, frontend, images, probelauf, compose, e2e) |
+| Geprüft von | Claude Code (lokal und CI) |
+
+Korrekturen aus der Abnahme auf dem Server: Ohne Verbindung gab es keinen Hinweis (M6), ein doppelt
+eingetragener Variablenname in `LH_KERBEROS_SERVICE_PRINCIPAL` fiel erst im Selbsttest auf, und ohne
+die Rolle Verzeichnisadministration fehlte der Bereich Windows-Anmeldung ohne Erklärung (M4). Keine
+Schemaänderung.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Tests Verbindung | `src/pwa/connection.test.tsx` | bestanden: Netzfehler setzt den Zustand, Fehlerantwort des Servers (403) nicht; Antwort hebt ihn auf; Meldungen des Browsers; Hinweis erscheint und verschwindet nach „Erneut prüfen“, bleibt bei weiter fehlender Verbindung; Start ohne Verbindung zeigt „Keine Verbindung“ statt der Anmeldung, ohne zusätzlichen Balken; nach „Erneut versuchen“ die Anmeldung; ohne Anmeldung kein Fehlalarm | 10 / 0 / 0 |
+| Neue Tests Verzeichnisadministration | `AdminDirectory.test.tsx` | bestanden: Hinweis mit `grant-directory-admin` ohne die Rolle; mit der Rolle die Einrichtung statt des Hinweises | 2 / 0 / 0 |
+| Neue Tests Dienstprinzipal | `pytest tests/test_kerberos_prinzipal.py` | bestanden: gültige und leere Werte; abgelehnt werden doppelter Variablenname, Anführungszeichen, Leerzeichen, fehlender Bereich, fehlendes `HTTP/`, Platzhalter; Startprüfung nennt Variable und Form | 14 / 0 / 0 |
+| Neue Browser-Tests | `mobil.spec.ts`, „ohne Verbindung“, Telefon und Tablet, gegen den fertigen Build mit Service Worker | bestanden: Hinweis bei abgeschaltetem Netz (mit axe und ohne waagerechtes Scrollen) und Verschwinden nach dem Wiederverbinden; Neuladen ohne Netz zeigt „Keine Verbindung“ | 4 / 0 / 0 |
+| Browser-Tests gesamt (lokal) | `npx playwright test` gegen API und `vite preview` | bestanden | 106 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung) | 828 / 15 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 839 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend | `npm run lint && npm run typecheck && npx vitest run && npm run build` | bestanden | 282 / 0 / 0 |
+| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI | bestanden im CI-Lauf 49557307876 (Jobs images, compose, probelauf, trivy, skripte) | – |
+
+Neues Handbuchbild `keine-verbindung.jpg` (Benutzerhandbuch Kapitel 5) mit `tools/handbuch-bilder.cjs`
+(Schritt `keine-verbindung`) aus den Handbuch-Demodaten aufgenommen und angesehen. In zwei Testdateien
+(`test_ad_anmeldung.py`, `AdminDirectory.test.tsx`) stehen jetzt synthetische Domänennamen
+(`beispiel.local`).
+
+Im ersten CI-Lauf ist der Test „speichert eine Handmenge“ im Bestellvorschlag einmal fehlgeschlagen:
+Ein Effekt beim ersten Anzeigen der Zeile konnte eine sehr schnell eingegebene Menge wieder leeren
+(Code aus 0.37.5, ebenso in der Planung). Behoben, indem das Feld die gespeicherte Menge nur noch bei
+einer Änderung übernimmt; neuer Test „übernimmt die gespeicherte Handmenge nach dem Neuladen“.
+
+Nicht geprüft: das Verhalten auf echten Geräten (Android, iOS, PC) im Flugmodus – das bleibt M6 der
+Abnahme.
+
+### Bekannte Abweichungen und offene Punkte
+
+- Die Korrektur des Basis-DN aus 0.2.1 steht für VAMIREO.doku noch aus.
+- Unverändert offen: Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe eines
+  Bestellvorschlags, Teil 1 und Teil 3 der Abnahme.
+
+---
+
 ## Version 0.2.1
 
 | | |

@@ -93,7 +93,7 @@ def ad_login(http, login, password=AD_PASSWORD):  # noqa: ANN001, ANN201
 
 def test_first_login_creates_account_without_roles(ad, client, db):
     """Variante A: erste Anmeldung legt ein Konto ohne Rollen an; Name/E-Mail aus dem AD."""
-    response = ad_login(client, "MMeyer@wfb-weddersleben.local")
+    response = ad_login(client, "MMeyer@beispiel.local")
     assert response.status_code == 200, response.text
     me = response.json()
     assert me["roles"] == [] and me["permissions"] == [] and me["auth_source"] == "ldap"
@@ -347,7 +347,7 @@ def test_directory_helpers():
     assert D.guid_text(raw.bytes_le) == str(raw)
     assert D.guid_filter(str(raw)).startswith("\\78\\56\\34\\12")
     assert D.normalize_login(" WFB\\MMeyer ") == "mmeyer"
-    assert D.normalize_login("mmeyer@wfb-weddersleben.local") == "mmeyer"
+    assert D.normalize_login("mmeyer@beispiel.local") == "mmeyer"
     assert D.DirectoryError("xyz").code == "ldap"
     assert "Zertifikat" in D.DirectoryError("tls_cert").reason
     assert D._classify(OSError("certificate verify failed")) == "tls_cert"
@@ -385,11 +385,11 @@ def test_ldap_directory_filters_and_tls(tmp_path):
     cert.write_text("öffentliches Zertifikat (Platzhalter)")
     settings = Settings(
         ldap="ad",
-        ldap_host="ad01.wfb-weddersleben.local",
-        ldap_bind_user="vamireo@wfb-weddersleben.local",
+        ldap_host="ad01.beispiel.local",
+        ldap_bind_user="vamireo@beispiel.local",
         ldap_bind_password="nur-im-test",  # noqa: S106
-        ldap_base_dn="DC=wfb-weddersleben,DC=local",
-        ldap_group="CN=grp_vamireo_benutzer,OU=Gruppen,DC=wfb-weddersleben,DC=local",
+        ldap_base_dn="DC=beispiel,DC=local",
+        ldap_group="CN=grp_vamireo_benutzer,OU=Gruppen,DC=beispiel,DC=local",
         ldap_ca_file=str(cert),
     )
     real = D.LdapDirectory(settings)

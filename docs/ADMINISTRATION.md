@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.2.1 · 15.12.2026
+Stand: Version 0.2.2 · 15.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -79,7 +79,9 @@ sys → Anbindungen → **Verzeichnisdienst (LDAP)**:
 
 Auf dem Terminalserver und auf Rechnern der Domäne meldet VAMIREO.erp die Person mit ihrer
 Windows-Anmeldung an (Kerberos, ohne Passworteingabe). Den Bereich **Windows-Anmeldung** auf derselben
-Seite sieht und ändert nur die **Verzeichnisadministration**:
+Seite sieht und ändert nur die **Verzeichnisadministration**. Diese Rolle wird nicht in sys vergeben,
+sondern auf dem Server für ein lokales Konto (`python -m app.cli grant-directory-admin <Konto>`, Kapitel
+B3); danach ab- und wieder anmelden. Konten ohne die Rolle sehen an dieser Stelle einen Hinweis darauf.
 
 - **Zustand:** ausgeschaltet, eingeschaltet und nutzbar, oder eingeschaltet, aber nicht nutzbar.
   Darüber stehen **Hinweise zur Einrichtung**, wenn etwas fehlt: Active Directory nicht eingeschaltet,
@@ -328,7 +330,8 @@ Demodaten (`python -m app.cli seed-demo`) sind im Betrieb gesperrt.
   `docker compose --env-file .env up -d --force-recreate api worker` – ein einfacher Neustart
   behält die alte Keytab.
 - `LH_KERBEROS_SERVICE_PRINCIPAL` in `.env`, z. B. `HTTP/erp.example.org@FIRMA.LOCAL`; leer = jeder
-  `HTTP/`-Eintrag der Keytab.
+  `HTTP/`-Eintrag der Keytab. Die Startprüfung lehnt andere Formen ab (z. B. doppelt eingetragener
+  Variablenname, Anführungszeichen) und nennt die richtige Form.
 - Ein/aus, Kerberos-Bereich und automatische Anmeldung stellt die Verzeichnisadministration in
   Sys ein (Kapitel A3). Ohne Einrichtung antwortet `/api/auth/kerberos` mit 404.
 - Jedes Ticket gilt nur einmal (Wiederholungssperre in der Datenbank, zusätzlich in der
@@ -492,6 +495,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.2.2** – A3: Vergabe der Rolle Verzeichnisadministration und Hinweis für Konten ohne die
+  Rolle; B: Startprüfung von `LH_KERBEROS_SERVICE_PRINCIPAL`.
 - **Version 0.2.1** – A3: Hinweis auf die Meldung bei falschem Basis-DN oder falscher Gruppe.
 - **Version 0.2.0** – Bildschirmfotos ergänzt: Benutzer (A1), Windows-Anmeldung (A3), Mailserver und
   Versandprotokoll (A4), Einstellungen (A5) und Audit-Protokoll (A6). Vorbelegte Links in A5 auf

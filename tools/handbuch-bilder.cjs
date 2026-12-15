@@ -135,6 +135,15 @@ async function step(label, fn) {
   p = await page(b);
   await login(p, "lisa.lager");
   await step("erp-uebersicht", () => shot(p, "erp-uebersicht"));
+  await step("keine-verbindung", async () => {
+    // Netz aus: Hinweisbalken „Keine Verbindung zum Server“ (0.2.2)
+    await p.context().setOffline(true);
+    await p.evaluate(() => fetch("/api/erp/items").catch(() => undefined));
+    await p.getByRole("alert").filter({ hasText: "Keine Verbindung zum Server" }).waitFor();
+    await shot(p, "keine-verbindung");
+    await p.context().setOffline(false);
+    await p.getByRole("alert").filter({ hasText: "Keine Verbindung zum Server" }).waitFor({ state: "detached" });
+  });
   await step("buchen", async () => {
     await nav(p, "Buchen", "Lager & Buchungen");
     await p.locator("#bk-item").fill("Rohkaffee Arabica");
