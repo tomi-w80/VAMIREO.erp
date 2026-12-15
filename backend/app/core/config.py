@@ -144,6 +144,22 @@ class Settings(BaseSettings):
             ]
             if missing:
                 raise ValueError("LH_LDAP=ad braucht " + ", ".join(missing) + ".")
+            falsch = [
+                name
+                for name, value in (
+                    ("LH_LDAP_BASE_DN", self.ldap_base_dn),
+                    # Die Gruppe darf ein Name (cn) oder ein vollständiger DN sein.
+                    ("LH_LDAP_GROUP", self.ldap_group if "=" in self.ldap_group else ""),
+                )
+                if value.strip() and not _gueltiger_dn(value.strip())
+            ]
+            if falsch:
+                raise ValueError(
+                    " und ".join(falsch) + " ist kein gültiger LDAP-Name (DN). Erwartet wird die "
+                    "Form DC=example,DC=org bzw. CN=Gruppe,OU=Gruppen,DC=example,DC=org – ohne "
+                    "Anführungszeichen und ohne Leerzeichen nach den Kommas, nicht der "
+                    "Domänenname (example.org)."
+                )
         return self
 
     @model_validator(mode="after")
@@ -161,6 +177,18 @@ class Settings(BaseSettings):
             if not self.cookie_secure:
                 raise ValueError("LH_COOKIE_SECURE darf in Produktion nicht false sein.")
         return self
+
+
+def _gueltiger_dn(value: str) -> bool:
+    """Prüft einen LDAP-DN so, wie ihn ldap3 vor jeder Suche prüft."""
+    from ldap3.core.exceptions import LDAPException
+    from ldap3.utils.dn import safe_dn
+
+    try:
+        safe_dn(value)
+    except (LDAPException, ValueError):
+        return False
+    return True
 
 
 @lru_cache

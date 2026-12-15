@@ -495,3 +495,39 @@ def test_session_recheck_marks_missing(ad, client, db):
     assert client.get("/api/auth/me").status_code == 401
     db.refresh(user)
     assert user.directory_missing_since is not None
+
+
+def test_falscher_basis_dn_zeigt_meldung_statt_serverfehler(ad, admins, monkeypatch):
+    """0.2.1: Scheitert die Suche (z. B. Domänenname statt DN), antwortet die API mit Meldung."""
+    from ldap3.core.exceptions import LDAPInvalidDnError
+
+    from app.core.config import Settings
+
+    class Verbindung:
+        entries: list = []
+
+        def search(self, *args, **kwargs):  # noqa: ANN002, ANN003, ANN201
+            raise LDAPInvalidDnError("attribute type not present")
+
+        def unbind(self) -> None:
+            pass
+
+    settings = Settings(
+        ldap="ad",
+        ldap_host="ad01.beispiel.local",
+        ldap_bind_user="vamireo@beispiel.local",
+        ldap_bind_password="nur-im-test",  # noqa: S106
+        ldap_base_dn="DC=beispiel,DC=local",
+        ldap_group="grp_vamireo_erp",
+    )
+    real = D.LdapDirectory(settings)
+    monkeypatch.setattr(real, "_service", Verbindung)
+    D.set_directory(real)
+    for antwort in (
+        admins["sys"].post("/api/admin/directory/sync"),
+        admins["sys"].get("/api/admin/directory/members"),
+    ):
+        assert antwort.status_code == 502
+        assert "Suche im Verzeichnis ist fehlgeschlagen" in antwort.json()["detail"]
+    test = admins["dir"].post("/api/admin/directory/test").json()
+    assert test["ok"] is False and "LH_LDAP_BASE_DN" in test["message"]
