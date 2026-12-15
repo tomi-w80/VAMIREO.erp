@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.2.2 · 15.12.2026
+Stand: Version 0.3.0 · 16.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -469,13 +469,35 @@ arbeitet VAMIREO.erp normal; die E-Mails warten dann.
 Diese Variablen stehen nicht in `compose.yaml`; wer sie ändern will, muss sie dort im Abschnitt
 `environment` der API ergänzen.
 
+### Grenzen für Begleitpapiere (0.3.0, Nr. 82)
+
+Begleitpapiere zur Rechnung (Benutzerhandbuch Kapitel 18) gehen beim Versand als eigene Dateien
+mit der Rechnung in **einer** E-Mail. Die Grenzen stehen in `.env` und in `compose.yaml`; nach einer
+Änderung `scripts/install` ausführen.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `LH_INVOICE_ATTACHMENT_MAX_FILES` | 10 | Höchstzahl Begleitpapiere je Rechnung (1–50) |
+| `LH_INVOICE_ATTACHMENT_MAX_BYTES` | 10485760 | Höchstgröße einer Datei (10 MB) |
+| `LH_INVOICE_MAIL_MAX_BYTES` | 15728640 | Höchstgröße von Rechnungs-PDF und Begleitpapieren zusammen (15 MB) |
+
+- Beim Versand werden Anhänge um etwa ein Drittel größer (Base64). Viele Mailserver lehnen
+  Nachrichten ab etwa 20–25 MB ab; `LH_INVOICE_MAIL_MAX_BYTES` deshalb nur erhöhen, wenn der eigene
+  Mailserver **und** die üblichen Empfänger größere Nachrichten annehmen.
+- Hochgeladen wird jede Datei einzeln; `client_max_body_size 30m` im nginx der Einrichtung
+  (INSTALLATION Abschnitt 6) reicht für die Standardwerte.
+- Begleitpapiere liegen in der Datenbank (Tabelle `erp_invoice_attachments`) und sind damit Teil
+  jeder Sicherung. Das Audit-Protokoll nennt Anzahl, Typ und Größe, aber keine Dateinamen.
+- Jede Datei durchläuft die Virenprüfung (B10). Ist ClamAV nicht erreichbar, lehnt VAMIREO.erp das
+  Hochladen ab („Virenprüfung nicht erreichbar“).
+
 ## B12. Datensicherung
 
 Sicherung und Wiederherstellung laufen über die Skripte `scripts/backup` und `scripts/restore`
 (HL-507). Die Schritte stehen in `docs/INSTALLATION.md`, Abschnitt 9; das Verfahren begründet ADR 0016.
 
 - Eine Sicherung enthält **Datenbank und Dateiablage**. In der Datenbank liegen auch das Archiv der
-  ausgegebenen Rechnungen mit E-Rechnung und die Formulare für Belege; in der Dateiablage
+  ausgegebenen Rechnungen mit E-Rechnung, ihre Begleitpapiere und die Formulare für Belege; in der Dateiablage
   Profilfotos, Lieferpapiere des Wareneingangs und das Organisationslogo. Ein VM-Snapshot allein reicht nicht.
 - Sie ist mit GnuPG (AES-256) verschlüsselt. Die Passphrase steht in `secrets/backup-passphrase`
   und gehört **getrennt** von den Sicherungen in den Passwort-Tresor; ohne sie ist keine
@@ -495,6 +517,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.3.0** – B11: neuer Abschnitt „Grenzen für Begleitpapiere“ mit den drei Variablen und
+  Hinweisen zur Mailgröße; B12: Begleitpapiere als Teil der Sicherung genannt.
 - **Version 0.2.2** – A3: Vergabe der Rolle Verzeichnisadministration und Hinweis für Konten ohne die
   Rolle; B: Startprüfung von `LH_KERBEROS_SERVICE_PRINCIPAL`.
 - **Version 0.2.1** – A3: Hinweis auf die Meldung bei falschem Basis-DN oder falscher Gruppe.

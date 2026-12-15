@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.2.2 · 15.12.2026
+Stand: Version 0.3.0 · 16.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -1101,6 +1101,38 @@ Muster mit („Arbeitsleistung (Muster, bitte prüfen)“) – bitte den Wortlau
 
 ![Rechnungsentwurf mit Sammelrechnung, Summe Lohnanteil und Hinweistext (Demodaten)](bilder/rechnung-entwurf.jpg)
 
+**Begleitpapiere**
+
+An jede Rechnung, Gutschrift oder Stornorechnung im **Entwurf** lassen sich **Begleitpapiere**
+hängen, zum Beispiel unterschriebene Lieferscheine oder ein Abnahmeprotokoll – auch bei Rechnungen
+ohne Lieferschein. Unter dem Formular im Abschnitt **Begleitpapiere** wählen Sie bei
+**Begleitpapiere hinzufügen** eine oder mehrere Dateien (PDF, JPG oder PNG). Jede Datei wird auf
+Viren und ihren tatsächlichen Dateityp geprüft; bei Fotos entfernt VAMIREO dabei die Metadaten
+(z. B. Aufnahmeort). Eine abgelehnte Datei wird mit Grund genannt, die übrigen werden trotzdem
+übernommen.
+
+Mit **↑** und **↓** legen Sie die Reihenfolge fest, **Entfernen** nimmt ein Begleitpapier wieder
+heraus. Angezeigt werden Größe, Zeitpunkt und wer die Datei hinzugefügt hat; ein Klick auf den
+Namen lädt sie herunter.
+
+- **Grenzen:** höchstens 10 Dateien, je Datei 10 MB; zusammen mit dem Rechnungs-PDF höchstens 15 MB,
+  damit die E-Mail beim Empfänger ankommt. Die Administration kann die Werte anpassen
+  (Administrationshandbuch, Abschnitt „Grenzen für Begleitpapiere“). Wird es beim Ausgeben zu groß,
+  bleibt die Rechnung Entwurf und VAMIREO sagt, um wie viel.
+- **Nur im Entwurf:** Mit dem **Ausgeben** werden die Begleitpapiere zusammen mit der Rechnung
+  festgeschrieben; danach lassen sie sich nur noch ansehen und herunterladen. Jedes bekommt eine
+  Kennung aus Rechnungsnummer und laufender Nummer, z. B. **RE-2026-00001-A01**.
+- **Versand:** Die E-Mail enthält zuerst die Rechnung (das PDF mit der eingebetteten E-Rechnung),
+  danach jedes Begleitpapier als **eigene Datei** in der eingestellten Reihenfolge
+  („Anlage-01_…“, „Anlage-02_…“). Der Text der E-Mail nennt die Anlagen.
+- **E-Rechnung:** In den Rechnungsdaten (XML) stehen die Begleitpapiere als **zusätzliche Belege**
+  mit Kennung und Dateiname. In die **XRechnung** für Kunden mit Leitweg-ID werden die Dateien
+  zusätzlich eingebettet, wie es die Portale der öffentlichen Hand erwarten.
+- Gutschriften und Stornorechnungen übernehmen die Begleitpapiere der Rechnung **nicht**; hängen Sie
+  bei Bedarf eigene an.
+
+![Begleitpapiere im Rechnungsentwurf: zwei Dateien mit Reihenfolge und Hinzufügen (Demodaten)](bilder/rechnung-begleitpapiere.jpg)
+
 **Ausgeben**
 
 **Ausgeben** vergibt die Nummer – lückenlos und fortlaufend je Jahr: **RE-JJJJ-NNNNN** für
@@ -1132,8 +1164,9 @@ sind die Lieferscheine wieder frei und lassen sich neu berechnen.
 
 **Versand und Übersicht**
 
-**Per E-Mail senden** verschickt das archivierte PDF an den Ansprechpartner oder den Kunden (andere
-Adresse möglich); jeder Versand wird protokolliert. Die Liste lässt sich nach Belegart und Status
+**Per E-Mail senden** verschickt das archivierte PDF – und danach die Begleitpapiere als eigene
+Dateien – an den Ansprechpartner oder den Kunden (andere Adresse möglich); jeder Versand wird
+protokolliert. Die Liste lässt sich nach Belegart und Status
 filtern und nach Nummer, Kunde oder Bestellung durchsuchen. Lieferschein, Auftrag und Retoure zeigen
 ihre Rechnungen und Gutschriften.
 
@@ -1169,9 +1202,10 @@ Schema geprüft; schlägt das fehl, wird nicht ausgegeben.
 
 ![Ausgegebene Rechnung mit Formular und E-Rechnung zum Herunterladen (Demodaten)](bilder/rechnung-e-rechnung.jpg)
 
-Rechte: **Rechnungen ansehen** (Auftragsbearbeitung, Lagerleitung, ERP-Administration,
-ERP-Revision); **anlegen, ändern, ausgeben, Gutschriften erstellen und versenden**
-(Auftragsbearbeitung); **stornieren** (Auftragsbearbeitung).
+Rechte: **Rechnungen ansehen** und Begleitpapiere herunterladen (Auftragsbearbeitung,
+Lagerleitung, ERP-Administration, ERP-Revision); **anlegen, ändern, Begleitpapiere hinzufügen und
+entfernen, ausgeben, Gutschriften erstellen und versenden** (Auftragsbearbeitung); **stornieren**
+(Auftragsbearbeitung).
 
 ## 19. Chargenverwaltung
 
@@ -1593,6 +1627,10 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.3.0** – Kapitel 18: neuer Abschnitt „Begleitpapiere“ zur Rechnung (Hochladen,
+  Reihenfolge, Grenzen, Festschreiben beim Ausgeben, Versand als eigene Dateien, zusätzliche Belege
+  in der E-Rechnung), mit Bildschirmfoto; Versand und Rechte ergänzt. Bilder „Rechnung aus
+  Lieferscheinen“ und „Rechnungsentwurf“ neu aufgenommen.
 - **Version 0.2.2** – Kapitel 5: Hinweis „Keine Verbindung zum Server“ und Seite „Keine Verbindung“
   beim Start ohne Verbindung beschrieben, mit Bildschirmfoto.
 - **Version 0.2.1** – Keine inhaltliche Änderung; Stand angepasst (Korrektur in der Anbindung an

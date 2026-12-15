@@ -9,6 +9,52 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.3.0
+
+| | |
+|---|---|
+| Version | 0.3.0 |
+| Stand | Branch `claude/erp-0.3.0` |
+| Datum | 16.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+Begleitpapiere zur Rechnung (Nr. 82). Schemaänderung: Migration 0002 mit der Tabelle
+`erp_invoice_attachments` (lokal auf PostgreSQL 16 hin und zurück geprüft: `alembic downgrade 0001`,
+`alembic upgrade head`).
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Tests Begleitpapiere (Backend) | `pytest tests/test_erp_begleitpapiere.py` | bestanden: Hochladen, Reihenfolge, Entfernen, Festschreiben beim Ausgeben (danach 409), Kennungen `RE-…-A01` als BG-24 in der ZUGFeRD-XML ohne eingebettete Datei, Einbetten der gespeicherten Datei in die XRechnung, Reihenfolge der Mailanhänge und Mailtext, Rechte (Lesen für Lagerleitung, ERP-Administration, Revision; 403 für Lager) und Objektprüfung (404 bei fremder Rechnung), abgelehnte Dateitypen (exe, umbenannt, PDF mit JavaScript, docx), Virusfund ohne Dateinamen im Audit-Protokoll, Virenprüfung nicht erreichbar (503), Grenzen (Anzahl, je Datei 413, zusammen 413, Ausgeben bei zu großer Mail bleibt Entwurf), Löschen des Entwurfs entfernt die Begleitpapiere, Rechnung ohne Begleitpapiere ohne BG-24 | 8 / 0 / 0 |
+| Neue Tests Begleitpapiere (Oberfläche) | `src/erp/rechnungen.test.tsx`, `src/format.test.ts` | bestanden: mehrere Dateien mit Fehlermeldung je Datei, Umordnen und Entfernen ohne Verlust ungespeicherter Eingaben, nach dem Ausgeben nur Anzeige mit Kennung und Hinweis im Versand, Abschnitt ausgeblendet ohne Begleitpapiere; Größen mit Dezimalkomma | 6 / 0 / 0 |
+| Neuer Browser-Test | `ablaeufe.spec.ts`, „Begleitpapiere an einer Rechnung ohne Lieferschein“ | bestanden: PDF hochgeladen und heruntergeladen, Textdatei abgelehnt, axe ohne Befund, Entfernen | 1 / 0 / 0 |
+| Browser-Tests gesamt (lokal) | `npx playwright test` gegen API und `vite preview` | bestanden | 107 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung) | 840 / 15 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 851 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend | `npm run lint && npm run typecheck && npx vitest run && npm run build` | bestanden | 288 / 0 / 0 |
+| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI | folgt mit dem Pull Request | – |
+
+Neues Handbuchbild `rechnung-begleitpapiere.jpg` (Benutzerhandbuch Kapitel 18) mit
+`tools/handbuch-bilder.cjs` (Schritt `rechnung-begleitpapiere`, erfundene Dateien) aufgenommen und
+angesehen; `rechnung-aus-lieferscheinen.jpg` und `rechnung-entwurf.jpg` im selben Lauf neu
+aufgenommen.
+
+Nicht geprüft: Versand mit großen Anhängen über einen echten Mailserver und die Darstellung der
+Anlagen in E-Rechnungs-Software beim Empfänger – das ist M11 der Abnahme. Die Virenprüfung mit
+ClamAV läuft nur in der CI (lokal `LH_MALWARE_SCAN=disabled`; die Ablehnung bei Fund und bei nicht
+erreichbarer Prüfung ist mit einem nachgebildeten Scanner getestet).
+
+### Bekannte Abweichungen und offene Punkte
+
+- Gutschriften und Stornorechnungen übernehmen die Begleitpapiere der Rechnung nicht (Nr. 82 e).
+- Unverändert offen: Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe eines
+  Bestellvorschlags, die Korrektur des Basis-DN für VAMIREO.doku, Teil 1 und Teil 3 der Abnahme.
+
+---
+
 ## Version 0.2.2
 
 | | |

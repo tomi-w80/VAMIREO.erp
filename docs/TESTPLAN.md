@@ -26,8 +26,8 @@ cd backend && pytest
   PostgreSQL; die Test-Sitzung baut das Schema mit den echten Migrationen und prüft zusätzlich:
   - den Spaltenvergleich mit der Quelle VAMIREO 0.37.5 (`test_grundschema.py`, HL-202, HL-203):
     Name, Typ, Länge und Nullbarkeit gegen `backend/tests/fixtures/schema_erp_0_37_5.json`;
-    zulässige Abweichungen sind nur `mail_jobs`, `kerberos_replay` und die Spalten der
-    Zwei-Faktor-Anmeldung; Server-Version mindestens 17 (HL-201);
+    zulässige Abweichungen sind nur `mail_jobs`, `kerberos_replay`, `erp_invoice_attachments`
+    (Begleitpapiere, Nr. 82) und die Spalten der Zwei-Faktor-Anmeldung; Server-Version mindestens 17 (HL-201);
   - die Trigger der nur anfügbaren Tabellen (Audit-Protokoll, Buchungen) und Sperren bei
     gleichzeitigen Buchungen.
 - Ohne Datenbank laufen auch: Modelle decken genau die Tabellen der Quelle ab, Nullbarkeit wie in
@@ -37,7 +37,9 @@ cd backend && pytest
   Lager, Lagergruppen, Zuordnung), Buchungen und Storno, Stücklisten, Unterstufen, Bedarf,
   Einkauf (Bestellvorschlag, Bestellung, Wareneingang, freie Bestellung, Bestellung als
   Geschäftsbrief), Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen, E-Rechnung
-  (ZUGFeRD/XRechnung, PDF/A-3), Formulare, Chargen, Fertigung, Rösten, Arbeitsgruppen, Biolager,
+  (ZUGFeRD/XRechnung, PDF/A-3), Begleitpapiere zur Rechnung (`test_erp_begleitpapiere.py`, 0.3.0:
+  Hochladen, Reihenfolge, Festschreiben, BG-24 in der XML, Einbetten in die XRechnung, Reihenfolge
+  im Versand, Rechte und Objektprüfung, Dateityp und Virenprüfung, Grenzen), Formulare, Chargen, Fertigung, Rösten, Arbeitsgruppen, Biolager,
   Anpassungen aus 0.24.0 (Kamera-Feld, Partnerfelder, CSV-Import).
 - **Grundausstattung** (aus VAMIREO.doku 0.5.5): Zugriff und Rechte (`test_permissions.py`),
   Anmeldung und Sitzungen, AD (nachgebildet), Benutzer und Löschen von Konten, Begrüßung,
@@ -146,7 +148,7 @@ Braucht einen laufenden Stapel mit Demokonten, Ablauf in [`e2e/README.md`](../e2
 
 - Jedes neue oder geänderte Handbuchbild vor dem Einchecken ansehen (nur Demodaten).
 - Vor 1.0.0: alle Punkte von [`ABNAHME.md`](ABNAHME.md) (Grundausstattung nach TA §15, Prüfungen
-  M1–M10 auf dem Server, Inbetriebnahme und Freigabe).
+  M1–M11 auf dem Server, Inbetriebnahme und Freigabe).
 - Vor 1.0.0: Windows-Anmeldung auf dem Terminalserver und einem Rechner der Domäne mit der echten
   Keytab (Selbsttest `kerberos-test`). Der lokale KDC der Tests ersetzt das Active Directory nicht.
 - Vor 1.0.0: App und Kamera-Scan auf echten Geräten (Android mit Chrome, iPhone/iPad mit Safari,

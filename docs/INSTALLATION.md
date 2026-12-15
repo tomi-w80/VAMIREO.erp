@@ -448,6 +448,12 @@ Sie **sys → Anbindungen → E-Mail-Versand**:
 Unter **Weitere Einstellungen** stehen der Zertifikatsname, eine eigene Zertifizierungsstelle (PEM)
 und das Zeitlimit.
 
+**Größe der E-Mails (ab 0.3.0):** Rechnungen gehen mit ihren Begleitpapieren in einer E-Mail, bis
+15 MB Dateien zusammen (`LH_INVOICE_MAIL_MAX_BYTES`); beim Versand wächst das um etwa ein Drittel.
+Prüfen Sie, dass der Mailserver der Einrichtung Nachrichten dieser Größe annimmt (bei Postfix
+`message_size_limit`, oft 10 MB voreingestellt), sonst den Wert in `.env` senken
+(Administrationshandbuch B11).
+
 - **Mailserver über IP-Adresse:** Das Zertifikat des Mailservers ist auf einen Namen ausgestellt,
   nicht auf eine IP-Adresse. Tragen Sie dann den Namen aus dem Zertifikat als **Zertifikatsname** ein.
   Den Namen zeigt:
@@ -972,6 +978,7 @@ Einstellungen aus der Probezeit werden dabei neu eingetragen. Ablauf als Checkli
 | Uploads werden mit „Virenprüfung nicht erreichbar“ abgelehnt | `clamav` lädt noch Signaturen oder ist nicht gesund: `docker compose --env-file .env ps clamav`. |
 | Größere Uploads scheitern mit „413 Request Entity Too Large“ | `client_max_body_size` fehlt im nginx der Einrichtung (Standard dort 1 MB, Abschnitt 6). |
 | Testmail schlägt fehl | Die Meldung nennt die Ursache (Abschnitt 12). |
+| Rechnung mit Begleitpapieren kommt nicht an, kleine Mails schon | Der Mailserver lehnt die Größe ab: Grenze des Mailservers erhöhen oder `LH_INVOICE_MAIL_MAX_BYTES` senken (Abschnitt 12, Administrationshandbuch B11). |
 | Hinweis auf neue Versionen kommt nicht an | Versand aus, Empfänger ohne Adresse oder Worker läuft nicht: sys → E-Mail-Versand → Versandprotokoll (Abschnitt 12). |
 | Startprüfung: „LH_KERBEROS_SERVICE_PRINCIPAL hat nicht die Form HTTP/<Hostname>@<BEREICH>“ | In `.env` nur den Wert eintragen, z. B. `LH_KERBEROS_SERVICE_PRINCIPAL=HTTP/erp.example.org@FIRMA.LOCAL` – ohne doppelten Variablennamen und ohne Anführungszeichen; danach `--force-recreate api worker` (Abschnitt 15). |
 | Unter sys → Verzeichnisdienst fehlt der Bereich „Windows-Anmeldung“ | Das angemeldete Konto hat die Rolle Verzeichnisadministration nicht: `docker compose --env-file .env exec api python -m app.cli grant-directory-admin <Konto>`, dann ab- und wieder anmelden. |
