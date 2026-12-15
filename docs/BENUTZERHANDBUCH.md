@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.2.0 · 15.12.2026
+Stand: Version 0.2.1 · 15.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -1586,6 +1586,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.2.1** – Keine inhaltliche Änderung; Stand angepasst (Korrektur in der Anbindung an
+  das Active Directory, siehe Administrationshandbuch A3).
 - **Version 0.2.0** – Alle Bildschirmfotos und Belegbilder neu aus VAMIREO.erp aufgenommen; neue
   Bilder in Kapitel 2 (Anmeldung, Windows-Anmeldung, zweiter Schritt), Kapitel 4 (Zwei-Faktor
   einrichten, Wiederherstellungscodes), Kapitel 21 (Fachbereiche) und Kapitel 22 (Handbuch). Hinweis

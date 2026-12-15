@@ -629,6 +629,11 @@ LH_LDAP_BASE_DN=DC=firma,DC=local
 LH_LDAP_GROUP=VAMIREO-ERP
 ```
 
+`LH_LDAP_BASE_DN` ist ein **DN** (`DC=firma,DC=local`), nicht der Domänenname (`firma.local`); ohne
+Anführungszeichen und ohne Leerzeichen nach den Kommas. `LH_LDAP_GROUP` ist der Name der Gruppe
+(`VAMIREO-ERP`) oder ihr vollständiger DN (`CN=VAMIREO-ERP,OU=Gruppen,DC=firma,DC=local`). Die
+Startprüfung lehnt eine falsche Form mit einer Meldung ab.
+
 Übernehmen (mit Startprüfung, Abschnitt 4):
 
 ```bash
@@ -983,6 +988,7 @@ Einstellungen aus der Probezeit werden dabei neu eingetragen. Ablauf als Checkli
 | Größere Uploads scheitern mit „413 Request Entity Too Large“ | `client_max_body_size` fehlt im nginx der Einrichtung (Standard dort 1 MB, Abschnitt 6). |
 | Testmail schlägt fehl | Die Meldung nennt die Ursache (Abschnitt 12). |
 | Hinweis auf neue Versionen kommt nicht an | Versand aus, Empfänger ohne Adresse oder Worker läuft nicht: sys → E-Mail-Versand → Versandprotokoll (Abschnitt 12). |
+| Startprüfung: „LH_LDAP_BASE_DN ist kein gültiger LDAP-Name (DN)“ oder Verzeichnisdienst: „Die Suche im Verzeichnis ist fehlgeschlagen“ | Basis-DN als `DC=firma,DC=local` eintragen, nicht als Domänenname; Gruppe als Name oder vollständiger DN (Abschnitt 13.5). |
 | AD-Verbindungstest: Zertifikatsdatei nicht gefunden | Datei liegt nicht in `certs/` des Installationsverzeichnisses oder Name weicht ab (Abschnitt 13.3). |
 | Windows-Anmeldung klappt nicht | Tabellen in Abschnitt 15.8 und Selbsttest `kerberos-test` (15.7). |
 
