@@ -9,6 +9,44 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.2.1
+
+| | |
+|---|---|
+| Version | 0.2.1 |
+| Stand | Branch `claude/erp-0.2.1` |
+| Datum | 15.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+Korrektur aus der Probeinstallation: Stand in `LH_LDAP_BASE_DN` der Domänenname statt eines DN,
+brach die Seite Verzeichnisdienst mit „Serverfehler“ ab (`LDAPInvalidDnError` aus ldap3 wurde nicht
+abgefangen). Jetzt prüft die Startprüfung Basis-DN und Gruppen-DN, und Fehler bei der Suche im
+Verzeichnis erscheinen als Meldung mit den zu prüfenden Einstellungen. Keine Schemaänderung,
+keine Änderung an der Oberfläche.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Tests | `pytest tests/test_ldap_dn.py` und `test_falscher_basis_dn_zeigt_meldung_statt_serverfehler` | bestanden: gültige und ungültige Basis- und Gruppen-DN, Startprüfung mit Meldung ohne Geheimnisse, Suche mit Fehler bei `members`, `check` und `find`, API antwortet mit 502 und Meldung statt 500 | 17 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung); gezählt aus der Fortschrittsausgabe, weil die Abschlusszeile beim ersten Lauf fehlte – Wiederholung läuft | 814 / 15 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16); ein erster Lauf brach ab, weil die lokale Datenbank zwischendurch ausfiel, und wurde wiederholt | 825 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend | unverändert | nicht erneut gelaufen | – |
+| Docker-Images, Compose-Stapel, Probelauf, Browser-Tests, Trivy, ShellCheck | CI | lokal nicht gelaufen (kein Docker); folgt mit der CI | – |
+
+Die Anmeldung gegen das echte AD der Einrichtung ist damit nicht geprüft; das bleibt Teil der
+Abnahme (M3).
+
+### Bekannte Abweichungen und offene Punkte
+
+- Derselbe Fehler steckt in VAMIREO.doku (gleicher Code); dort folgt die Korrektur getrennt.
+- Unverändert offen aus 0.2.0: Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe
+  eines Bestellvorschlags und die Abnahme.
+
+---
+
 ## Version 0.2.0
 
 | | |
