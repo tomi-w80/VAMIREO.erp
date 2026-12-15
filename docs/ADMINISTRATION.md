@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.1.0 · 15.12.2026
+Stand: Version 0.2.0 · 15.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -489,8 +489,11 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.2.0** – Bildschirmfotos ergänzt: Benutzer (A1), Windows-Anmeldung (A3), Mailserver und
+  Versandprotokoll (A4), Einstellungen (A5) und Audit-Protokoll (A6). Vorbelegte Links in A5 auf
+  VAMIREO.doku, VAMIREO.project und VAMIREO.recruiting korrigiert.
 - **Version 0.1.0** – Erste Fassung für VAMIREO.erp, übernommen aus dem Administrationshandbuch von
   VAMIREO.doku 0.5.5. Kapitel zu Spracherfassung, WhatsApp, Offline-Schnelldokumentation und
   Fachdaten entfernen gestrichen; Kapitel B10 bis B12 (bisher B12 bis B14) neu nummeriert.
   Kamera für den Scan erlaubt (B6), Rollen und Empfänger des Versionshinweises an VAMIREO.erp
-  angepasst. Bildschirmfotos folgen mit Version 0.2.0.
+  angepasst.

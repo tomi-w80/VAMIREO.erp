@@ -19,11 +19,11 @@ VAMIREO.erp startet mit leerer Datenbank.
 
 ## Status
 
-**Version 0.1.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.2.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Abnahme ([`docs/ABNAHME.md`](docs/ABNAHME.md)), geplant ab 01.01.2027
 ([`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md)).
 
-Vorhanden in 0.1.0:
+Vorhanden in 0.2.0:
 
 - Alle ERP-Funktionen wie in VAMIREO 0.37.5: Artikel, Lager und Lagerplätze, Buchen, Bestände,
   Bewegungen, Stücklisten, Kunden und Lieferanten, Preise, Bestellvorschläge, Bestellungen,
@@ -40,7 +40,7 @@ Vorhanden in 0.1.0:
 - Sys-Bereich nach VAMIREO.sys mit Benutzern und Rechten, Anbindungen, E-Mail-Versand,
   Audit-Protokoll, Einstellungen (Links zu anderen VAMIREO-Anwendungen) und Info
 - Benutzer- und Administrationshandbuch in der Anwendung (sys → Info), durchsuchbar, mit
-  „?“-Hilfe auf den Seiten
+  „?“-Hilfe auf den Seiten; alle Bilder aus dieser Anwendung (Demodaten), Werkzeuge dafür in `tools/`
 - Eigene App „VAMIREO.erp“ mit Seite „Keine Verbindung“; Bedienung auf Smartphone und Tablet
 - Betrieb unter eigener, einstellbarer Adresse hinter dem nginx der Einrichtung, auch neben
   VAMIREO.doku auf demselben Docker-Host (eigener Port 8091, eigene Netze)
@@ -52,8 +52,6 @@ Vorhanden in 0.1.0:
 
 Noch **nicht** vorhanden (geplante Version):
 
-- Neue Handbuchbilder aus dieser Anwendung und die Werkzeuge dafür (0.2.0); bis dahin zeigen die
-  Bilder im Handbuch den Stand von VAMIREO 0.37.5
 - Echtbetrieb (1.0.0) nach der Abnahme auf dem Server der Einrichtung
 - Fachliche Erweiterungen ab VAMIREO 0.38.0 (z. B. Mischen und Abfüllen, Lohnfertigung, Inventur):
   nach 1.0.0

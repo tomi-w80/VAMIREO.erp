@@ -9,6 +9,22 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.2.0] - 2026-12-15 – Neue Handbuchbilder, Aufräumen, mehr Browser-Tests
+
+### Hinzugefügt
+
+- Alle Bildschirmfotos und Belegbilder im Benutzer- und Administrationshandbuch sind neu aus VAMIREO.erp aufgenommen (Demodaten), dazu neue Bilder für Anmeldung, Windows-Anmeldung, Zwei-Faktor-Anmeldung, Handbuch, Fachbereiche sowie im Administrationshandbuch für Benutzer, Mailserver, Versandprotokoll, Einstellungen, Audit-Protokoll und Windows-Anmeldung.
+- Werkzeuge für die Handbuchbilder in `tools/`: Demodaten, Bildschirmfotos mit Playwright und Belegbilder aus der laufenden Instanz.
+- Browser-Tests mit Barrierefreiheitsprüfung für 24 weitere ERP-Seiten (Lagerleitung, Auftragsbearbeitung, ERP-Administration) und kurze Abläufe mit positiven und negativen Fällen, u. a. dass der Server Belege ohne Recht verweigert.
+
+### Behoben
+
+- Die vorbelegten Links zu anderen VAMIREO-Anwendungen (sys → Einstellungen) enthielten VAMIREO.erp selbst statt VAMIREO.doku. Vorbelegt sind jetzt VAMIREO.doku, VAMIREO.project und VAMIREO.recruiting; bereits gespeicherte Links bleiben unverändert.
+
+### Entfernt
+
+- Ungenutzte Reste aus VAMIREO.doku in Oberfläche und Server: Symbole und Stile für „Meine Klienten“, Diktat, Mitteilungen und Unterschriften sowie die Prüfung des Klientenstamms beim CSV-Einlesen. Sichtbar ändert sich dadurch nichts.
+
 ## [0.1.0] - 2026-12-15 – VAMIREO.erp als eigenständige Anwendung
 
 ### Hinzugefügt
