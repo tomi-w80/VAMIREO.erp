@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.2.1 |
-| Stand | Branch `claude/erp-0.2.1` |
+| Stand | Branch `claude/erp-0.2.1`, Code-Stand `c8af85f` |
 | Datum | 15.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [49510939370](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/49510939370) zu Pull Request #5: alle 9 Jobs grün – Backend SQLite 814/15/0, PostgreSQL 17 826/3/0, Browser-Tests 102 bestanden, Images, Compose, Probelauf, Trivy, ShellCheck ohne Befund |
 | Geprüft von | Claude Code (lokal) |
 
 Korrektur aus der Probeinstallation: Stand in `LH_LDAP_BASE_DN` der Domänenname statt eines DN,
@@ -34,7 +34,7 @@ keine Änderung an der Oberfläche.
 | Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16); ein erster Lauf brach ab, weil die lokale Datenbank zwischendurch ausfiel, und wurde wiederholt | 825 / 3 / 1 |
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend | unverändert | nicht erneut gelaufen | – |
-| Docker-Images, Compose-Stapel, Probelauf, Browser-Tests, Trivy, ShellCheck | CI | lokal nicht gelaufen (kein Docker); folgt mit der CI | – |
+| Docker-Images, Compose-Stapel, Probelauf, Browser-Tests, Trivy, ShellCheck | CI | bestanden (Lauf 49510939370) | – |
 
 Die Anmeldung gegen das echte AD der Einrichtung ist damit nicht geprüft; das bleibt Teil der
 Abnahme (M3).
