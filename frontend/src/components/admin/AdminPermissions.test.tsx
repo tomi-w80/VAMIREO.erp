@@ -4,15 +4,15 @@ import { AdminPermissions } from "./AdminPermissions";
 
 const MATRIX = {
   roles: [
-    { key: "staff", label: "Betreuungskraft" },
-    { key: "lead", label: "Leitung" },
-    { key: "org_admin", label: "Organisationsadministration" },
+    { key: "erp_storekeeper", label: "Lager" },
+    { key: "erp_lead", label: "Lagerleitung" },
+    { key: "erp_admin", label: "ERP-Administration" },
   ],
   permissions: [
-    { key: "contacts.archive", area: "Kontakte", label: "Kontaktpersonen archivieren", assignable: ["staff", "lead", "org_admin"], defaults: ["lead", "org_admin"], hint: null },
-    { key: "clients.manage", area: "Klienten & Gruppen", label: "Klientenstammdaten", assignable: ["org_admin"], defaults: ["org_admin"], hint: "betrifft alle Klienten" },
+    { key: "erp.stock.correct", area: "Lager", label: "Bestand korrigieren", assignable: ["erp_storekeeper", "erp_lead", "erp_admin"], defaults: ["erp_lead", "erp_admin"], hint: null },
+    { key: "erp.forms.manage", area: "Auftragsbearbeitung", label: "Formulare für Belege pflegen", assignable: ["erp_admin"], defaults: ["erp_admin"], hint: "betrifft alle Belege" },
   ],
-  grants: { staff: [], lead: ["contacts.archive"], org_admin: ["clients.manage", "contacts.archive"] },
+  grants: { erp_storekeeper: [], erp_lead: ["erp.stock.correct"], erp_admin: ["erp.forms.manage", "erp.stock.correct"] },
 };
 
 const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { "Content-Type": "application/json" } });
@@ -33,10 +33,10 @@ describe("Rollen & Rechte", () => {
     });
     const onSaved = vi.fn();
     render(<AdminPermissions onSaved={onSaved} />);
-    const box = await screen.findByLabelText("Betreuungskraft: Kontaktpersonen archivieren");
+    const box = await screen.findByLabelText("Lager: Bestand korrigieren");
     expect(box).not.toBeChecked();
-    // nicht vergebbar: keine Checkbox für Leitung bei Klientenstammdaten
-    expect(screen.queryByLabelText("Leitung: Klientenstammdaten")).toBeNull();
+    // nicht vergebbar: keine Checkbox für Lagerleitung bei Formularen
+    expect(screen.queryByLabelText("Lagerleitung: Formulare für Belege pflegen")).toBeNull();
     expect(screen.getByRole("button", { name: "Keine Änderungen" })).toBeDisabled();
 
     fireEvent.click(box);
@@ -45,9 +45,9 @@ describe("Rollen & Rechte", () => {
     expect(puts).toEqual([
       {
         grants: {
-          staff: ["contacts.archive"],
-          lead: ["contacts.archive"],
-          org_admin: ["clients.manage", "contacts.archive"],
+          erp_storekeeper: ["erp.stock.correct"],
+          erp_lead: ["erp.stock.correct"],
+          erp_admin: ["erp.forms.manage", "erp.stock.correct"],
         },
       },
     ]);

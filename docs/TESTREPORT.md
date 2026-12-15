@@ -9,6 +9,70 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.2.0
+
+| | |
+|---|---|
+| Version | 0.2.0 |
+| Stand | Branch `claude/erp-0.2.0` |
+| Datum | 15.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+Handbuchbilder aus VAMIREO.erp selbst, Werkzeuge dafür in `tools/`, ungenutzte Reste aus doku
+entfernt, Browser-Tests für alle ERP-Masken. Keine neuen Funktionen, keine Schemaänderung.
+Drei Backend-Tests weniger als in 0.1.0, weil die Tests der entfernten CSV-Funktionen aus doku
+entfallen und durch Tests der verbleibenden Hilfen ersetzt sind.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung) | 797 / 15 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 808 / 3 / 1 |
+| Lint und Format im Backend und in `tools/` | `ruff check . ../tools && ruff format --check . ../tools` | bestanden | – |
+| Frontend-Tests | `npm test` | bestanden (39 Testdateien) | 269 / 0 / 0 |
+| Lint, Typprüfung, Build im Frontend | `npm run lint && npm run typecheck && npm run build` | bestanden; Build nur mit dem bekannten Hinweis zur Größe eines Bündels | – |
+| Browser-Tests mit axe (lokal, ohne Proxy) | `e2e/browser`, Playwright, frische Datenbank mit `seed-demo` | bestanden | 102 / 0 / 0 |
+| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI-Jobs `images`, `compose`, `probelauf`, `e2e`, `trivy`, `skripte` | lokal nicht gelaufen (kein Docker); folgt mit der CI | – |
+
+Neu in den Browser-Tests (`ablaeufe.spec.ts`, `barrierefreiheit.spec.ts`):
+
+- axe-Prüfung aller ERP-Masken der Lagerleitung, der Auftragsbearbeitung und der
+  ERP-Administration, hell und dunkel (vorher nur die Masken des Lagers).
+- Fachbereich anlegen und doppelt anlegen (Fehlermeldung, auch mit axe geprüft).
+- Lager sieht in der Navigation keine ERP-Einstellungen, Angebote, Aufträge und Rechnungen, aber
+  Lieferscheine.
+- default deny am Server: Angebote, Rechnungen, Formulare und Fachbereiche antworten dem Lager
+  mit 403, Artikel ohne Anmeldung mit 401.
+
+### Handbuchbilder
+
+Alle 66 Bilder in `docs/bilder/` sind mit `tools/handbuch_demodaten.py`,
+`tools/handbuch-bilder.cjs` und `tools/handbuch_pdfbilder.py` aus VAMIREO.erp 0.2.0 neu
+aufgenommen (nur Demodaten, Ablauf in `tools/README.md`). Neu sind 13 Bilder zu Anmeldung,
+Windows-Anmeldung, Zwei-Faktor, Handbuch, Fachbereichen und sys-Bereich. Jedes Bild ist vor dem
+Einchecken angesehen worden. `vamireo-bedeutung.jpg` ist eine Grafik und unverändert.
+
+### Entfernt
+
+- 20 ungenutzte Symbole und rund 220 ungenutzte Stilregeln aus doku (Stylesheet 75 KB → 55 KB).
+- Ungenutzte CSV-Funktionen aus doku in `backend/app/stammdaten/csv_parser.py`; die verbleibenden
+  Hilfen (Zeichensatz, Trennzeichen, Spaltenköpfe) haben eigene Tests.
+
+### Behoben
+
+- Die vorbelegten App-Links nannten VAMIREO.erp selbst statt VAMIREO.doku.
+
+### Bekannte Abweichungen und offene Punkte
+
+- Unverändert offen aus 0.1.0: Nr. 80, Nr. 81 und der Deadlock-Fehler bei gleichzeitiger
+  Freigabe eines Bestellvorschlags auf PostgreSQL.
+- PostgreSQL 17 läuft nur in der CI; die Prüfung auf Version 17 schlägt lokal erwartungsgemäß fehl.
+- Abnahme nach [`ABNAHME.md`](ABNAHME.md) steht aus (geplant 23.12. und 28.–30.12.2026).
+
+---
+
 ## Version 0.1.0
 
 | | |
@@ -49,7 +113,8 @@ VAMIREO.doku 0.5.5, eine Grundmigration, leerer Start ohne Datenübernahme.
 
 Die 54 Bilder in `docs/bilder/` stammen aus dem Handbuch von VAMIREO 0.37.5 (Demodaten). Masken,
 die sich durch die Grundausstattung geändert haben (sys-Bereich, Anmeldung, Navigationsfarbe),
-zeigen dort noch den alten Stand. Neue Aufnahmen mit eigenem Werkzeug folgen mit 0.2.0.
+zeigen dort noch den alten Stand. Neue Aufnahmen mit eigenem Werkzeug folgen mit 0.2.0
+(erledigt, siehe oben).
 
 ### Bekannte Abweichungen und offene Punkte
 
@@ -60,7 +125,7 @@ zeigen dort noch den alten Stand. Neue Aufnahmen mit eigenem Werkzeug folgen mit
 - Nr. 81: Lieferpapiere sind mit „Einkauf ansehen“ unabhängig von der Lagerzuordnung sichtbar.
   Unverändert übernommen, Entscheidung offen.
 - Im Frontend liegen noch ungenutzte Stile und Symbole aus doku (z. B. Kacheln „Meine Klienten“,
-  Diktat). Sie werden nicht angezeigt und werden mit 0.2.0 entfernt.
+  Diktat). Sie werden nicht angezeigt und werden mit 0.2.0 entfernt (erledigt, siehe oben).
 - Im Test `test_parallele_freigabe_und_pruefung` (gleichzeitige Freigabe eines Bestellvorschlags)
   bricht auf PostgreSQL einer der Aufrufe mit einem Deadlock-Fehler der Datenbank ab. Das Ergebnis
   bleibt richtig (genau eine Bestellung, Test bestanden), im Betrieb sähe die zweite Person aber

@@ -1,16 +1,12 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.1.0 · 15.12.2026
+Stand: Version 0.2.0 · 15.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
 erfundene Demodaten. Welche Menüpunkte Sie sehen, hängt von Ihren Rollen und Rechten ab – fehlt ein
 beschriebener Punkt, haben Sie ihn nicht freigeschaltet. Die Einrichtung und Verwaltung durch die
 Systemadministration beschreibt das **Administrationshandbuch**.
-
-> Die Bildschirmfotos der Kapitel 6 bis 21 stammen aus VAMIREO 0.37.5, in dem VAMIREO.erp bisher
-> enthalten war. Inhalt und Bedienung sind gleich; nur Kopfzeile und Menü sehen in VAMIREO.erp etwas
-> anders aus (Kapitel 3). Neue Aufnahmen folgen mit Version 0.2.0.
 
 # Teil A – Grundlagen
 
@@ -50,6 +46,8 @@ Der Name steht für die Werte, nach denen wir arbeiten:
 Auf PC und Tablet steht links die Bedeutung von VAMIREO (Kapitel 1), rechts die Anmeldung. Auf dem
 Smartphone erscheint nur die Anmeldung.
 
+![Die Anmeldeseite: links die Bedeutung von VAMIREO, rechts die Anmeldung mit den Links zu Handbuch, Impressum und Datenschutz (Demodaten)](bilder/anmeldung.jpg)
+
 **Mit dem Windows-Konto:** Ist Ihr Konto mit dem Active Directory verbunden, melden Sie sich mit Ihrem
 Windows-Anmeldenamen (z. B. `mmeyer`) und Ihrem Windows-Passwort an. Ein eigenes VAMIREO-Passwort gibt
 es dann nicht; das Passwort ändern Sie wie gewohnt in Windows.
@@ -61,6 +59,8 @@ Windows-Anmeldung anmelden**. Meist geschieht die Anmeldung schon beim Öffnen d
 Klappt sie nicht, zum Beispiel auf dem Smartphone oder einem privaten Rechner, melden Sie sich wie
 gewohnt mit Benutzername und Passwort an. Nach dem **Abmelden** meldet die Seite Sie nicht sofort
 wieder an; mit der Schaltfläche geht es bei Bedarf wieder.
+
+![Die Anmeldeseite mit der Schaltfläche „Mit Windows-Anmeldung anmelden“ über der Anmeldung mit Benutzername und Passwort (Demodaten)](bilder/anmeldung-windows.jpg)
 
 **Mit einem VAMIREO-Konto:** Haben Sie ein Startpasswort per E-Mail erhalten, verlangt VAMIREO bei der
 ersten Anmeldung ein neues Passwort. Erst danach können Sie arbeiten. Löschen Sie die E-Mail mit dem
@@ -74,6 +74,8 @@ mehreren Wörtern lässt sich gut merken.
 sechsstelligen Code aus der Authenticator-App auf dem Smartphone ein. Ist das Smartphone nicht zur
 Hand, gilt stattdessen einer der Wiederherstellungscodes – jeder nur einmal. Für Konten mit
 Administrationsrechten ist die Zwei-Faktor-Anmeldung vorgeschrieben (Administrationshandbuch, Kapitel A1).
+
+![Der zweite Schritt der Anmeldung: Code aus der App oder Wiederherstellungscode (Demodaten)](bilder/anmeldung-bestaetigen.jpg)
 
 **Noch keine Berechtigungen:** Erscheint nach der Anmeldung dieser Hinweis, sind für Ihr Konto noch
 keine Rollen vergeben. Wenden Sie sich an die Administration und melden Sie sich danach erneut an.
@@ -122,6 +124,10 @@ Das Handbuch lässt sich auch ohne Anmeldung öffnen.
 3. Den sechsstelligen Code aus der App eingeben und **Code bestätigen** wählen.
 4. VAMIREO zeigt **zehn Wiederherstellungscodes** – nur dieses eine Mal. Speichern oder drucken Sie
    sie und bewahren Sie sie sicher auf, dann **Weiter**.
+
+![Zwei-Faktor-Anmeldung einrichten: QR-Code und Schlüssel (Demodaten)](bilder/zwei-faktor-einrichten.jpg)
+
+![Die Wiederherstellungscodes werden nur einmal angezeigt (Demodaten)](bilder/wiederherstellungscodes.jpg)
 
 Mit **Neue Wiederherstellungscodes** ersetzen Sie die bisherigen, z. B. wenn nur noch wenige übrig
 sind. **Ausschalten** (mit Passwort und Code) ist nur möglich, wo die Zwei-Faktor-Anmeldung nicht
@@ -874,7 +880,7 @@ Preisfindung, Rabatte, Steuer). Zusätzlich gibt es:
   Liefertermin(en), „Ihre Bestellung“ und „Unser Angebot“. Vor dem Bestätigen zeigt die
   **PDF-Vorschau** das Wasserzeichen „ENTWURF“.
 
-![Auftragsbestätigung, 2. Fassung, als PDF (Demodaten)](bilder/auftragsbestaetigung-pdf.jpg)
+![Bestätigte Auftragsbestätigung als PDF mit Lieferanschrift (Demodaten)](bilder/auftragsbestaetigung-pdf.jpg)
 
 ### Ändern: neue Fassung
 
@@ -1443,6 +1449,9 @@ Im Bereich erp unter **Einstellungen**:
   nutzen. Fachbereiche werden umbenannt oder deaktiviert, nicht gelöscht; ein deaktivierter
   Fachbereich steht für neue Standorte nicht mehr zur Wahl. Pflege: ERP-Administration (Recht
   „Fachbereiche pflegen“).
+
+  ![Die Fachbereiche mit der Zahl der Standorte, Umbenennen und Deaktivieren (Demodaten)](bilder/fachbereiche.jpg)
+
 - **CSV-Import** – Artikel, Preise sowie Kunden und Lieferanten mit Vorschau. Bei Kunden-/
   Lieferantendateien ohne Spalte „Kunde“ wählen Sie, ob die Datei Kunden oder Lieferanten enthält.
 - **Einheiten & Gruppen** – Einheiten (mit **UN/ECE-Code** für die E-Rechnung, z. B. H87 für Stück
@@ -1538,6 +1547,8 @@ Unter **Info** im Menü (oder Mein Profil → **Info und Handbuch**) finden alle
   erreichen Sie es über den Link **Handbuch** unter der Anmeldung oder die Adresse `/handbuch`.
 - **Administrationshandbuch:** nur für Konten mit Sys-Rechten.
 
+![Das Benutzerhandbuch mit Suche und Inhaltsverzeichnis (Demodaten)](bilder/handbuch.jpg)
+
 So arbeiten Sie mit dem Handbuch:
 
 - **Suchen:** Geben Sie oben ein oder mehrere Wörter ein. Die Trefferliste nennt den Abschnitt und
@@ -1575,6 +1586,10 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.2.0** – Alle Bildschirmfotos und Belegbilder neu aus VAMIREO.erp aufgenommen; neue
+  Bilder in Kapitel 2 (Anmeldung, Windows-Anmeldung, zweiter Schritt), Kapitel 4 (Zwei-Faktor
+  einrichten, Wiederherstellungscodes), Kapitel 21 (Fachbereiche) und Kapitel 22 (Handbuch). Hinweis
+  auf die Bilder aus VAMIREO 0.37.5 gestrichen; Bildunterschrift der Auftragsbestätigung angepasst.
 - **Version 0.1.0** – Erste Fassung für VAMIREO.erp als eigenständige Anwendung, übernommen aus dem
   Handbuch von VAMIREO 0.37.5 (Teil C „VAMIREO.erp“ und Kapitel 34 „ERP-Einstellungen“) und den
   Grundlagen von VAMIREO.doku 0.5.5. Teile zu VAMIREO.doku und VAMIREO.project entfernt; Kapitel neu

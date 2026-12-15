@@ -9,7 +9,7 @@ const json = (b: unknown, status = 200) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe("Sys → Einstellungen: VAMIREO-Anwendungen (HL-405)", () => {
-  const APPS = { apps: [{ name: "VAMIREO.erp", url: "" }, { name: "VAMIREO.project", url: "" }] };
+  const APPS = { apps: [{ name: "VAMIREO.doku", url: "" }, { name: "VAMIREO.project", url: "" }] };
 
   it("speichert Adressen und Reihenfolge", async () => {
     const calls: { method: string; body?: string }[] = [];
@@ -18,7 +18,7 @@ describe("Sys → Einstellungen: VAMIREO-Anwendungen (HL-405)", () => {
       return json(APPS);
     });
     render(<AdminSettings />);
-    fireEvent.change(await screen.findByLabelText("Adresse von VAMIREO.erp"), { target: { value: "https://erp.example" } });
+    fireEvent.change(await screen.findByLabelText("Adresse von VAMIREO.doku"), { target: { value: "https://doku.example" } });
     fireEvent.click(screen.getByRole("button", { name: "VAMIREO.project nach oben" }));
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(screen.getByText(/Gespeichert/)).toBeInTheDocument());
@@ -26,7 +26,7 @@ describe("Sys → Einstellungen: VAMIREO-Anwendungen (HL-405)", () => {
     expect(JSON.parse(put.body!)).toEqual({
       apps: [
         { name: "VAMIREO.project", url: "" },
-        { name: "VAMIREO.erp", url: "https://erp.example" },
+        { name: "VAMIREO.doku", url: "https://doku.example" },
       ],
     });
   });

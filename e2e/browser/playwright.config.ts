@@ -29,7 +29,7 @@ export default defineConfig({
   projects: [
     {
       name: "desktop-hell",
-      testMatch: /barrierefreiheit\.spec\.ts/,
+      testMatch: /(barrierefreiheit|ablaeufe)\.spec\.ts/,
       use: { viewport: { width: 1280, height: 800 }, colorScheme: "light" },
     },
     {

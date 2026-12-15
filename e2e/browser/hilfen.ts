@@ -9,6 +9,9 @@ export const PASSWORT = process.env.DEMO_PASSWORD ?? "Demo-Passwort-2026";
 export const AUTH = join(__dirname, ".auth");
 export const LAGER = join(AUTH, "lager.json");
 export const ADMIN = join(AUTH, "admin.json");
+export const LEITUNG = join(AUTH, "leitung.json");
+export const VERKAUF = join(AUTH, "verkauf.json");
+export const ERP_ADMIN = join(AUTH, "erp-admin.json");
 
 /** TOTP nach RFC 6238 (SHA-1, 6 Stellen, 30 s) – nur für den Demo-Schlüssel dieser Tests. */
 export function totp(secret: string, offset = 0): string {

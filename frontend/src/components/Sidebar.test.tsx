@@ -172,12 +172,12 @@ describe("Versionshistorie", () => {
 describe("Modul-Reiter", () => {
   const modules: NavItem[] = [
     {
-      id: "doku",
-      label: "VAMIREO.doku",
-      short: "doku",
+      id: "test",
+      label: "VAMIREO.test",
+      short: "test",
       children: [
         { id: "home", label: "Übersicht" },
-        { id: "clients", label: "Meine Klienten" },
+        { id: "stock", label: "Bestände" },
       ],
     },
     {
@@ -205,12 +205,12 @@ describe("Modul-Reiter", () => {
   };
 
   it("zeigt nur Module mit Berechtigung und wählt das Modul der aktuellen Seite", () => {
-    show("clients");
+    show("stock");
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["doku", "sys"]);
-    expect(screen.getByRole("tab", { name: /doku/ })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel")).toHaveAccessibleName(/doku/);
-    expect(screen.getByRole("button", { name: "Meine Klienten" })).toHaveAttribute("aria-current", "page");
+    expect(tabs.map((t) => t.textContent)).toEqual(["test", "sys"]);
+    expect(screen.getByRole("tab", { name: /test/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName(/test/);
+    expect(screen.getByRole("button", { name: "Bestände" })).toHaveAttribute("aria-current", "page");
     expect(screen.queryByRole("button", { name: "Software-Info" })).toBeNull();
     expect(document.getElementById("sidebar")).toHaveClass("sidebar--erp");
   });
@@ -230,20 +230,20 @@ describe("Modul-Reiter", () => {
 
   it("bedient sich mit den Pfeiltasten", () => {
     show("home");
-    const doku = screen.getByRole("tab", { name: /doku/ });
-    expect(doku).toHaveAttribute("tabindex", "0");
+    const test = screen.getByRole("tab", { name: /test/ });
+    expect(test).toHaveAttribute("tabindex", "0");
     expect(screen.getByRole("tab", { name: /sys/ })).toHaveAttribute("tabindex", "-1");
-    fireEvent.keyDown(doku, { key: "ArrowRight" });
+    fireEvent.keyDown(test, { key: "ArrowRight" });
     const sys = screen.getByRole("tab", { name: /sys/ });
     expect(sys).toHaveAttribute("aria-selected", "true");
     expect(sys).toHaveFocus();
     fireEvent.keyDown(sys, { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: /doku/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /test/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("zeigt den ERP-Reiter nur mit ERP-Berechtigung", () => {
     show("erp:items", ["erp_admin"]);
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["doku", "erp", "sys"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["test", "erp", "sys"]);
     expect(screen.getByRole("tab", { name: /erp/ })).toHaveAttribute("aria-selected", "true");
     // Eine feste Farbe je Anwendung, nicht je Reiter
     expect(document.getElementById("sidebar")).toHaveClass("sidebar--erp");
