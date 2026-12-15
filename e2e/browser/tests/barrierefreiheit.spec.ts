@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, LAGER, navigiere, pruefeBarrierefreiheit } from "../hilfen";
+import { ADMIN, ERP_ADMIN, LAGER, LEITUNG, VERKAUF, navigiere, pruefeBarrierefreiheit } from "../hilfen";
 
 /*
  * axe nach WCAG 2.2 AA auf den wichtigsten Seiten, hell und dunkel (HL-603, TA-T01).
@@ -66,6 +66,64 @@ test.describe("Lager (erp)", () => {
     await pruefeBarrierefreiheit(page, "Handbuchsuche");
   });
 });
+
+/** Weitere ERP-Masken je Rolle; leere Listen genügen, die Tests ändern nichts. */
+const ERP_SEITEN: [string, string, [string, string][]][] = [
+  [
+    "Lagerleitung (erp)",
+    LEITUNG,
+    [
+      ["Stücklisten", "Stammdaten"],
+      ["Kunden & Lieferanten", "Stammdaten"],
+      ["Chargenverwaltung", "Stammdaten"],
+      ["Fertigungsaufträge", "Produktion"],
+      ["Fertigungsvorschläge", "Produktion"],
+      ["Röstprotokoll", "Produktion"],
+      ["Bestellungen", "Einkauf"],
+      ["Bestellvorschläge", "Einkauf"],
+      ["Wareneingang", "Einkauf"],
+    ],
+  ],
+  [
+    "Auftragsbearbeitung (erp)",
+    VERKAUF,
+    [
+      ["Angebote", "Auftragsbearbeitung"],
+      ["Aufträge", "Auftragsbearbeitung"],
+      ["Lieferscheine", "Auftragsbearbeitung"],
+      ["Retouren", "Auftragsbearbeitung"],
+      ["Rechnungen", "Auftragsbearbeitung"],
+    ],
+  ],
+  [
+    "ERP-Administration (erp)",
+    ERP_ADMIN,
+    [
+      ["CSV-Import", "Einstellungen"],
+      ["Einheiten & Gruppen", "Einstellungen"],
+      ["Fachbereiche", "Einstellungen"],
+      ["Einkauf", "Einstellungen"],
+      ["Röster", "Einstellungen"],
+      ["Arbeitsgruppen", "Einstellungen"],
+      ["Firmendaten für Belege", "Einstellungen"],
+      ["Formulare für Belege", "Einstellungen"],
+      ["Textbausteine", "Einstellungen"],
+      ["Lagerzuordnung", "Einstellungen"],
+    ],
+  ],
+];
+for (const [titel, sitzung, seiten] of ERP_SEITEN) {
+  test.describe(titel, () => {
+    test.use({ storageState: sitzung });
+    for (const [seite, gruppe] of seiten) {
+      test(seite, async ({ page }) => {
+        await page.goto("/");
+        await navigiere(page, seite, gruppe);
+        await pruefeBarrierefreiheit(page, seite);
+      });
+    }
+  });
+}
 
 test.describe("Systemadministration (sys)", () => {
   test.use({ storageState: ADMIN });

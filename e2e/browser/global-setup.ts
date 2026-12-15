@@ -1,10 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium, type FullConfig } from "@playwright/test";
-import { ADMIN, AUTH, LAGER, anmelden, totp } from "./hilfen";
+import { ADMIN, AUTH, ERP_ADMIN, LAGER, LEITUNG, VERKAUF, anmelden, totp } from "./hilfen";
 
 /*
  * Einmal anmelden und die Sitzungen für alle Tests speichern:
- * - lisa.lager (Rolle Lager, nur erp),
+ * - lisa.lager (Lager), leo.leitung (Lagerleitung), sven.verkauf (Auftragsbearbeitung) und
+ *   erik.erp (ERP-Administration) – lokale Konten ohne Zwei-Faktor,
  * - demo.admin (Systemadministration): richtet beim ersten Lauf die Zwei-Faktor-Anmeldung ein;
  *   den Demo-Schlüssel legen wir in .auth/ für spätere Läufe gegen dieselbe Datenbank ab.
  */
@@ -13,10 +14,17 @@ export default async function globalSetup(config: FullConfig) {
   mkdirSync(AUTH, { recursive: true });
   const browser = await chromium.launch();
 
-  const lager = await browser.newPage({ baseURL, locale: "de-DE" });
-  await anmelden(lager, "lisa.lager");
-  await lager.locator("#sidebar").waitFor();
-  await lager.context().storageState({ path: LAGER });
+  for (const [benutzer, datei] of [
+    ["lisa.lager", LAGER],
+    ["leo.leitung", LEITUNG],
+    ["sven.verkauf", VERKAUF],
+    ["erik.erp", ERP_ADMIN],
+  ]) {
+    const seite = await browser.newPage({ baseURL, locale: "de-DE" });
+    await anmelden(seite, benutzer);
+    await seite.locator("#sidebar").waitFor();
+    await seite.context().storageState({ path: datei });
+  }
 
   const admin = await browser.newPage({ baseURL, locale: "de-DE" });
   await anmelden(admin, "demo.admin");
