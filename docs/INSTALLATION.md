@@ -33,25 +33,10 @@ und `worker` über das eigene Netz `egress` (SMTP, AD) und vom Virenscanner übe
 
 ## 2. Code holen (fester Versionsstand)
 
-Das Repository ist privat. Für den Server einen **Deploy Key** (nur Lesen) verwenden:
+Das Repository ist öffentlich; der Server holt den Code ohne Zugangsdaten über HTTPS:
 
 ```bash
-ssh-keygen -t ed25519 -N "" -f /root/.ssh/vamireo_erp_deploy -C "vamireo-erp-server"
-cat /root/.ssh/vamireo_erp_deploy.pub
-```
-
-Den Schlüssel auf GitHub eintragen: Repository `tomi-w80/vamireo.erp` → *Settings → Deploy keys →
-Add deploy key* (ohne Schreibrecht). Dann in `/root/.ssh/config` ergänzen:
-
-```
-Host github-vamireo-erp
-  HostName github.com
-  User git
-  IdentityFile /root/.ssh/vamireo_erp_deploy
-```
-
-```bash
-mkdir -p /docker && git clone github-vamireo-erp:tomi-w80/vamireo.erp.git /docker/vamireo-erp
+mkdir -p /docker && git clone https://github.com/tomi-w80/VAMIREO.erp.git /docker/vamireo-erp
 cd /docker/vamireo-erp && git tag -l 'v*'
 git checkout vX.Y.Z
 ```
