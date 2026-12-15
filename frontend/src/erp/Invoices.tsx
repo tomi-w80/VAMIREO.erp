@@ -25,6 +25,7 @@ import {
   type Open,
 } from "./SalesLines";
 import { FormInfo, FormSelect } from "./Forms";
+import { InvoiceAttachments, mailNote } from "./InvoiceAttachments";
 import {
   ERP,
   numInput,
@@ -991,6 +992,18 @@ function InvoiceEditor({
         )}
       </div>
 
+      <InvoiceAttachments
+        inv={inv}
+        onChange={(next) =>
+          // nur die Begleitpapiere übernehmen – ungespeicherte Eingaben im Formular bleiben
+          setInv({
+            ...inv,
+            attachments: next.attachments,
+            attachment_limits: next.attachment_limits,
+            can_attach: next.can_attach,
+          })
+        }
+      />
       {inv.corrections.length > 0 && (
         <section aria-labelledby="ie-corrections">
           <h3 id="ie-corrections">Gutschriften und Storno</h3>
@@ -1017,7 +1030,7 @@ function InvoiceEditor({
         canSend={inv.can_send}
         sendUrl={`${INVOICES}/${inv.id}/send`}
         onSent={apply}
-        note="Anhang ist das archivierte PDF."
+        note={mailNote(inv)}
       />
     </Section>
   );

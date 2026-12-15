@@ -1789,6 +1789,29 @@ export type InvoiceDetail = InvoiceSummary & {
   can_send: boolean;
   mail_to: string | null;
   mails: SalesMail[];
+  /** Begleitpapiere (0.3.0, Nr. 82): nur im Entwurf änderbar */
+  attachments: InvoiceAttachment[];
+  attachment_limits: InvoiceAttachmentLimits | null;
+  can_attach: boolean;
+};
+
+export type InvoiceAttachment = {
+  id: string;
+  position: number;
+  filename: string;
+  content_type: string;
+  size: number;
+  sha256: string;
+  created_at: string;
+  created_by: string | null;
+  /** Kennung in der E-Rechnung (BG-24), erst nach dem Ausgeben */
+  reference: string | null;
+};
+
+export type InvoiceAttachmentLimits = {
+  max_files: number;
+  max_file_bytes: number;
+  max_total_bytes: number;
 };
 
 export type OpenDelivery = {
