@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.2.1 · 15.12.2026
+Stand: Version 0.2.2 · 15.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -147,9 +147,16 @@ VAMIREO.erp lässt sich auf Smartphone, Tablet und PC wie eine App installieren.
 | iPhone, iPad (Safari) | VAMIREO.erp öffnen, Teilen-Symbol → „Zum Home-Bildschirm“ → „Hinzufügen“. |
 | Windows, macOS (Chrome, Edge) | VAMIREO.erp öffnen, in der Adresszeile auf das Symbol „App installieren“ klicken. |
 
-VAMIREO.erp braucht immer eine Verbindung zum Server; ohne Verbindung erscheint die Seite **„Keine
-Verbindung“** mit dem Link „Erneut versuchen“. Den Kamera-Scan (Kapitel 14) erlauben Sie beim ersten
-Mal im Browser bzw. in der App.
+VAMIREO.erp braucht immer eine Verbindung zum Server; ohne Verbindung wird nichts gespeichert oder
+gebucht. Bricht die Verbindung während der Arbeit ab, erscheint oben der Hinweis **„Keine Verbindung
+zum Server.“** Buchungen, Belege und Änderungen sind erst wieder möglich, wenn er verschwunden ist –
+das geschieht von selbst, sobald die Verbindung wieder steht; **„Erneut prüfen“** prüft sofort.
+Prüfen Sie danach, ob Ihre letzte Eingabe angekommen ist, bevor Sie sie wiederholen. Startet die App
+ohne Verbindung, erscheint die Seite **„Keine Verbindung“** mit **„Erneut versuchen“**.
+
+![Der Hinweis „Keine Verbindung zum Server“ oben über der Übersicht (Demodaten)](bilder/keine-verbindung.jpg)
+
+Den Kamera-Scan (Kapitel 14) erlauben Sie beim ersten Mal im Browser bzw. in der App.
 
 **Neue Version:** Wurde VAMIREO.erp aktualisiert, erscheint unten der Hinweis **„Neue Version
 verfügbar.“** Speichern Sie, was Sie gerade bearbeiten, und wählen Sie dann **„Neu laden“**. Bis dahin
@@ -1586,6 +1593,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.2.2** – Kapitel 5: Hinweis „Keine Verbindung zum Server“ und Seite „Keine Verbindung“
+  beim Start ohne Verbindung beschrieben, mit Bildschirmfoto.
 - **Version 0.2.1** – Keine inhaltliche Änderung; Stand angepasst (Korrektur in der Anbindung an
   das Active Directory, siehe Administrationshandbuch A3).
 - **Version 0.2.0** – Alle Bildschirmfotos und Belegbilder neu aus VAMIREO.erp aufgenommen; neue

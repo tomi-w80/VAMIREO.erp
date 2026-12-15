@@ -59,7 +59,7 @@ bei der Abnahme.
 | ☐ | M3 | AD: Verbindungstest grün, Anmeldung mit AD-Kennung eines Mitglieds der ERP-Zugangsgruppe; Konto außerhalb der Gruppe wird abgewiesen | `INSTALLATION.md` (Active Directory) | |
 | ☐ | M4 | Windows-Anmeldung auf dem **Terminalserver** und einem **Domänen-PC** ohne Passworteingabe; im Audit-Protokoll `auth.login` mit `method: kerberos`; `kerberos-test` meldet „in Ordnung“ | `INSTALLATION.md` (Windows-Anmeldung) | |
 | ☐ | M5 | Testmail über den Mailserver der Einrichtung an eine dienstliche Adresse kommt an; Lieferschein oder Rechnung per E-Mail an eine eigene Testadresse | `INSTALLATION.md` (E-Mail) | |
-| ☐ | M6 | App installieren auf **Android**, **iOS** und **PC**; Seite „Keine Verbindung“ erscheint ohne Netz | Benutzerhandbuch Kap. 5 | |
+| ☐ | M6 | App installieren auf **Android**, **iOS** und **PC**. Ohne Netz (z. B. Flugmodus): während der Arbeit erscheint oben „Keine Verbindung zum Server.“ und verschwindet nach dem Wiederverbinden von selbst; die App ohne Netz neu starten zeigt die Seite „Keine Verbindung“ (ab 0.2.2). VAMIREO.erp hat keine Offline-Funktion | Benutzerhandbuch Kap. 5 | |
 | ☐ | M7 | **Kamera-Scan:** QR-Code eines Etiketts mit Telefon oder Tablet beim Buchen einlesen (ADR 0010) | Benutzerhandbuch Kap. 8 | |
 | ☐ | M8 | Sicherung mit `scripts/backup`, Ablage außerhalb der VM; Wiederherstellung mit `scripts/restore` auf dem Server, danach Stichprobe (TECH-004) | `INSTALLATION.md` (Sicherung) | |
 | ☐ | M9 | Parallelbetrieb: VAMIREO.doku läuft auf demselben Host unverändert weiter (HL-508) | `INSTALLATION.md` (Parallelbetrieb) | |

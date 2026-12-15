@@ -17,6 +17,7 @@ er gilt nur, solange der Umfang beim fachlichen Stand von VAMIREO 0.37.5 bleibt.
 | 0.1.0 | 15.–17.12.2026 | **fertig** | Grundausstattung aus VAMIREO.doku 0.5.5 und ERP-Fachteil aus VAMIREO 0.37.5 zusammengeführt, Grundmigration, alle Tests grün, Compose für den Betrieb neben VAMIREO.doku, CI, Skripte, Handbücher und Dokumente | HL-001–007, 101–107, 201–204, 401–412, 501–509, 601–603 | 3 AT |
 | 0.2.0 | 15.12.2026 (geplant 18.–22.12.) | **fertig, Abnahme offen** | Neue Handbuchbilder mit Demodaten-Werkzeugen (`tools/`), weitere Browser-Tests für ERP-Seiten, Reste aus doku entfernt, Vorbelegung der App-Links korrigiert; Erfahrungen aus der Probeinstallation folgen als 0.2.x | HL-406, 412, 603 | 2–3 AT |
 | 0.2.1 | 15.12.2026 | **fertig, Abnahme offen** | Aus der Probeinstallation: Startprüfung für Basis-DN und Gruppen-DN, verständliche Meldung statt Serverfehler bei Fehlern der Verzeichnissuche | AUTH-004 | 0,5 AT |
+| 0.2.2 | 15.12.2026 | **fertig, Abnahme offen** | Aus der Abnahme (M4, M6): Hinweis „Keine Verbindung zum Server“ und Startseite ohne Verbindung, Startprüfung des Kerberos-Dienstprinzipals, Hinweis zur Rolle Verzeichnisadministration | HL-408, 403 | 0,5 AT |
 | Abnahme | 23.12. und 28.–30.12.2026 | geplant | Installation auf dem Docker-Host neben VAMIREO.doku, Prüfungen nach [`ABNAHME.md`](ABNAHME.md); Korrekturen als 0.2.x | HL-701 | 2–3 AT |
 | 1.0.0 | bis 30.12.2026 | geplant | Freigabe, Neuinstallation mit leerer Datenbank, Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
 
