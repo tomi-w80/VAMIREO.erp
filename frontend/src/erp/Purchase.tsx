@@ -453,7 +453,13 @@ function QuantityCell({
 }) {
   const manual = proposal.manual_quantity ?? null;
   const [value, setValue] = useState(numInput(manual));
-  useEffect(() => setValue(numInput(manual)), [manual]);
+  // Nur nachziehen, wenn sich die gespeicherte Menge ändert – ein Effekt beim
+  // ersten Anzeigen konnte eine schnelle Eingabe wieder überschreiben.
+  const [synced, setSynced] = useState(manual);
+  if (manual !== synced) {
+    setSynced(manual);
+    setValue(numInput(manual));
+  }
   const commit = () => {
     const next = toNum(value);
     if ((next ?? null) === (manual ?? null)) return;

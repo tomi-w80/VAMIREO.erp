@@ -36,13 +36,18 @@ Schemaänderung.
 | Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung) | 828 / 15 / 0 |
 | Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 839 / 3 / 1 |
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
-| Frontend | `npm run lint && npm run typecheck && npx vitest run && npm run build` | bestanden | 281 / 0 / 0 |
+| Frontend | `npm run lint && npm run typecheck && npx vitest run && npm run build` | bestanden | 282 / 0 / 0 |
 | Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI | lokal nicht gelaufen (kein Docker); folgt mit der CI | – |
 
 Neues Handbuchbild `keine-verbindung.jpg` (Benutzerhandbuch Kapitel 5) mit `tools/handbuch-bilder.cjs`
 (Schritt `keine-verbindung`) aus den Handbuch-Demodaten aufgenommen und angesehen. In zwei Testdateien
 (`test_ad_anmeldung.py`, `AdminDirectory.test.tsx`) stehen jetzt synthetische Domänennamen
 (`beispiel.local`).
+
+Im ersten CI-Lauf ist der Test „speichert eine Handmenge“ im Bestellvorschlag einmal fehlgeschlagen:
+Ein Effekt beim ersten Anzeigen der Zeile konnte eine sehr schnell eingegebene Menge wieder leeren
+(Code aus 0.37.5, ebenso in der Planung). Behoben, indem das Feld die gespeicherte Menge nur noch bei
+einer Änderung übernimmt; neuer Test „übernimmt die gespeicherte Handmenge nach dem Neuladen“.
 
 Nicht geprüft: das Verhalten auf echten Geräten (Android, iOS, PC) im Flugmodus – das bleibt M6 der
 Abnahme.

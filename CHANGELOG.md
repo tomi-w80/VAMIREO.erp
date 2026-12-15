@@ -21,6 +21,10 @@ lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile
 
 - Die Startprüfung von `scripts/install`, `scripts/update` und der API prüft `LH_KERBEROS_SERVICE_PRINCIPAL` auf die Form `HTTP/<Hostname>@<BEREICH>`. Ein doppelt eingetragener Variablenname oder Anführungszeichen fallen damit vor dem Start auf.
 
+### Behoben
+
+- Bestellmenge im Bestellvorschlag und in der Planung: Eine sehr schnell nach dem Laden eingegebene Menge konnte beim ersten Anzeigen der Zeile wieder geleert werden. Das Feld übernimmt die gespeicherte Menge jetzt nur noch, wenn sie sich auf dem Server ändert (in der CI aufgefallen).
+
 ## [0.2.1] - 2026-12-15 – Verständliche Meldung bei falschem Basis-DN
 
 ### Behoben
