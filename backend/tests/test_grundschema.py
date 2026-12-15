@@ -21,7 +21,11 @@ SOURCE = json.loads(
 )
 TABLES = SOURCE["tabellen"]
 #: Tabellen, die es in der Quelle nicht gab – mit der Anforderung, die sie verlangt
-NEW_TABLES = {"mail_jobs": "TA §8", "kerberos_replay": "TA-SSO22"}
+NEW_TABLES = {
+    "mail_jobs": "TA §8",
+    "kerberos_replay": "TA-SSO22",
+    "erp_invoice_attachments": "Nr. 82",
+}
 #: Spalten, die es in der Quelle nicht gab: (Tabelle, Spalte) → (Datentyp, Länge, nullbar, Anf.)
 NEW_COLUMNS = {
     ("users", "mfa_secret_enc"): ("bytea", None, "YES", "TA-P02"),

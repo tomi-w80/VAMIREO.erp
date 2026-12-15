@@ -2042,6 +2042,36 @@ class ErpInvoiceDocument(Base):
     )
 
 
+class ErpInvoiceAttachment(Base):
+    """Begleitpapiere einer Rechnung (0.3.0, Nr. 82), z. B. unterschriebene Lieferscheine.
+
+    Nur im Entwurf hinzufügen, entfernen und ordnen; mit dem Ausgeben festgeschrieben (der Beleg
+    ist dann nicht mehr ``draft``). Versand als eigene Dateien nach der Rechnung, in der XML als
+    zusätzliche Belege (BG-24) aufgeführt, in der XRechnung eingebettet.
+    """
+
+    __tablename__ = "erp_invoice_attachments"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_invoices.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    filename: Mapped[str] = mapped_column(String(200))
+    content_type: Mapped[str] = mapped_column(String(100))
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    scan_status: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+    __table_args__ = (
+        CheckConstraint(
+            "content_type IN ('application/pdf', 'image/png', 'image/jpeg')", name="content_type"
+        ),
+        CheckConstraint("position >= 1", name="position"),
+    )
+
+
 # ===================================================================== Formulare (0.37.1, Nr. 66)
 
 #: Belegarten, für die ein Formular gilt (F1); Stornorechnung ohne eigenes → Gutschrift (v2)

@@ -102,6 +102,11 @@ class Settings(BaseSettings):
 
     # Datei-Anhänge (DAT-001/002)
     attachment_max_bytes: int = Field(default=25 * 1024 * 1024, ge=1024)
+    # Begleitpapiere zur Rechnung (0.3.0, Nr. 82): je Datei, Anzahl und Gesamtgröße der Mail
+    # (Rechnung plus Begleitpapiere, vor der Kodierung – die Mail wird etwa ein Drittel größer)
+    invoice_attachment_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
+    invoice_attachment_max_files: int = Field(default=10, ge=1, le=50)
+    invoice_mail_max_bytes: int = Field(default=15 * 1024 * 1024, ge=1024 * 1024)
     # Virenprüfung: "clamav" (Pflicht in Produktion) oder "disabled" (nur Entwicklung/Test)
     malware_scan: Literal["clamav", "disabled"] = "clamav"
     clamav_host: str = "clamav"

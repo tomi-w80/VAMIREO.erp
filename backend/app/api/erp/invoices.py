@@ -8,14 +8,16 @@ serverseitig (AUTH-001). Ausgegebene Belege liefern das archivierte PDF unverän
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
+from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import audit
 from app.api.erp.common import Num, conflict, not_found, text_fields
 from app.api.erp.sales import (
     MailOut,
@@ -28,7 +30,9 @@ from app.api.erp.sales import (
     mail_list,
 )
 from app.auth.deps import DbSession
+from app.core.config import get_settings
 from app.erp import forms as F
+from app.erp import invoice_attachments as A
 from app.erp import invoices as I
 from app.erp import sales as S
 from app.erp import sales_mail as M
@@ -42,6 +46,8 @@ from app.erp.models import (
     ErpSalesOrder,
     ErpTaxRate,
 )
+from app.files import attachments as FILES
+from app.files.upload import read_upload
 from app.models import User
 from app.permissions import Perm, permissions_of
 
@@ -191,6 +197,31 @@ class DocumentOut(BaseModel):
     sha256: str
 
 
+class AttachmentOut(BaseModel):
+    """Begleitpapier (Nr. 82) – ohne Inhalt; Abruf über den eigenen Endpunkt."""
+
+    id: uuid.UUID
+    position: int
+    filename: str
+    content_type: str
+    size: int
+    sha256: str
+    created_at: datetime
+    created_by: str | None
+    #: Kennung in der E-Rechnung (BT-122), erst nach dem Ausgeben
+    reference: str | None = None
+
+
+class AttachmentLimitsOut(BaseModel):
+    max_files: int
+    max_file_bytes: int
+    max_total_bytes: int
+
+
+class ReorderIn(BaseModel):
+    ids: list[uuid.UUID] = Field(max_length=100)
+
+
 class InvoiceDetail(InvoiceSummary):
     contact_id: uuid.UUID | None
     form_id: uuid.UUID | None = None
@@ -236,6 +267,10 @@ class InvoiceDetail(InvoiceSummary):
     can_send: bool = False
     mail_to: str | None = None
     mails: list[MailOut] = []
+    #: Begleitpapiere (0.3.0, Nr. 82)
+    attachments: list[AttachmentOut] = []
+    attachment_limits: AttachmentLimitsOut | None = None
+    can_attach: bool = False
 
 
 class OpenDelivery(BaseModel):
@@ -377,6 +412,9 @@ def _detail(db: Session, user: User, inv: ErpInvoice) -> InvoiceDetail:  # noqa:
     archive = I.archived(db, inv.id) if inv.status != "draft" else None
     open_credits = any(c.kind == "credit" and c.status != "cancelled" for c in corrections)
     partner = db.get(ErpPartner, inv.partner_id)
+    supporting = A.listing(db, inv.id)
+    uploaders = _names(db, *{a.created_by for a in supporting if a.created_by})
+    lim = A.limits()
     return _summary(
         db,
         inv,
@@ -458,6 +496,28 @@ def _detail(db: Session, user: User, inv: ErpInvoice) -> InvoiceDetail:  # noqa:
         can_send=edit and inv.status != "draft",
         mail_to=M.default_recipient(db, partner, inv.contact_id),
         mails=mail_list(db, "invoice", inv.id),
+        attachments=[
+            AttachmentOut(
+                id=a.id,
+                position=a.position,
+                filename=a.filename,
+                content_type=a.content_type,
+                size=a.size_bytes,
+                sha256=a.sha256,
+                created_at=a.created_at,
+                created_by=uploaders.get(a.created_by),
+                reference=A.reference_id(inv.invoice_number, a.position)
+                if inv.status != "draft"
+                else None,
+            )
+            for a in supporting
+        ],
+        attachment_limits=AttachmentLimitsOut(
+            max_files=lim.max_files,
+            max_file_bytes=lim.max_file_bytes,
+            max_total_bytes=lim.max_total_bytes,
+        ),
+        can_attach=edit and inv.status == "draft",
     )
 
 
@@ -760,11 +820,17 @@ def invoice_xml(
 def send_invoice(
     invoice_id: uuid.UUID, body: SendIn, actor: InvoiceEdit, db: DbSession
 ) -> InvoiceDetail:
-    """Nur ausgegebene Belege; Anhang ist das archivierte PDF (E3)."""
+    """Nur ausgegebene Belege; Anhang ist das archivierte PDF (E3), danach die Begleitpapiere
+    (Nr. 82)."""
     inv = _invoice(db, invoice_id)
     if inv.status == "draft":
         raise conflict("Ein Entwurf wird nicht versendet – bitte zuerst ausgeben.")
     content, filename = I.pdf_bytes(db, inv)
+    supporting = A.with_content(db, inv.id)
+    try:
+        A.check_mail_size(len(content), sum(a.size_bytes for a in supporting))
+    except A.AttachmentError as exc:
+        raise HTTPException(exc.status, detail=str(exc)) from None
     partner = db.get(ErpPartner, inv.partner_id)
     title = I.KIND_LABELS[inv.kind]
     try:
@@ -776,13 +842,138 @@ def send_invoice(
             revision=None,
             to=body.to or M.default_recipient(db, partner, inv.contact_id),
             subject=f"{title} {inv.invoice_number}",
-            body=M.body_text(db, f"unsere {title}", inv.invoice_number, inv.contact_name),
+            body=M.body_text(
+                db, f"unsere {title}", inv.invoice_number, inv.contact_name, len(supporting)
+            ),
             filename=filename,
             pdf=content,
+            extra=[
+                (A.mail_filename(a.position, a.filename), a.content_type, a.content)
+                for a in supporting
+            ],
         )
     except M.MailFailed as exc:
         raise HTTPException(exc.status, detail=exc.detail) from None
     return _detail(db, actor, inv)
+
+
+# ===================================================================== Begleitpapiere (Nr. 82)
+
+
+def _disposition(name: str) -> str:
+    """Dateiname im Header: ASCII-Ersatz plus UTF-8 nach RFC 6266/5987 (Umlaute)."""
+    fallback = name.encode("ascii", "replace").decode("ascii").replace("?", "_").replace('"', "")
+    return f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(name)}"
+
+
+def _attachment_error(exc: A.AttachmentError) -> HTTPException:
+    return HTTPException(exc.status, detail=str(exc))
+
+
+@router.post(
+    "/invoices/{invoice_id}/attachments",
+    response_model=InvoiceDetail,
+    status_code=201,
+    summary="Begleitpapier hinzufügen (nur Entwurf)",
+)
+def add_attachment(
+    invoice_id: uuid.UUID,
+    file: Annotated[UploadFile, File(description="PDF, JPG oder PNG")],
+    actor: InvoiceEdit,
+    db: DbSession,
+) -> InvoiceDetail:
+    """Eine Datei je Anfrage. Geprüft werden Dateityp, Virenfreiheit und die Grenzen je Datei,
+    Anzahl und Gesamtgröße der E-Mail. Nach dem Ausgeben nicht mehr möglich."""
+    inv = _invoice(db, invoice_id)
+    if inv.status != "draft":
+        raise conflict(
+            "Begleitpapiere lassen sich nur im Entwurf ändern – der Beleg ist bereits ausgegeben."
+        )
+    raw = read_upload(file, get_settings().invoice_attachment_max_bytes, "Die Datei")
+    try:
+        checked = FILES.check_upload(raw, file.filename)
+    except FILES.UploadRejected as exc:
+        audit.record(
+            db,
+            "erp.invoice.attachment_rejected",
+            actor_id=actor.id,
+            entity="erp_invoice",
+            entity_id=inv.id,
+            details={"reason": str(exc)[:120]},
+        )
+        db.commit()
+        raise HTTPException(422, detail=str(exc)) from None
+    except FILES.ScannerUnavailable:
+        raise HTTPException(
+            503,
+            detail="Die Virenprüfung ist derzeit nicht erreichbar. Bitte später erneut versuchen.",
+        ) from None
+    inv = _invoice(db, invoice_id, lock=True)
+    try:
+        A.add(db, actor, inv, checked)
+    except A.AttachmentError as exc:
+        db.rollback()
+        raise _attachment_error(exc) from None
+    db.commit()
+    return _detail(db, actor, inv)
+
+
+@router.delete(
+    "/invoices/{invoice_id}/attachments/{attachment_id}",
+    response_model=InvoiceDetail,
+    summary="Begleitpapier entfernen (nur Entwurf)",
+)
+def remove_attachment(
+    invoice_id: uuid.UUID, attachment_id: uuid.UUID, actor: InvoiceEdit, db: DbSession
+) -> InvoiceDetail:
+    inv = _invoice(db, invoice_id, lock=True)
+    try:
+        A.remove(db, actor, inv, attachment_id)
+    except A.AttachmentError as exc:
+        db.rollback()
+        raise _attachment_error(exc) from None
+    db.commit()
+    return _detail(db, actor, inv)
+
+
+@router.put(
+    "/invoices/{invoice_id}/attachments/order",
+    response_model=InvoiceDetail,
+    summary="Reihenfolge der Begleitpapiere (nur Entwurf)",
+)
+def reorder_attachments(
+    invoice_id: uuid.UUID, body: ReorderIn, actor: InvoiceEdit, db: DbSession
+) -> InvoiceDetail:
+    inv = _invoice(db, invoice_id, lock=True)
+    try:
+        A.reorder(db, actor, inv, body.ids)
+    except A.AttachmentError as exc:
+        db.rollback()
+        raise _attachment_error(exc) from None
+    db.commit()
+    return _detail(db, actor, inv)
+
+
+@router.get("/invoices/{invoice_id}/attachments/{attachment_id}", summary="Begleitpapier abrufen")
+def download_attachment(
+    invoice_id: uuid.UUID, attachment_id: uuid.UUID, user: InvoiceRead, db: DbSession
+) -> Response:
+    inv = _invoice(db, invoice_id)
+    row = A.get(db, inv, attachment_id)
+    if row is None:
+        raise not_found("Begleitpapier")
+    I._audit(db, user, inv, "erp.invoice.attachment_read", position=row.position)  # noqa: SLF001
+    db.commit()
+    name = A.mail_filename(row.position, row.filename)
+    return Response(
+        content=row.content,
+        media_type=row.content_type,
+        headers={
+            "Content-Disposition": _disposition(name),
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 # ===================================================================== Bezüge für andere Masken
