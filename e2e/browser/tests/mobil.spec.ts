@@ -97,6 +97,51 @@ test.describe("Lager (erp)", () => {
   }
 });
 
+test.describe("ohne Verbindung (TA-W02, Abnahme M6)", () => {
+  test.use({ storageState: LAGER });
+
+  test("Hinweis erscheint bei Netzausfall und verschwindet danach", async ({ page, context }) => {
+    await page.goto("/");
+    await page.locator("#sidebar").waitFor({ state: "attached" });
+    await expect(page.getByRole("alert").filter({ hasText: "Keine Verbindung" })).toHaveCount(0);
+
+    await context.setOffline(true);
+    // Eine Anfrage, die den Server nicht erreicht, oder die Meldung des Browsers löst den Hinweis aus
+    await page.evaluate(() => fetch("/api/erp/items").catch(() => undefined));
+    const hinweis = page.getByRole("alert").filter({ hasText: "Keine Verbindung zum Server." });
+    await expect(hinweis).toBeVisible();
+    await expect(hinweis).toContainText("arbeitet nur mit Verbindung");
+    await keinWaagerechtesScrollen(page, "Hinweis ohne Verbindung");
+    await pruefeBarrierefreiheit(page, "Hinweis ohne Verbindung");
+
+    await context.setOffline(false);
+    await expect(hinweis).toHaveCount(0);
+  });
+
+  test("Start ohne Verbindung zeigt „Keine Verbindung“ statt der Anmeldung", async ({ page, context }) => {
+    await page.goto("/");
+    // Nur im fertigen Build gibt es den Service Worker, der die App ohne Netz startet
+    const mitServiceWorker = await page.evaluate(async () => {
+      if (!("serviceWorker" in navigator)) return false;
+      const bereit = await Promise.race([
+        navigator.serviceWorker.ready.then(() => true),
+        new Promise<boolean>((r) => setTimeout(() => r(false), 5000)),
+      ]);
+      return bereit;
+    });
+    test.skip(!mitServiceWorker, "kein Service Worker (Entwicklungsserver)");
+    // Beim ersten Besuch übernimmt der Service Worker die Seite erst nach dem Neuladen
+    await page.reload();
+    await page.locator("#sidebar").waitFor({ state: "attached" });
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Keine Verbindung" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Anmelden" })).toHaveCount(0);
+    await context.setOffline(false);
+  });
+});
+
 test.describe("Systemadministration (sys)", () => {
   test.use({ storageState: ADMIN });
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   api,
+  ApiError,
   ERP_ROLES,
   hasErp,
   rememberNoAutoWindowsLogin,
@@ -21,6 +22,7 @@ import type { BookKey } from "./help/docs";
 import { MfaSetupPage, MfaVerifyPage } from "./components/Mfa";
 import { HeaderTools } from "./components/Header";
 import { ProfileView } from "./components/Profile";
+import { OfflinePage } from "./pwa/ConnectionBanner";
 import { ErpView } from "./erp/ErpView";
 import type { ErpPage } from "./erp/ErpHome";
 import {
@@ -289,15 +291,25 @@ export default function App({ initialView }: { initialView?: View } = {}) {
     setView(target ?? startView(me));
   }, [startFor]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Beim Start den Server nicht erreicht: Seite „Keine Verbindung“ statt Anmeldemaske (TA-W02)
+  const [startOffline, setStartOffline] = useState(false);
+  const loadMe = useCallback(() => {
+    setStartOffline(false);
+    api<Me>("/auth/me", { skipAuthRedirect: true })
+      .then(applyMe)
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 0) setStartOffline(true);
+        else applyMe(null);
+      });
+  }, [applyMe]);
+
   useEffect(() => {
     setUnauthorizedHandler(() => {
       applyMe(null);
       setNotice("Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.");
     });
-    api<Me>("/auth/me", { skipAuthRedirect: true })
-      .then(applyMe)
-      .catch(() => applyMe(null));
-  }, [applyMe]);
+    loadMe();
+  }, [applyMe, loadMe]);
 
   const go = (next: View) => {
     setView(next);
@@ -334,6 +346,10 @@ export default function App({ initialView }: { initialView?: View } = {}) {
       .then(applyMe)
       .catch(() => {});
   };
+
+  if (me === undefined && startOffline) {
+    return <OfflinePage onRetry={loadMe} />;
+  }
 
   if (me === undefined) {
     return (

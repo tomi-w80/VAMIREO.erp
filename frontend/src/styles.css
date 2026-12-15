@@ -1066,6 +1066,26 @@ tr.reversed td { text-decoration: line-through; color: var(--muted, #5f6b7a); }
   box-shadow: 0 4px 16px var(--shadow);
 }
 
+/* Hinweis „Keine Verbindung zum Server“ (TA-W02, 0.2.2) */
+.connection-banner {
+  /* Im Fluss vor der Anwendung und beim Scrollen oben festgehalten: verdeckt keinen Inhalt */
+  position: sticky;
+  z-index: 1001;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  border-bottom: 2px solid var(--danger);
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.connection-banner span { max-width: 60rem; }
+.offline-page { padding-top: 2rem; }
+
 /* ------------------------------------------------ 0.5.0: Windows-Anmeldung (HL-403) */
 .windows-login { display: grid; gap: 0.5rem; margin-bottom: 0.25rem; }
 .windows-login button { width: 100%; }

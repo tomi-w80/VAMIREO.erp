@@ -1,3 +1,4 @@
+import { reportReachable, reportUnreachable } from "./pwa/connection";
 /**
  * Schlanker API-Client. Sicherheit wird im Backend geprüft – das Frontend zeigt nur an.
  * Ändernde Anfragen senden das CSRF-Token aus der Anmeldung im Header (AUTH-008).
@@ -144,8 +145,10 @@ export async function api<T>(
       body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
     });
   } catch {
+    reportUnreachable();
     throw new ApiError(0, "Server nicht erreichbar. Bitte Verbindung prüfen.");
   }
+  reportReachable();
 
   if (response.status === 204) return undefined as T;
   const body = await response.json().catch(() => null);
@@ -173,8 +176,10 @@ export async function apiBlob(path: string, form: FormData): Promise<Blob> {
       body: form,
     });
   } catch {
+    reportUnreachable();
     throw new ApiError(0, "Server nicht erreichbar. Bitte Verbindung prüfen.");
   }
+  reportReachable();
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     if (response.status === 401) onUnauthorized();
@@ -294,8 +299,10 @@ export async function windowsLogin(): Promise<Me> {
       credentials: "same-origin",
     });
   } catch {
+    reportUnreachable();
     throw new ApiError(0, "Server nicht erreichbar. Bitte Verbindung prüfen.");
   }
+  reportReachable();
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     const message =
