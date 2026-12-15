@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# VAMIREO.erp beenden und entfernen (HL-507, TA-B05).
+#
+#   scripts/uninstall          Container und Netze entfernen; Daten bleiben in den Volumes
+#   scripts/uninstall --alles  zusätzlich Datenbank und Dateien löschen (nach Bestätigung)
+#
+# .env, secrets/ und vorhandene Sicherungen werden nie gelöscht.
+source "$(dirname "$0")/lib.sh"
+require_env
+ALL=0
+YES=0
+for arg in "$@"; do
+  case "$arg" in
+    --alles) ALL=1 ;;
+    --ja) YES=1 ;;
+    *) die "unbekannte Angabe: $arg" ;;
+  esac
+done
+if [ "$ALL" = 1 ]; then
+  [ "$YES" = 1 ] || confirm "Datenbank und alle Dateien von VAMIREO.erp werden unwiderruflich gelöscht." "LÖSCHEN"
+  compose down -v --remove-orphans
+  info "Container, Netze und Volumes entfernt."
+else
+  compose down --remove-orphans
+  info "Container und Netze entfernt; Datenbank und Dateien liegen weiter in den Volumes."
+fi
+info ".env, secrets/ und Sicherungen bleiben erhalten – bei Bedarf von Hand löschen."

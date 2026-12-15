@@ -1,0 +1,57 @@
+# Entwicklungs-Overlay: Hot-Reload, API und Vite-Server direkt erreichbar.
+# Start: docker compose -f compose.yaml -f compose.dev.yaml --env-file .env up --build
+services:
+  api:
+    environment:
+      LH_ENVIRONMENT: development
+      LH_ENABLE_API_DOCS: "true"
+      LH_COOKIE_SECURE: "false"  # Entwicklung läuft über http://localhost
+      LH_PUBLIC_URL: ${LH_PUBLIC_URL_DEV:-http://localhost:5173}
+      # Virenscanner in der Entwicklung standardmäßig aus (spart ~1,5 GB RAM).
+      # Einschalten: LH_MALWARE_SCAN_DEV=clamav in .env setzen und mit --profile scanner starten.
+      LH_MALWARE_SCAN: ${LH_MALWARE_SCAN_DEV:-disabled}
+      # Vite-Server und direkter Zugriff: weitergeleitete Header von überall glauben (nur Entwicklung)
+      LH_TRUSTED_PROXIES: "*"
+    read_only: false
+    volumes:
+      - ./backend/app:/app/app:ro
+      - ./backend/migrations:/app/migrations:ro
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    networks: [intern, egress, edge]
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  worker:
+    environment:
+      LH_ENVIRONMENT: development
+      LH_PUBLIC_URL: ${LH_PUBLIC_URL_DEV:-http://localhost:5173}
+    volumes:
+      - ./backend/app:/app/app:ro
+
+  # Optionaler Mail-Sink: fängt E-Mails ab, statt sie zu verschicken. Ansicht unter
+  # http://localhost:8025. Nie im Betrieb. Nutzung: in .env LH_MAIL=smtp, LH_SMTP_HOST=mailpit,
+  # LH_SMTP_PORT=1025, LH_SMTP_SECURITY=none und LH_SMTP_USER leer setzen, dann mit
+  # --profile mailpit starten.
+  mailpit:
+    profiles: ["mailpit"]
+    image: axllent/mailpit:v1.21.0
+    restart: unless-stopped
+    networks: [intern, edge]
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  proxy:
+    build:
+      target: build
+    command: ["npm", "run", "dev"]
+    environment:
+      VITE_API_PROXY_TARGET: http://api:8000
+    volumes:
+      - ./frontend/src:/app/src
+    ports:
+      - "127.0.0.1:5173:5173"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5173/"]
+
+  clamav:
+    profiles: ["scanner"]

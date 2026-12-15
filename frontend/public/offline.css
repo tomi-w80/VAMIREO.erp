@@ -1,0 +1,36 @@
+/* Seite „Keine Verbindung“ (TA-W02). Eigene Datei, weil die CSP keine eingebetteten Stile erlaubt. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --link: #0069b4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121417;
+    --text: #e8eaed;
+    --link: #7cc0f2;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+}
+h1 {
+  font-size: 1.5rem;
+}
+a {
+  color: var(--link);
+  font-weight: 600;
+}
+a:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Verschlüsselte Sicherung von Datenbank und Dateien (HL-507, TA-B06).
+#
+#   scripts/backup [Zielordner]      Standard: backups/ (oder ERP_BACKUP_DIR)
+#
+# Ergebnis: vamireo-erp-<Zeitpunkt>-v<Version>.tar.gpg und eine .sha256-Datei daneben.
+# Inhalt (verschlüsselt mit der Passphrase aus secrets/backup-passphrase):
+#   manifest.json    Version, Migrationsstand, Prüfsummen und Größen der Teile
+#   datenbank.dump   pg_dump im Custom-Format
+#   dateien.tar      Inhalt des Datei-Volumes (/data/files)
+# Die Sicherung läuft im Betrieb. .env und die Passphrase gehören NICHT in die Sicherung,
+# sondern getrennt davon an einen sicheren Ort.
+source "$(dirname "$0")/lib.sh"
+need gpg; need sha256sum
+require_env
+require_passphrase
+TARGET="${1:-${ERP_BACKUP_DIR:-$ROOT/backups}}"
+mkdir -p "$TARGET"
+start=$(date +%s)
+make_work
+
+version="$(cat VERSION)"
+revision="$(db_sql 'SELECT version_num FROM alembic_version')"
+[ -n "$revision" ] || die "Migrationsstand der Datenbank nicht lesbar."
+
+info "Datenbank sichern ..."
+compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --no-owner' \
+  > "$WORK/datenbank.dump"
+info "Dateien sichern ..."
+compose exec -T api tar -C /data/files -cf - . > "$WORK/dateien.tar"
+files=$(tar -tf "$WORK/dateien.tar" | grep -cv '/$' || true)
+
+cat > "$WORK/manifest.json" <<EOF
+{
+  "format": "vamireo-erp-sicherung/1",
+  "version": "$version",
+  "alembic": "$revision",
+  "erstellt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "datenbank_sha256": "$(sha256sum < "$WORK/datenbank.dump" | cut -d' ' -f1)",
+  "dateien_sha256": "$(sha256sum < "$WORK/dateien.tar" | cut -d' ' -f1)",
+  "dateien_anzahl": $files
+}
+EOF
+
+out="$TARGET/vamireo-erp-$(date -u +%Y%m%d-%H%M%S)-v$version.tar.gpg"
+tar -C "$WORK" -cf - manifest.json datenbank.dump dateien.tar | encrypt_to "$out"
+write_checksum "$out"
+chmod 600 "$out" "$out.sha256"
+info "Sicherung erstellt: $out ($(du -h "$out" | cut -f1), $files Dateien, Migrationsstand $revision, $(( $(date +%s) - start )) s)"

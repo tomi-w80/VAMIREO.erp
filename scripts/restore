@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Wiederherstellung aus einer Sicherung von scripts/backup (HL-507, TA-B06).
+#
+#   scripts/restore backups/vamireo-erp-<…>.tar.gpg [--ja]
+#
+# Ersetzt Datenbank und Dateien vollständig durch den Stand der Sicherung. Die Dienste werden dafür
+# kurz angehalten. Eine Sicherung einer älteren Version wird beim Start auf den aktuellen
+# Migrationsstand gebracht; eine Sicherung einer neueren Version wird abgelehnt.
+# Am Ende stehen die Dauer der Wiederherstellung und ein Abgleich der Dateianzahl.
+source "$(dirname "$0")/lib.sh"
+need gpg; need sha256sum
+FILE=""
+YES=0
+for arg in "$@"; do
+  case "$arg" in
+    --ja) YES=1 ;;
+    -*) die "unbekannte Angabe: $arg" ;;
+    *) FILE="$arg" ;;
+  esac
+done
+[ -n "$FILE" ] && [ -f "$FILE" ] || die "Sicherungsdatei fehlt: scripts/restore <datei.tar.gpg> [--ja]"
+require_env
+require_passphrase
+verify_checksum "$FILE"
+make_work
+
+info "Sicherung entschlüsseln und prüfen ..."
+check_decrypt "$FILE"
+decrypt_from "$FILE" | tar -C "$WORK" -xf - manifest.json datenbank.dump dateien.tar
+field() { sed -n "s/.*\"$1\": *\"\{0,1\}\([^\",]*\)\"\{0,1\},\{0,1\}$/\1/p" "$WORK/manifest.json"; }
+[ "$(field format)" = "vamireo-erp-sicherung/1" ] || die "unbekanntes Sicherungsformat."
+[ "$(sha256sum < "$WORK/datenbank.dump" | cut -d' ' -f1)" = "$(field datenbank_sha256)" ] \
+  || die "Datenbankteil der Sicherung ist beschädigt."
+[ "$(sha256sum < "$WORK/dateien.tar" | cut -d' ' -f1)" = "$(field dateien_sha256)" ] \
+  || die "Dateiteil der Sicherung ist beschädigt."
+revision="$(field alembic)"
+grep -rqsE "^revision(: str)? = \"$revision\"" backend/migrations/versions \
+  || die "Sicherung hat Migrationsstand $revision, den diese Version nicht kennt (Sicherung einer neueren Version?)."
+
+echo "Sicherung: Version $(field version), erstellt $(field erstellt), $(field dateien_anzahl) Dateien."
+[ "$YES" = 1 ] || confirm "Datenbank und Dateien werden durch den Stand der Sicherung ERSETZT." "WIEDERHERSTELLEN"
+
+start=$(date +%s)
+info "Dienste anhalten ..."
+compose stop api worker proxy >/dev/null 2>&1 || true
+compose up -d --wait db
+info "Datenbank ersetzen ..."
+compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" --if-exists --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' \
+  < "$WORK/datenbank.dump"
+info "Dateien ersetzen ..."
+compose run --rm --no-deps -T --entrypoint sh api -c \
+  'find /data/files -mindepth 1 -delete && tar -xf - -C /data/files' < "$WORK/dateien.tar"
+info "Dienste starten ..."
+compose up -d "$(build_flag)" --wait --wait-timeout "$WAIT_TIMEOUT" "${SERVICES[@]}"
+
+found=$(compose exec -T api sh -c 'find /data/files -type f | wc -l' | tr -d ' ')
+[ "$found" = "$(field dateien_anzahl)" ] \
+  || die "Dateianzahl nach der Wiederherstellung ($found) passt nicht zur Sicherung ($(field dateien_anzahl))."
+info "Wiederhergestellt: VAMIREO.erp $(api_version), Migrationsstand jetzt $(db_sql 'SELECT version_num FROM alembic_version'), $found Dateien, Dauer $(( $(date +%s) - start )) s."

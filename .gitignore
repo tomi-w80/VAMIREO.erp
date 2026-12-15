@@ -1,0 +1,52 @@
+# Geheimnisse & Umgebungen – niemals committen (TECH-003)
+.env
+.env.*
+!example.env
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Daten, Backups, Uploads
+*.sql
+!backend/migrations/grundschema_*.sql
+!backend/migrations/grunddaten_*.sql
+*.dump
+*.backup
+backups/
+protokolle/
+*.gpg
+*.gpg.sha256
+data/
+uploads/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node
+node_modules
+dist/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Editor / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Zertifikate für die AD-Verbindung nur auf dem Server
+certs/*
+!certs/README.md

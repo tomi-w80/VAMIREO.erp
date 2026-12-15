@@ -1,0 +1,80 @@
+# Abnahme von VAMIREO.erp 1.0.0
+
+Stand: VAMIREO.erp 0.1.0 (15.12.2026). Protokoll zur Abnahme nach Abschnitt 6 von
+[`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md). Die automatischen Nachweise stehen im
+[`TESTREPORT.md`](TESTREPORT.md); dieses Protokoll ergänzt, was nur auf dem Server der Einrichtung
+geprüft werden kann. Die Abnahme führt die Projektleitung durch, mit der IT für Server, AD und Geräte.
+
+Ablauf:
+1. VAMIREO.erp nach [`INSTALLATION.md`](INSTALLATION.md) installieren (neben VAMIREO.doku auf
+   demselben Docker-Host möglich) und mit Demokonten befüllen:
+
+   ```bash
+   docker compose --env-file .env exec -e LH_ENVIRONMENT=development api python -m app.cli seed-demo
+   ```
+
+   Im Betrieb (`LH_ENVIRONMENT=production`) lehnt `seed-demo` Demodaten ab. `-e` setzt den
+   Entwicklungsmodus nur für diesen einen Befehl. Der Befehl gibt das gemeinsame Passwort der
+   Demokonten aus: `demo.admin` (Systemadministration), `erik.erp` (ERP-Administration),
+   `leo.leitung` (Lagerleitung), `lisa.lager` (Lager), `sven.verkauf` (Auftragsbearbeitung),
+   `rita.revision` (ERP-Revision). Weil das Passwort bekannt ist, die Probeinstallation nur für
+   die Dauer der Abnahme erreichbar lassen.
+2. **Teil 1** und **Teil 2** prüfen und abhaken. Artikel, Lager, Kunden und Buchungen für die
+   Prüfungen nur mit erfundenen Angaben anlegen.
+3. Leer neu installieren und in Betrieb nehmen (**Teil 3**). Buchungen und Belege aus der Abnahme
+   lassen sich nicht löschen; deshalb beginnt der Echtbetrieb mit einer leeren Datenbank.
+4. Nach der Freigabe: Version 1.0.0 mit Tag `v1.0.0` (HL-007).
+
+---
+
+## Teil 1 – Grundausstattung nach TA §15
+
+Spalte „Automatisch“: Nachweis in Tests und CI. Spalte „Auf dem Server“: Sichtprüfung oder Probe
+bei der Abnahme.
+
+| | Punkt der TA-Checkliste | Automatisch | Auf dem Server |
+|---|---|---|---|
+| ☐ | Kopfzeile: Organisationslogo links, Glocke, Zahnrad, Profilbild rechts (TA-K01–K05) | `Header.test.tsx`, E2E | ansehen, hell und dunkel |
+| ☐ | Navigation: Reiter erp \| sys, Gruppen, Rechte, einklappbar, mobil als Schublade (TA-N01–N05) | `navigation.test.tsx`, `Sidebar.test.tsx`, `mobil.spec.ts` | ansehen, auch auf dem Telefon |
+| ☐ | Navigationsfarbe ERP-Petrol festgelegt, Kontrast gemessen und dokumentiert (TA-F01–F04) | `navigation-colors.test.ts`, `ARCHITEKTUR.md` | – |
+| ☐ | Links zu anderen VAMIREO-Anwendungen pflegbar (TA-Q01–Q04) | `test_system.py` | Link auf VAMIREO.doku eintragen und öffnen |
+| ☐ | Sys-Pflichtgliederung vollständig (TA §5.1) | `navigation.test.tsx` | ansehen |
+| ☐ | Organisation mit Logo-Upload (TA-O01–O05) | `test_auth.py` | Logo hochladen |
+| ☐ | AD-Anbindung mit geprüftem Zertifikat, eine Zugangsgruppe, Verbindungstest (TA-L01–L09) | `test_ad_anmeldung.py` (AD nachgebildet) | Teil 2, M3 |
+| – | Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (TA-SSO01–SSO11) | entfällt wie bei VAMIREO.doku: Einzelheiten in den TA noch offen (TA-OE-11) | – |
+| ☐ | Windows-Anmeldung (Kerberos), nur AES, ohne Sys-Rechte (TA-SSO19–SSO27) | `test_kerberos.py` (lokaler Test-KDC) | Teil 2, M4 |
+| ☐ | Lokale Administration mit nicht abschaltbarer Zwei-Faktor-Anmeldung (TA-P01–P06) | `test_zwei_faktor.py`, `Mfa.test.tsx` | Teil 2, M2 |
+| ☐ | E-Mail-Versand mit Warteschlange, Vorlagen, Protokoll (TA-M01–M09) | `test_mail_sys.py`, `test_mailpit.py` (Simulation); Abweichungen Nr. 72, 73 | Teil 2, M5 |
+| ☐ | Software-Info mit Release-Stand, Changelog, Handbuch durchsuchbar und druckbar (TA §9) | `test_handbuch.py`, `help.test.tsx` | Suche und Druckansicht ausprobieren |
+| ☐ | Als App installierbar auf Android, iOS und PC (TA-W01–W05) | `pwa.test.tsx` | Teil 2, M6 |
+| ☐ | Sicherheits-Header, Uploads, Audit-Protokoll (TA §12) | `test_proxy_header.py`, `test_erp_formulare.py`, `test_endpunkte.py`, CI-Job `compose` | Teil 2, M1 |
+| ☐ | CI grün, Pflichttests vorhanden, Testreport ehrlich (TA §13) | CI-Lauf der Version, `TESTREPORT.md` | – |
+
+## Teil 2 – Manuelle Prüfungen auf dem Server (mit Demokonten)
+
+| | Nr. | Prüfung | Anleitung | Erledigt (Datum, Kürzel) |
+|---|---|---|---|---|
+| ☐ | M1 | Aufruf über `https://DOMAIN` hinter dem nginx der Einrichtung; Sicherheits-Header kommen **genau einmal** (`curl -sI https://DOMAIN/ \| grep -ci content-security-policy` ergibt 1); `Permissions-Policy` enthält `camera=(self)` | `INSTALLATION.md` (nginx) | |
+| ☐ | M2 | Lokale Systemadministration: erste Anmeldung mit Startpasswort, eigenes Passwort, Zwei-Faktor mit Authenticator-App, Wiederherstellungscode notiert | `INSTALLATION.md` (erstes Konto) | |
+| ☐ | M3 | AD: Verbindungstest grün, Anmeldung mit AD-Kennung eines Mitglieds der ERP-Zugangsgruppe; Konto außerhalb der Gruppe wird abgewiesen | `INSTALLATION.md` (Active Directory) | |
+| ☐ | M4 | Windows-Anmeldung auf dem **Terminalserver** und einem **Domänen-PC** ohne Passworteingabe; im Audit-Protokoll `auth.login` mit `method: kerberos`; `kerberos-test` meldet „in Ordnung“ | `INSTALLATION.md` (Windows-Anmeldung) | |
+| ☐ | M5 | Testmail über den Mailserver der Einrichtung an eine dienstliche Adresse kommt an; Lieferschein oder Rechnung per E-Mail an eine eigene Testadresse | `INSTALLATION.md` (E-Mail) | |
+| ☐ | M6 | App installieren auf **Android**, **iOS** und **PC**; Seite „Keine Verbindung“ erscheint ohne Netz | Benutzerhandbuch Kap. 5 | |
+| ☐ | M7 | **Kamera-Scan:** QR-Code eines Etiketts mit Telefon oder Tablet beim Buchen einlesen (ADR 0010) | Benutzerhandbuch Kap. 8 | |
+| ☐ | M8 | Sicherung mit `scripts/backup`, Ablage außerhalb der VM; Wiederherstellung mit `scripts/restore` auf dem Server, danach Stichprobe (TECH-004) | `INSTALLATION.md` (Sicherung) | |
+| ☐ | M9 | Parallelbetrieb: VAMIREO.doku läuft auf demselben Host unverändert weiter (HL-508) | `INSTALLATION.md` (Parallelbetrieb) | |
+| ☐ | M10 | Fachlicher Durchgang der Projektleitung mit erfundenen Daten: Artikel und Lager anlegen, Wareneingang und Buchung, Bestellung, Auftrag mit Lieferschein, Rechnung mit E-Rechnung (ZUGFeRD und XRechnung prüfen), Formular hochladen, Fertigungsauftrag | Benutzerhandbuch Teil B | |
+
+## Teil 3 – Inbetriebnahme und Freigabe
+
+| | Punkt | Erledigt (Datum, Kürzel) |
+|---|---|---|
+| ☐ | Leer neu installiert nach [`INSTALLATION.md`](INSTALLATION.md) (Inbetriebnahme mit leerer Datenbank); Demokonten und Abnahmedaten sind damit entfernt | |
+| ☐ | Einstellungen in der Anwendung neu eingetragen: Organisation und Logo, Mailserver, AD, Windows-Anmeldung, Links | |
+| ☐ | [Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten) vollständig | |
+| ☐ | Erste Sicherung nach der Inbetriebnahme | |
+| ☐ | **Freigabe durch die Projektleitung** | |
+| ☐ | Bisherige VAMIREO-Instanz gelöscht (nach eigener Sicherung, Nr. 79 g) | |
+
+Nach der Freigabe trägt der Pull Request für 1.0.0 dieses Protokoll in den Testreport ein und setzt
+die Version auf 1.0.0.

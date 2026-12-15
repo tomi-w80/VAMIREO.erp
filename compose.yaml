@@ -1,0 +1,178 @@
+# VAMIREO.erp – Betrieb hinter dem nginx der Einrichtung (HL-501 bis HL-509).
+# Start: docker compose --env-file .env up -d --build
+# Eigener Projektname, eigene Netze und Volumes: läuft konfliktfrei neben VAMIREO.doku auf demselben
+# Host (HL-508). Genau ein veröffentlichter Port, standardmäßig nur an 127.0.0.1 (HL-502).
+name: vamireo-erp
+
+x-build-backend: &build-backend
+  context: ./backend
+  # VERSION und CHANGELOG.md liegen im Wurzelverzeichnis (einzige Quelle, HL-003)
+  additional_contexts:
+    root: .
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB fehlt}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER fehlt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt}
+      TZ: UTC
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [intern]
+    # Kein "ports:" – die Datenbank ist von außen nicht erreichbar.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: *build-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &api-env
+      LH_ENVIRONMENT: ${LH_ENVIRONMENT:-production}
+      LH_SECRET_KEY: ${LH_SECRET_KEY:?LH_SECRET_KEY fehlt}
+      LH_LOG_LEVEL: ${LH_LOG_LEVEL:-INFO}
+      LH_ENABLE_API_DOCS: ${LH_ENABLE_API_DOCS:-false}
+      LH_COOKIE_SECURE: ${LH_COOKIE_SECURE:-true}
+      # Adresse der Anwendung (HL-505): Links in E-Mails und erlaubte Herkunft
+      LH_PUBLIC_URL: ${LH_PUBLIC_URL:?LH_PUBLIC_URL fehlt}
+      # Weitergeleitete Header nur vom Proxy-Container glauben (HL-504)
+      LH_TRUSTED_PROXIES: ${ERP_PROXY_IP:-172.30.73.10}
+      LH_MALWARE_SCAN: ${LH_MALWARE_SCAN:-clamav}
+      LH_CLAMAV_HOST: clamav
+      # E-Mail über den Mailserver der Einrichtung (ADR 0008). Standard: aus – kein Versand.
+      LH_MAIL: ${LH_MAIL:-disabled}
+      LH_SMTP_HOST: ${LH_SMTP_HOST:-}
+      LH_SMTP_PORT: ${LH_SMTP_PORT:-587}
+      LH_SMTP_SECURITY: ${LH_SMTP_SECURITY:-starttls}
+      LH_SMTP_TLS_NAME: ${LH_SMTP_TLS_NAME:-}
+      LH_SMTP_TLS_VERIFY: ${LH_SMTP_TLS_VERIFY:-true}
+      LH_SMTP_USER: ${LH_SMTP_USER:-}
+      LH_SMTP_PASSWORD: ${LH_SMTP_PASSWORD:-}
+      LH_MAIL_FROM: ${LH_MAIL_FROM:-}
+      LH_WORKER_INTERVAL_S: ${LH_WORKER_INTERVAL_S:-60}
+      # Anmeldung über das Active Directory (ADR 0011). Standard: aus – nur lokale Konten.
+      LH_LDAP: ${LH_LDAP:-disabled}
+      LH_LDAP_HOST: ${LH_LDAP_HOST:-}
+      LH_LDAP_PORT: ${LH_LDAP_PORT:-636}
+      LH_LDAP_SECURITY: ${LH_LDAP_SECURITY:-ldaps}
+      LH_LDAP_TLS_NAME: ${LH_LDAP_TLS_NAME:-}
+      LH_LDAP_CA_FILE: ${LH_LDAP_CA_FILE:-}
+      LH_LDAP_BIND_USER: ${LH_LDAP_BIND_USER:-}
+      LH_LDAP_BIND_PASSWORD: ${LH_LDAP_BIND_PASSWORD:-}
+      LH_LDAP_BASE_DN: ${LH_LDAP_BASE_DN:-}
+      LH_LDAP_GROUP: ${LH_LDAP_GROUP:-}
+      LH_LDAP_INACTIVE_DAYS: ${LH_LDAP_INACTIVE_DAYS:-30}
+      LH_LDAP_SYNC_HOURS: ${LH_LDAP_SYNC_HOURS:-6}
+      # Windows-Anmeldung über Kerberos (HL-403, ADR 0020): Keytab als Docker-Secret; ein/aus in Sys
+      LH_KERBEROS_KEYTAB: /run/secrets/kerberos.keytab
+      LH_KERBEROS_SERVICE_PRINCIPAL: ${LH_KERBEROS_SERVICE_PRINCIPAL:-}
+      # Wiederholungssperre der Kerberos-Bibliothek im beschreibbaren /tmp
+      KRB5RCACHEDIR: /tmp
+      LH_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      TZ: UTC
+    volumes:
+      - files:/data/files
+      # Zertifikate für die AD-Verbindung (z. B. certs/ad01.pem), nur lesbar
+      - ./certs:/etc/vamireo/certs:ro
+    secrets:
+      - { source: kerberos_keytab, target: kerberos.keytab }
+    # intern: Datenbank, Virenscanner; egress: SMTP, AD, Kerberos (HL-501)
+    networks: [intern, egress]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+
+  # Worker-Dienst: verschickt die E-Mails aus der Warteschlange (HL-103).
+  # Gleiches Image wie die API; startet erst, wenn die API (und damit die Migration) bereit ist.
+  worker:
+    build: *build-backend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment: *api-env
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      # Lebenszeichen jedes Laufs; älter als 5 Minuten = nicht gesund
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/vamireo-worker.alive') < 300 else 1)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    networks: [intern, egress]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+
+  # Virenprüfung für Datei-Uploads (DAT-002). Signatur-Updates über ein eigenes Netz (ADR 0003).
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - clamav-db:/var/lib/clamav
+    networks: [intern, updates]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 300s
+
+  # Proxy-Container: nginx mit der Oberfläche, leitet /api/ an die API weiter (HL-501).
+  # Der einzige veröffentlichte Port – für den vorgeschalteten nginx der Einrichtung (HL-502).
+  proxy:
+    build:
+      context: ./frontend
+      additional_contexts:
+        root: .
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Adresse(n) des vorgeschalteten nginx (nur ihm wird X-Forwarded-For geglaubt)
+      TRUSTED_PROXIES: ${UPSTREAM_PROXIES:-}
+    ports:
+      - "${ERP_BIND:-127.0.0.1}:${ERP_PORT:-8091}:8080"
+    networks:
+      edge: {}
+      intern:
+        ipv4_address: ${ERP_PROXY_IP:-172.30.73.10}
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  # Datenbank, API, Worker, Virenscanner: ohne Internetzugang und ohne Host-Port
+  intern:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${ERP_INTERN_SUBNET:-172.30.73.0/24}
+  # nur für den veröffentlichten Port des Proxy-Containers. Fester Bereich, damit die Adresse,
+  # unter der ein nginx auf demselben Host ankommt (das Gateway, .1), bekannt ist.
+  edge:
+    ipam:
+      config:
+        - subnet: ${ERP_EDGE_SUBNET:-172.30.74.0/24}
+  # ausgehende Verbindungen der API und des Workers (SMTP, AD, Kerberos)
+  egress: {}
+  # nur für Signatur-Updates des Virenscanners
+  updates: {}
+
+volumes:
+  db-data:
+  files:
+  clamav-db:
+
+secrets:
+  # Keytab des Dienstkontos für die Windows-Anmeldung (HL-403); leer = nicht eingerichtet.
+  # scripts/install und scripts/update legen die leere Datei an.
+  kerberos_keytab:
+    file: ${ERP_KERBEROS_KEYTAB:-./secrets/kerberos.keytab}

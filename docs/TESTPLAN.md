@@ -1,0 +1,150 @@
+# Testplan
+
+Stand: VAMIREO.erp 0.1.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und geplant.
+Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von Anforderungen
+zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
+
+Grundregeln (CLAUDE.md):
+- zu jeder Änderung positive **und** negative Tests;
+- nur synthetische Testdaten (z. B. Kundennummer `0815`, Artikel „Kaffee Hausmischung“);
+- Anforderungs-IDs (z. B. ART-001, CH-003, HL-103) im Test nennen;
+- externe Dienste (AD, Mailserver, ClamAV, Kerberos) werden in Tests nachgebildet, nie echt
+  angesprochen.
+
+## 1. Vorhanden
+
+### 1.1 Backend: pytest
+
+```bash
+cd backend && pytest
+```
+
+- Ort: `backend/tests/` (Einstellungen in `backend/tests/conftest.py`).
+- **Standard: SQLite im Speicher** – schnell, ohne Docker. Die Tabellen entstehen aus den Modellen.
+  Tests, die PostgreSQL brauchen, werden dabei übersprungen.
+- **PostgreSQL 17:** Mit `LH_TEST_DATABASE_URL=postgresql+psycopg://…` laufen dieselben Tests gegen
+  PostgreSQL; die Test-Sitzung baut das Schema mit den echten Migrationen und prüft zusätzlich:
+  - den Spaltenvergleich mit der Quelle VAMIREO 0.37.5 (`test_grundschema.py`, HL-202, HL-203):
+    Name, Typ, Länge und Nullbarkeit gegen `backend/tests/fixtures/schema_erp_0_37_5.json`;
+    zulässige Abweichungen sind nur `mail_jobs`, `kerberos_replay` und die Spalten der
+    Zwei-Faktor-Anmeldung; Server-Version mindestens 17 (HL-201);
+  - die Trigger der nur anfügbaren Tabellen (Audit-Protokoll, Buchungen) und Sperren bei
+    gleichzeitigen Buchungen.
+- Ohne Datenbank laufen auch: Modelle decken genau die Tabellen der Quelle ab, Nullbarkeit wie in
+  der Quelle, Kunden-, Lieferanten- und Artikelnummern bleiben Text (HL-204).
+- Jeder Test startet mit leeren Tabellen und den Standardrechten je Rolle.
+- **ERP-Fachteil** (`test_erp_*.py`, aus VAMIREO 0.37.5 übernommen, HL-105): Grundlagen (Artikel,
+  Lager, Lagergruppen, Zuordnung), Buchungen und Storno, Stücklisten, Unterstufen, Bedarf,
+  Einkauf (Bestellvorschlag, Bestellung, Wareneingang, freie Bestellung, Bestellung als
+  Geschäftsbrief), Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen, E-Rechnung
+  (ZUGFeRD/XRechnung, PDF/A-3), Formulare, Chargen, Fertigung, Rösten, Arbeitsgruppen, Biolager,
+  Anpassungen aus 0.24.0 (Kamera-Feld, Partnerfelder, CSV-Import).
+- **Grundausstattung** (aus VAMIREO.doku 0.5.5): Zugriff und Rechte (`test_permissions.py`),
+  Anmeldung und Sitzungen, AD (nachgebildet), Benutzer und Löschen von Konten, Begrüßung,
+  Fachbereiche (`test_departments.py`), CSV-Parser, E-Mail und Warteschlange, Logging ohne
+  Inhalte, Handbuch, Herkunftsprüfung, Version und Changelog, Kommandozeile, Startprüfung der
+  `.env`.
+- Zwei-Faktor-Anmeldung und Passwortregeln (`test_zwei_faktor.py`), Sys-Rechte nur für lokale
+  Konten und getrennte Konten (`test_sys_rechte.py`), Links und Audit-Protokoll (`test_system.py`).
+- **default deny** für jeden Endpunkt (`test_endpunkte.py`, HL-411): Die Endpunkte kommen aus dem
+  OpenAPI-Schema der laufenden Anwendung; ein neuer Endpunkt ist automatisch dabei.
+- E-Mail nach TA §8 (`test_mail_sys.py`) und Versand gegen **Mailpit** (`test_mailpit.py`,
+  **Simulation**, TA-M09): läuft nur, wenn `LH_TEST_SMTP_HOST` gesetzt ist (in der CI immer).
+- Sicherheits-Header im Proxy (`test_proxy_header.py`, HL-410): Kamera nur für die eigene Adresse,
+  Mikrofon und Standort gesperrt.
+- Windows-Anmeldung über Kerberos (`test_kerberos.py`, HL-403): echte Tickets eines lokalen
+  MIT-KDC (`tests/kdc.py`, Bereich `VAMIREO.TEST`); ohne `krb5kdc` werden die Ticket-Tests
+  übersprungen, in der CI (`LH_TEST_KDC=required`) schlagen sie dann fehl.
+
+### 1.2 Migrationen
+
+In der CI zusätzlich gegen PostgreSQL 17 (aus `backend/`):
+
+```bash
+alembic upgrade head && alembic downgrade base && alembic upgrade head && alembic check
+```
+
+### 1.3 Backend: Lint und Format
+
+```bash
+cd backend && ruff check . && ruff format --check .
+```
+
+### 1.4 Oberfläche: Lint, Typprüfung, Tests, Build
+
+```bash
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+```
+
+- `npm test`: Vitest mit jsdom; Testdateien `frontend/src/**/*.test.ts(x)`: die ERP-Seiten aus
+  VAMIREO 0.37.5 (`src/erp/*.test.tsx`), Navigation mit den Reitern erp und sys, Anmeldung,
+  Erstpasswort, Zwei-Faktor, Kopfzeile, Sidebar, Darstellung hell/dunkel, Kontrast der
+  Navigationsfarbe (`navigation-colors.test.ts`), Handbücher mit Suche und Hilfe-Knöpfen
+  (`help/help.test.tsx`), Manifest und Service Worker (`pwa/pwa.test.tsx`), sys-Masken.
+- `npm run build` liest `VERSION` und `CHANGELOG.md` aus dem Wurzelverzeichnis.
+
+### 1.5 Betriebsskripte und Probelauf
+
+```bash
+shellcheck -x -s bash scripts/lib.sh scripts/install …   # alle Skripte, siehe CI-Job skripte
+e2e/betrieb/probelauf.sh                                  # braucht Docker
+```
+
+Der Probelauf (HL-507) läuft nur über die Skripte:
+1. `install`, Demokonten (`seed-demo`), Prüfdatei und Zählstand über die API
+   (`e2e/betrieb/probelauf.py anlegen`);
+2. `backup`;
+3. `uninstall --alles`, `install`, `create-admin` in der leeren Installation (genau ein Konto);
+4. Startprüfung: `install` mit falschem `POSTGRES_PASSWORD` und mit `LH_MAIL=enable` bricht mit
+   verständlicher Meldung ab; danach wieder `install`;
+5. `restore` und Prüfung (`probelauf.py pruefen`): Datei inhaltsgleich, Zählstand gleich,
+   Anmeldung des Lagers, verweigerte Verwaltung, falsches Passwort abgelehnt;
+6. nur in der CI: `update` auf einen eigens angelegten Tag mit `umask 077`; geänderte Dateien
+   haben danach 755 bzw. 644.
+
+### 1.6 E2E mit Playwright und axe
+
+```bash
+cd e2e/browser && npm ci && E2E_BASE_URL=http://127.0.0.1:8091 npx playwright test
+```
+
+Braucht einen laufenden Stapel mit Demokonten, Ablauf in [`e2e/README.md`](../e2e/README.md).
+- `barrierefreiheit.spec.ts`: axe mit WCAG 2.0/2.1/2.2 A und AA auf Anmeldung, Impressum,
+  ERP-Seiten des Lagers (Artikel, Lager, Buchen, Bestände, Bewegungen) und sys-Seiten; schwere und
+  kritische Verstöße lassen den Test scheitern (HL-603).
+- `mobil.spec.ts`: kein waagerechtes Scrollen, Navigation als Schublade, Bedienelemente
+  mindestens 44 px (HL-412).
+
+### 1.7 CI
+
+`.github/workflows/ci.yml` führt bei jedem Pull Request und auf `main` aus:
+- `backend`: Lint, Format, pytest mit SQLite und mit PostgreSQL 17, Migrationen hoch/runter und
+  `alembic check`, Mailpit und Test-KDC;
+- `frontend`: Lint, Typprüfung, Tests, Build;
+- `compose`: Start mit Docker Compose und Prüfung über den veröffentlichten Port (Healthcheck,
+  Herkunftsprüfung, Sicherheits-Header genau einmal, Manifest, Seite „Keine Verbindung“);
+- `skripte` (ShellCheck) und `probelauf` (Abschnitt 1.5);
+- `e2e`: Playwright und axe gegen den Compose-Stapel;
+- `handbuch-hinweis`: Hinweis, wenn sich die Oberfläche ändert, das Handbuch aber nicht (TA-H03);
+- `trivy` für Abhängigkeiten, Secrets und Konfiguration und `images` für die gebauten Images
+  `api` und `proxy`, jeweils HIGH/CRITICAL; `tools/image-rechte.sh` prüft die Dateirechte in
+  den Images.
+
+Änderungen nur per Pull Request mit grüner CI (HL-007).
+
+## 2. Geplant – noch nicht vorhanden
+
+- 0.2.0: Browser-Tests für weitere ERP-Seiten (Einkauf, Auftragsbearbeitung, Fertigung,
+  Einstellungen) mit axe und auf dem Telefon; Werkzeuge für neue Handbuchbilder.
+
+## 3. Manuelle Prüfungen
+
+- Jedes neue oder geänderte Handbuchbild vor dem Einchecken ansehen (nur Demodaten).
+- Vor 1.0.0: alle Punkte von [`ABNAHME.md`](ABNAHME.md) (Grundausstattung nach TA §15, Prüfungen
+  M1–M10 auf dem Server, Inbetriebnahme und Freigabe).
+- Vor 1.0.0: Windows-Anmeldung auf dem Terminalserver und einem Rechner der Domäne mit der echten
+  Keytab (Selbsttest `kerberos-test`). Der lokale KDC der Tests ersetzt das Active Directory nicht.
+- Vor 1.0.0: App und Kamera-Scan auf echten Geräten (Android mit Chrome, iPhone/iPad mit Safari,
+  PC mit Chrome/Edge).
+- Vor 1.0.0: E-Rechnung einer Probe-Rechnung mit einem externen Prüfwerkzeug für ZUGFeRD und
+  XRechnung prüfen (Abnahme M10).

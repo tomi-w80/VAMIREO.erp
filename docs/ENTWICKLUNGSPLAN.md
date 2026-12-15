@@ -1,0 +1,37 @@
+# Entwicklungsplan
+
+Stand: 15.12.2026 (0.1.0). Grundlage ist Abschnitt 7 von [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md).
+Die Aufwände sind grobe Schätzungen in Arbeitstagen (AT) und werden hier fortgeschrieben.
+
+Versionen nach „Keep a Changelog“ und Semantic Versioning; die Nummer steht nur in `VERSION`
+(HL-003). Version 1.0.0 ist der abgenommene Echtbetrieb. Releases erhalten den Tag `vX.Y.Z`
+(HL-007).
+
+## Versionen bis 1.0.0
+
+Ziel ist der **Echtbetrieb ab 01.01.2027** (Nr. 79 h). Der Zeitplan ist wegen der Feiertage eng;
+er gilt nur, solange der Umfang beim fachlichen Stand von VAMIREO 0.37.5 bleibt.
+
+| Version | Zeitraum | Status | Inhalt | Anforderungen | Aufwand |
+|---|---|---|---|---|---|
+| 0.1.0 | 15.–17.12.2026 | **fertig, Abnahme offen** | Grundausstattung aus VAMIREO.doku 0.5.5 und ERP-Fachteil aus VAMIREO 0.37.5 zusammengeführt, Grundmigration, alle Tests grün, Compose für den Betrieb neben VAMIREO.doku, CI, Skripte, Handbücher und Dokumente | HL-001–007, 101–107, 201–204, 401–412, 501–509, 601–603 | 3 AT |
+| 0.2.0 | 18.–22.12.2026 | geplant | Neue Handbuchbilder mit Demodaten-Werkzeugen (`tools/`), weitere Browser-Tests für ERP-Seiten, Erfahrungen aus der Probeinstallation | HL-406, 412, 603 | 2–3 AT |
+| Abnahme | 23.12. und 28.–30.12.2026 | geplant | Installation auf dem Docker-Host neben VAMIREO.doku, Prüfungen nach [`ABNAHME.md`](ABNAHME.md); Korrekturen als 0.2.x | HL-701 | 2–3 AT |
+| 1.0.0 | bis 30.12.2026 | geplant | Freigabe, Neuinstallation mit leerer Datenbank, Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
+
+## Nach 1.0.0
+
+**Fachlich:** die offenen Punkte aus VAMIREO ab 0.38.0, z. B. Mischen und Abfüllen (Nr. 59),
+Lohnfertigung mit Beistellteilen (Nr. 64), Inventur, Kaffeesteuer und Zoll (Nr. 52). Reihenfolge
+und Aufwand legt die Projektleitung fest.
+
+**Angleichung an die TA (HL-801, ADR 0015)** wie bei VAMIREO.doku:
+
+| Thema | Heute | Ziel nach TA |
+|---|---|---|
+| Oberfläche | React 18 | React 19 |
+| Datenabruf | eigene Funktionen in `frontend/src/api.ts` | TanStack Query |
+| Hintergrundaufgaben | Worker-Dienst mit eigener Jobtabelle (`mail_jobs`) | Celery mit Redis |
+| Backend-Pakete | Struktur der Quelle (ADR 0015 a) | `authz/`, `services/`, `workers/` nach TA §14 |
+
+**VAMIREO.project** wird später ebenfalls als eigene Anwendung ausgelagert (Nr. 79 f, ohne Priorität).

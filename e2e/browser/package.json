@@ -1,0 +1,13 @@
+{
+  "name": "vamireo-erp-e2e",
+  "private": true,
+  "description": "Browser-Tests (Playwright mit axe) für VAMIREO.erp – nur synthetische Demodaten",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0"
+  }
+}

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Notfallweg: Zwei-Faktor-Anmeldung eines Kontos zurücksetzen (HL-401, TA-P05).
+#
+#   scripts/reset-2fa benutzername
+#
+# Nur wenn keine andere Person aus der Systemadministration es in der Oberfläche tun kann
+# (Benutzer → Konto bearbeiten → „Zwei-Faktor zurücksetzen“). Laufende Anmeldungen des Kontos
+# werden beendet; bei Administrationsrechten wird die Zwei-Faktor-Anmeldung bei der nächsten
+# Anmeldung neu eingerichtet. Der Vorgang steht im Audit-Protokoll.
+source "$(dirname "$0")/lib.sh"
+[ $# -eq 1 ] || die "Benutzername fehlt: scripts/reset-2fa benutzername"
+require_env
+tty=-T
+[ -t 0 ] && tty=""
+# shellcheck disable=SC2086
+compose exec $tty api python -m app.cli reset-2fa "$1"
