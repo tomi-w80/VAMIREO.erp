@@ -9,6 +9,16 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.2.1] - 2026-12-15 – Verständliche Meldung bei falschem Basis-DN
+
+### Behoben
+
+- Stand in `LH_LDAP_BASE_DN` kein gültiger LDAP-Name (z. B. der Domänenname `firma.local` statt `DC=firma,DC=local`), brach die Seite sys → Anbindungen → Verzeichnisdienst mit „Serverfehler“ ab. Fehler bei der Suche im Verzeichnis werden jetzt mit einer verständlichen Meldung angezeigt, die die zu prüfenden Einstellungen nennt.
+
+### Geändert
+
+- Die Startprüfung von `scripts/install`, `scripts/update` und der API prüft `LH_LDAP_BASE_DN` und einen als DN angegebenen `LH_LDAP_GROUP` auf die richtige Form und nennt bei einem Fehler Variable und Beispiel, bevor etwas startet.
+
 ## [0.2.0] - 2026-12-15 – Neue Handbuchbilder, Aufräumen, mehr Browser-Tests
 
 ### Hinzugefügt

@@ -40,6 +40,8 @@ REASONS = {
     "ca_file": "Die Zertifikatsdatei (LH_LDAP_CA_FILE) wurde nicht gefunden oder ist nicht "
     "lesbar. Liegt sie im Ordner certs/ der Installation und ist in .env der Pfad im Container "
     "eingetragen (/etc/vamireo/certs/<Datei>)?",
+    "search": "Die Suche im Verzeichnis ist fehlgeschlagen. LH_LDAP_BASE_DN und LH_LDAP_GROUP "
+    "prüfen: erwartet wird die Form DC=example,DC=org bzw. CN=Gruppe,OU=Gruppen,DC=example,DC=org.",
     "ldap": "Das Verzeichnis hat die Anfrage abgelehnt.",
 }
 
@@ -187,8 +189,8 @@ class LdapDirectory:
         if "=" in group:
             self._group_dn = group
             return group
-        conn.search(
-            self.s.ldap_base_dn,
+        self._query(
+            conn,
             f"(&(objectClass=group)(cn={escape_filter_chars(group)}))",
             attributes=["distinguishedName"],
             size_limit=2,
@@ -224,13 +226,22 @@ class LdapDirectory:
             dn=entry.entry_dn,
         )
 
+    def _query(self, conn, search_filter: str, **kwargs) -> None:  # noqa: ANN001, ANN003
+        """Suche unter LH_LDAP_BASE_DN; Fehler werden zu DirectoryError (kein Serverfehler)."""
+        from ldap3.core.exceptions import LDAPException
+
+        try:
+            conn.search(self.s.ldap_base_dn, search_filter, **kwargs)
+        except (LDAPException, OSError) as exc:
+            # Nur die Art des Fehlers protokollieren, keine Namen oder Suchwerte (SEC-003)
+            code = _classify(exc)
+            if code == "ldap":
+                code = "search"
+            log.warning("Suche im Verzeichnis fehlgeschlagen: %s (%s)", code, type(exc).__name__)
+            raise DirectoryError(code) from None
+
     def _search(self, conn, extra: str, limit: int = 2) -> list[DirectoryUser]:  # noqa: ANN001
-        conn.search(
-            self.s.ldap_base_dn,
-            self._filter(conn, extra),
-            attributes=ATTRIBUTES,
-            size_limit=limit,
-        )
+        self._query(conn, self._filter(conn, extra), attributes=ATTRIBUTES, size_limit=limit)
         return [self._user(e) for e in conn.entries]
 
     # ------------------------------------------------------------ Abfragen

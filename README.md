@@ -19,11 +19,11 @@ VAMIREO.erp startet mit leerer Datenbank.
 
 ## Status
 
-**Version 0.2.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.2.1 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Abnahme ([`docs/ABNAHME.md`](docs/ABNAHME.md)), geplant ab 01.01.2027
 ([`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md)).
 
-Vorhanden in 0.2.0:
+Vorhanden in 0.2.1:
 
 - Alle ERP-Funktionen wie in VAMIREO 0.37.5: Artikel, Lager und Lagerplätze, Buchen, Bestände,
   Bewegungen, Stücklisten, Kunden und Lieferanten, Preise, Bestellvorschläge, Bestellungen,

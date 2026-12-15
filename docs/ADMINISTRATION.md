@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.2.0 · 15.12.2026
+Stand: Version 0.2.1 · 15.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -71,6 +71,9 @@ sys → Anbindungen → **Verzeichnisdienst (LDAP)**:
   mehr anmelden und wird nach 30 Tagen auch in VAMIREO.erp gesperrt. **Jetzt abgleichen** startet den
   Abgleich von Hand.
 - Einstellungen und **Verbindung testen** sieht nur die Verzeichnisadministration.
+- Meldet die Seite „Die Suche im Verzeichnis ist fehlgeschlagen“, stimmt meist der Basis-DN oder die
+  Gruppe in `.env` nicht (Form `DC=firma,DC=local`, nicht `firma.local`); das richtet die
+  Systemadministration auf dem Server ein (Installationsanleitung, Abschnitt 13.5).
 
 ### Windows-Anmeldung
 
@@ -489,6 +492,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.2.1** – A3: Hinweis auf die Meldung bei falschem Basis-DN oder falscher Gruppe.
 - **Version 0.2.0** – Bildschirmfotos ergänzt: Benutzer (A1), Windows-Anmeldung (A3), Mailserver und
   Versandprotokoll (A4), Einstellungen (A5) und Audit-Protokoll (A6). Vorbelegte Links in A5 auf
   VAMIREO.doku, VAMIREO.project und VAMIREO.recruiting korrigiert.
