@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ERP_ADMIN, LAGER, navigiere, pruefeBarrierefreiheit } from "../hilfen";
+import { ERP_ADMIN, LAGER, VERKAUF, navigiere, pruefeBarrierefreiheit } from "../hilfen";
 
 /*
  * Kurze Abläufe in VAMIREO.erp mit positiven und negativen Fällen. Nur synthetische Namen;
@@ -56,5 +56,54 @@ test.describe("Lager", () => {
     const antwort = await leer.request.get(`${test.info().project.use.baseURL}/api/erp/v1/items`);
     expect(antwort.status()).toBe(401);
     await leer.close();
+  });
+});
+
+test.describe("Verkauf", () => {
+  test.use({ storageState: VERKAUF });
+
+  // Begleitpapiere zur Rechnung (0.3.0, Nr. 82): hochladen, entfernen, falsche Datei abgelehnt
+  test("Begleitpapiere an einer Rechnung ohne Lieferschein", async ({ page, browser }) => {
+    const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+    // erfundener Kunde, angelegt von der ERP-Administration (die Demodaten enthalten keine Kunden)
+    const kunde = `E2E-${Date.now()}`;
+    const admin = await browser.newContext({ storageState: ERP_ADMIN, baseURL: test.info().project.use.baseURL });
+    const ich = await (await admin.request.get("/api/auth/me")).json();
+    const angelegt = await admin.request.post("/api/erp/v1/partners", {
+      headers: { "X-CSRF-Token": ich.csrf_token },
+      data: { partner_number: kunde, name: "Weltladen Musterstadt", is_customer: true },
+    });
+    expect(angelegt.status()).toBe(201);
+    await admin.close();
+
+    await page.goto("/");
+    await navigiere(page, "Rechnungen", "Auftragsbearbeitung");
+    await page.getByRole("button", { name: "+ Rechnung ohne Lieferschein" }).click();
+    const auswahl = page.locator("#ni-partner");
+    const wert = await auswahl.locator("option", { hasText: kunde }).getAttribute("value");
+    await auswahl.selectOption(wert!);
+    await page.getByRole("button", { name: "Rechnung ohne Lieferschein anlegen" }).click();
+    await expect(page.getByText("Keine Begleitpapiere.")).toBeVisible();
+
+    await page.getByLabel(/Begleitpapiere hinzufügen/).setInputFiles([
+      { name: "Lieferschein-unterschrieben.pdf", mimeType: "application/pdf", buffer: pdf },
+      { name: "Notiz.txt", mimeType: "text/plain", buffer: Buffer.from("kein Beleg") },
+    ]);
+    await expect(page.getByText("Begleitpapier hinzugefügt.")).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("„Notiz.txt“");
+    const link = page.getByRole("link", { name: "Lieferschein-unterschrieben.pdf" });
+    await expect(link).toBeVisible();
+    const datei = await page.request.get((await link.getAttribute("href"))!);
+    expect(datei.status()).toBe(200);
+    expect(datei.headers()["content-type"]).toContain("application/pdf");
+    await pruefeBarrierefreiheit(page, "Rechnung mit Begleitpapier");
+
+    await page.getByRole("button", { name: "Lieferschein-unterschrieben.pdf entfernen" }).click();
+    await expect(page.getByText("„Lieferschein-unterschrieben.pdf“ entfernt.")).toBeVisible();
+    await expect(page.getByText("Keine Begleitpapiere.")).toBeVisible();
+    // Entwurf wieder löschen, damit wiederholte Läufe sauber bleiben
+    page.once("dialog", (d) => void d.accept());
+    const loeschen = page.getByRole("button", { name: "Entwurf löschen" });
+    if (await loeschen.count()) await loeschen.click();
   });
 });
