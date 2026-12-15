@@ -18,7 +18,9 @@ def test_apps_defaults_hidden_until_address_set(client, db):
     f.user(db, "anna", Role.ERP_STOREKEEPER)
     f.login(client, "sys")
     names = [a["name"] for a in client.get(APPS).json()["apps"]]
-    assert names == ["VAMIREO.erp", "VAMIREO.project", "VAMIREO.recruiting"]
+    assert names == ["VAMIREO.doku", "VAMIREO.project", "VAMIREO.recruiting"]
+    # Kein Link der Anwendung auf sich selbst
+    assert "VAMIREO.erp" not in names
     f.login(client, "anna")
     # Ohne Adresse erscheint kein Link (TA-Q03)
     assert client.get("/api/settings/apps").json() == {"apps": []}
@@ -31,14 +33,14 @@ def test_apps_save_order_and_audit(client, db):
     body = {
         "apps": [
             {"name": "VAMIREO.recruiting", "url": "https://recruiting.example"},
-            {"name": "VAMIREO.erp", "url": "https://erp.example/start"},
+            {"name": "VAMIREO.doku", "url": "https://doku.example/start"},
             {"name": "VAMIREO.project", "url": ""},
         ]
     }
     assert client.put(APPS, json=body).status_code == 200
     events = db.query(AuditEvent).filter_by(action="settings.apps_changed").all()
     assert len(events) == 1
-    assert events[0].details["before"][0]["name"] == "VAMIREO.erp"
+    assert events[0].details["before"][0]["name"] == "VAMIREO.doku"
     assert events[0].details["after"][0]["url"] == "https://recruiting.example"
     # Unveränderte Liste erzeugt keinen weiteren Eintrag
     client.put(APPS, json=body)
@@ -46,7 +48,7 @@ def test_apps_save_order_and_audit(client, db):
 
     f.login(client, "anna")
     visible = client.get("/api/settings/apps").json()["apps"]
-    assert [a["name"] for a in visible] == ["VAMIREO.recruiting", "VAMIREO.erp"]
+    assert [a["name"] for a in visible] == ["VAMIREO.recruiting", "VAMIREO.doku"]
 
 
 @pytest.mark.parametrize(

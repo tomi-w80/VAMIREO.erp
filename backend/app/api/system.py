@@ -34,7 +34,7 @@ APPS_SETTING = "vamireo_apps"
 MAX_APPS = 20
 #: Startwerte: Namen ohne Adresse – erscheinen erst mit eingetragener Adresse (TA-Q03)
 DEFAULT_APPS = (
-    {"name": "VAMIREO.erp", "url": ""},
+    {"name": "VAMIREO.doku", "url": ""},
     {"name": "VAMIREO.project", "url": ""},
     {"name": "VAMIREO.recruiting", "url": ""},
 )
