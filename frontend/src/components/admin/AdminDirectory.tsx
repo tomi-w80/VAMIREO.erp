@@ -57,7 +57,18 @@ export function AdminDirectory({ me }: { me: Me }) {
           <p className="muted">Einstellungen und Verbindungstest sieht nur die Verzeichnisadministration.</p>
         )}
       </Section>
-      {isDirectoryAdmin && <WindowsLoginSection />}
+      {isDirectoryAdmin ? (
+        <WindowsLoginSection />
+      ) : (
+        <Section id="adm-dir-windows-hinweis" title="Windows-Anmeldung">
+          <p className="muted" role="note">
+            Die Windows-Anmeldung (Kerberos) und die Einstellungen zum Verzeichnis richtet nur die Rolle{" "}
+            <strong>Verzeichnisadministration</strong> ein. Sie wird nicht hier vergeben, sondern auf dem Server für ein
+            lokales Konto: <code>docker compose --env-file .env exec api python -m app.cli grant-directory-admin &lt;Konto&gt;</code>.
+            Danach ab- und wieder anmelden.
+          </p>
+        </Section>
+      )}
       {status.enabled && isSystemAdmin && <DirectoryImport me={me} />}
       {status.enabled && isSystemAdmin && <DirectorySync />}
     </>
