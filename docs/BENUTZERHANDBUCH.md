@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.3.1 · 16.12.2026
+Stand: Version 0.3.2 · 16.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -295,7 +295,7 @@ Im Reiter **Preise** stehen Verkaufspreise (je Preisgruppe oder Kunde, mit Gült
 Einkaufspreise (je Lieferant). Jeder **Verkaufspreis** – bei allen Artikelarten – kann
 **Material- und Lohnanteil** tragen. Damit lässt sich später auf der Rechnung der **Lohnanteil**
 (Arbeitsleistung) gesondert ausweisen, den Auftraggeber nach § 223 SGB IX auf die
-Ausgleichsabgabe anrechnen können. Die Rechnung selbst folgt in einer späteren Version.
+Ausgleichsabgabe anrechnen können (Kapitel 18, „Lohnanteil“).
 
 - Vier Felder: **Materialanteil %**, **Lohnanteil %**, **Materialanteil absolut** und
   **Lohnanteil absolut**. Sie geben **eines** ein; VAMIREO rechnet die übrigen drei aus.
@@ -304,13 +304,29 @@ Ausgleichsabgabe anrechnen können. Die Rechnung selbst folgt in einer späteren
   Beispiel absolut: Preis 4,99 €, Lohnanteil 1,25 € → 25,05 % Lohn, 74,95 % und 3,74 € Material.
 - Die absoluten Anteile beziehen sich wie der Preis auf die **Preiseinheit** (z. B. je 100 Stk) und
   gelten je Preiszeile – also auch je Staffel und Gültigkeitszeitraum.
-- Eingabe beim **Preis hinzufügen** (Preisart Verkauf) oder nachträglich mit **Anteile** in der
-  Zeile des Verkaufspreises. Alle Felder leeren entfernt die Anteile. Die Spalte **Material / Lohn**
+- Eingabe beim **Preis hinzufügen** (Preisart Verkauf) oder nachträglich mit **Anteile / Fibu** in
+  der Zeile des Verkaufspreises. Alle Felder leeren entfernt die Anteile. Die Spalte **Material / Lohn**
   zeigt beide Anteile in % und in Euro.
 - Abgewiesen werden Prozentwerte unter 0 oder über 100, ein Betrag über dem Preis und – bei einem
   Preis von 0 – ein Betrag (dann bitte in Prozent). Einkaufspreise haben keine Anteile.
 
-![Verkaufspreise mit Material- und Lohnanteil, Anteile einer Preiszeile geöffnet (Demodaten)](bilder/preis-anteile.jpg)
+**Welcher Verkaufspreis gilt?** Ein Verkaufspreis ohne Preisgruppe und ohne Kunde gilt für alle
+Kunden („Standard“ in der Spalte Preisgruppe). Ein Preis mit **Preisgruppe** gilt für die Kunden,
+denen diese Gruppe zugeordnet ist (Kapitel 12) – und, wenn die Gruppe als **Standard-Preisgruppe**
+markiert ist, zusätzlich für alle Kunden **ohne** eigene Preisgruppe (Kapitel 21). Ein Preis mit
+**Kunde** gilt nur für diesen Kunden. In der Auswahl der Preisgruppe steht bei der Standard-Gruppe
+„(Standard: auch für Kunden ohne Preisgruppe)“. Wie Angebot, Auftrag und Rechnung daraus den Preis
+ermitteln, steht in Kapitel 17, „Preise und Rechenweg“.
+
+**Gegenkonto und Kostenstelle** (nur Verkaufspreise, optional): Für den späteren Export der
+Rechnungen an die Finanzbuchhaltung tragen Sie am Verkaufspreis das **Gegenkonto** (Erlöskonto) und
+die **Kostenstelle** ein – beim **Preis hinzufügen** oder nachträglich mit **Anteile / Fibu**. Beide
+sind Text (führende Nullen bleiben, z. B. „08400“), höchstens 20 Zeichen aus Buchstaben, Ziffern
+und `. _ / -`. Die Spalte **Fibu** zeigt sie („Konto …“, „KSt …“). Eine Rechnung übernimmt beide
+Angaben aus dem Verkaufspreis in ihre Positionen (Kapitel 18); auf dem Rechnungs-PDF erscheinen sie
+nicht.
+
+![Verkaufspreise mit Material- und Lohnanteil und Fibu-Angaben, „Anteile / Fibu“ einer Preiszeile geöffnet (Demodaten)](bilder/preis-anteile.jpg)
 
 Recht: „Preise pflegen, auch Material- und Lohnanteil“ – standardmäßig Lagerleitung,
 Auftragsbearbeitung und ERP-Administration.
@@ -418,7 +434,9 @@ Reiter markiert ist – mit den Pfeiltasten wechseln Sie zwischen den Reitern.
   zentral gepflegten Liste ausgewählt.
 - Bei Kunden der Bereich **Verkauf:** **Preisausweis** (netto zzgl. USt. für Geschäftskunden oder
   brutto inkl. USt. für Privat- und Endkunden), **Preisgruppe** für Verkaufspreise und ein
-  **Standardrabatt** in %, der auf neuen Angeboten vorgeschlagen wird.
+  **Standardrabatt** in %, der auf neuen Angeboten vorgeschlagen wird. Ohne eigene Preisgruppe gelten
+  für den Kunden die Preise der **Standard-Preisgruppe** (in der Auswahl als „– keine – (Standard: …)“
+  angezeigt).
 - **Bemerkung** (keine Angaben über Klienten).
 
 ![Karte eines Kunden, Reiter Warenwirtschaft (Demodaten)](bilder/kunde-warenwirtschaft.jpg)
@@ -810,9 +828,14 @@ ERP-Administration und ERP-Revision lesen.
 ### Preise und Rechenweg
 
 - Ein leeres Preisfeld bedeutet: Preis aus der **Preistabelle**. Es gilt der **Kundenpreis**, sonst
-  der Preis der **Preisgruppe** des Kunden, sonst der **Standardpreis** – jeweils die am
-  Angebotsdatum gültige Staffel mit der höchsten erreichten Mindestmenge. Unter dem Feld steht, woher
-  der Preis kommt. Ändern Sie die Menge, wechselt die Staffel automatisch.
+  der Preis der **Preisgruppe** des Kunden – hat der Kunde keine Preisgruppe, der Preis der
+  **Standard-Preisgruppe** („Preisgruppe … (Standard)“) –, sonst der Preis ohne Preisgruppe – jeweils
+  die am Angebotsdatum gültige Staffel mit der höchsten erreichten Mindestmenge. Unter dem Feld
+  steht, woher der Preis kommt. Ändern Sie die Menge, wechselt die Staffel automatisch.
+- Gibt es für den Kunden keinen Preis, steht „Kein Verkaufspreis hinterlegt“ unter der Position.
+  Liegt der Preis nur in einer Preisgruppe, die für diesen Kunden nicht gilt, nennt VAMIREO die
+  Gruppe: „Kein Verkaufspreis für diesen Kunden – Preise gibt es nur in der Preisgruppe „…“.“ Dann
+  den Kunden dieser Preisgruppe zuordnen, die Gruppe als Standard markieren oder den Preis eingeben.
 - Ein **von Hand** eingetragener Preis bleibt fest (unter dem Feld steht „fest“).
 - Bei Brutto-Angeboten werden Nettopreise mit dem Steuersatz des Artikels umgerechnet (und
   umgekehrt).
@@ -1089,6 +1112,16 @@ klären“ steht (z. B. fehlende Steuernummer in den Firmendaten, Menge über de
 fehlende Angaben für die E-Rechnung), muss vor dem Ausgeben behoben sein. Ein Entwurf hat noch keine Nummer und lässt sich löschen; die Lieferscheine sind dann wieder
 frei.
 
+**Gegenkonto und Kostenstelle**
+
+Unter jeder Artikelposition stehen **Gegenkonto** und **Kostenstelle** für den späteren Export an
+die Finanzbuchhaltung. VAMIREO übernimmt sie aus dem Verkaufspreis, der für den Kunden gilt
+(Kapitel 7) – auch wenn der Preis selbst aus dem Auftrag kommt. Im Entwurf können Sie beide ändern;
+ein leeres Feld heißt „aus dem Verkaufspreis“ und wird beim **Speichern** wieder gefüllt. Mit dem
+**Ausgeben** werden sie festgeschrieben; die ausgegebene Rechnung zeigt sie unter der Position
+(„Gegenkonto … · Kostenstelle …“). Auf dem PDF und in der E-Rechnung stehen sie nicht. Gutschriften
+und Stornorechnungen übernehmen die Angaben der Rechnung.
+
 **Lohnanteil**
 
 Ist im Verkaufspreis ein Lohnanteil hinterlegt (Kapitel 7, „Preise mit Material- und
@@ -1099,7 +1132,11 @@ Darunter steht der Text aus der gewählten Textvorlage **Hinweis Lohnanteil**; d
 Textbausteine (Kapitel 21); eine davon ist der **Vorschlag** für neue Rechnungen. VAMIREO liefert ein
 Muster mit („Arbeitsleistung (Muster, bitte prüfen)“) – bitte den Wortlaut rechtlich prüfen.
 
-![Rechnungsentwurf mit Sammelrechnung, Summe Lohnanteil und Hinweistext (Demodaten)](bilder/rechnung-entwurf.jpg)
+Fehlt der Hinweis, obwohl am Artikel ein Lohnanteil hinterlegt ist, hat die Position keinen Preis aus
+der Preistabelle mit Lohnanteil – meist weil der Preis in einer Preisgruppe steht, die für den
+Kunden nicht gilt (siehe „Preise und Rechenweg“ in Kapitel 17).
+
+![Rechnungsentwurf mit Sammelrechnung, Gegenkonto und Kostenstelle, Summe Lohnanteil und Hinweistext (Demodaten)](bilder/rechnung-entwurf.jpg)
 
 **Begleitpapiere**
 
@@ -1496,10 +1533,20 @@ Im Bereich erp unter **Einstellungen**:
 - **CSV-Import** – Artikel, Preise sowie Kunden und Lieferanten mit Vorschau. Bei Kunden-/
   Lieferantendateien ohne Spalte „Kunde“ wählen Sie, ob die Datei Kunden oder Lieferanten enthält.
 - **Einheiten & Gruppen** – Einheiten (mit **UN/ECE-Code** für die E-Rechnung, z. B. H87 für Stück
-  oder KGM für Kilogramm; für die mitgelieferten Einheiten vorbelegt), Artikel- und Preisgruppen, Buchungsgründe, die Konditionen
+  oder KGM für Kilogramm; für die mitgelieferten Einheiten vorbelegt), Artikel- und Preisgruppen
+  (siehe unten), Buchungsgründe, die Konditionen
   für Kunden und Lieferanten (vor dem Import anlegen) sowie die **Steuersätze** (vorbelegt: 19 %, 7 %,
   0 %). Eine Änderung des Prozentsatzes gilt nur für neue Bestellungen. Im Artikel-CSV-Import ordnet
   die Spalte „Steuersatz“ über Kennung, Bezeichnung oder Prozentwert zu.
+- **Preisgruppen** (unter Einheiten & Gruppen) – Gruppen für Verkaufs- oder Einkaufspreise, die Spalte
+  **Preise** zählt die Preise darin. Mit **Als Standard** wird eine aktive Verkaufsgruppe zur
+  **Standard-Preisgruppe**: Ihre Preise gelten dann auch für alle Kunden ohne eigene Preisgruppe. Es
+  gibt höchstens eine; **Kein Standard** nimmt die Markierung zurück, eine deaktivierte Gruppe
+  verliert sie. Nach dem Update auf 0.3.2 ist die mitgelieferte Gruppe **Kundenpreis** Standard.
+  Kunden mit eigener Preisgruppe und Preise ohne Preisgruppe sind davon nicht betroffen.
+
+  ![Preisgruppen mit der Standard-Preisgruppe „Kundenpreis“ und den Schaltflächen „Als Standard“ (Demodaten)](bilder/preisgruppen.jpg)
+
 - **Chargenarten** (unter Einheiten & Gruppen) – Bezeichnung, **Präfix** der Chargennummer und ob
   neue Chargen **In Quarantäne bis zur Prüfung** beginnen oder **Sofort freigegeben** sind.
   Vorbelegt: Rohmaterialcharge RM (Quarantäne) sowie Röstcharge RO, Mischcharge MI,
@@ -1627,6 +1674,12 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.3.2** – Kapitel 7: welcher Verkaufspreis gilt, Gegenkonto und Kostenstelle am
+  Verkaufspreis, Schaltfläche „Anteile / Fibu“; Kapitel 12: Kunden ohne Preisgruppe; Kapitel 17:
+  Standard-Preisgruppe in der Preisfindung und Hinweis bei Preisen in einer anderen Gruppe;
+  Kapitel 18: Gegenkonto und Kostenstelle in der Rechnung, fehlender Hinweis Lohnanteil;
+  Kapitel 21: Preisgruppen mit Standard. Bilder „Preise“, „Rechnungsentwurf“ und „Rechnung aus
+  Lieferscheinen“ neu aufgenommen, Bild „Preisgruppen“ neu.
 - **Version 0.3.1** – Keine inhaltliche Änderung (neuer Befehl für den Betrieb, siehe
   Administrationshandbuch B13).
 - **Version 0.3.0** – Kapitel 18: neuer Abschnitt „Begleitpapiere“ zur Rechnung (Hochladen,

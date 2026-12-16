@@ -41,6 +41,13 @@ cd backend && pytest
   Hochladen, Reihenfolge, Festschreiben, BG-24 in der XML, Einbetten in die XRechnung, Reihenfolge
   im Versand, Rechte und Objektprüfung, Dateityp und Virenprüfung, Grenzen), Formulare, Chargen, Fertigung, Rösten, Arbeitsgruppen, Biolager,
   Anpassungen aus 0.24.0 (Kamera-Feld, Partnerfelder, CSV-Import).
+- **Standard-Preisgruppe, Gegenkonto und Kostenstelle** (`test_erp_preisgruppe_fibu.py`, 0.3.2,
+  Nr. 84): Kunde ohne Preisgruppe bekommt den Preis der Standard-Gruppe mit Lohnanteil und
+  Hinweistext (auch brutto), Kunde mit eigener Gruppe nicht; Hinweis nennt die Gruppe; höchstens eine
+  Standard-Gruppe, nur aktive Verkaufsgruppen, nur mit Katalogrecht, Audit; Fibu-Felder nur am
+  Verkaufspreis und nur mit gültigen Zeichen; Rechnung übernimmt, ändert und schreibt beim Ausgeben
+  fest, Gutschrift übernimmt, auch aus Lieferscheinen. Oberfläche: `preisgruppe-fibu.test.tsx`,
+  `rechnungen.test.tsx`, `arbeitsgruppen.test.tsx`.
 - **ERP-Daten entfernen** (`test_fachdaten.py`, 0.3.1, Nr. 83): Vorschau ändert nichts; nach dem
   Entfernen sind alle ERP-Daten, Firmendaten und Lieferpapier-Dateien weg und die Demokonten
   gelöscht (Anmeldung 401), Kataloge, Fachbereiche, Rollen, Einstellungen, Profilfoto und Logo

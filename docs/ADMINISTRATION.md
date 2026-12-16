@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.3.1 · 16.12.2026
+Stand: Version 0.3.2 · 16.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -541,6 +541,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.3.2** – Keine inhaltliche Änderung; das Update führt die Migration 0003 aus und
+  macht dabei die Preisgruppe „Kundenpreis“ zur Standard-Preisgruppe (Benutzerhandbuch Kapitel 21).
 - **Version 0.3.1** – Neues Kapitel B13 „ERP-Daten entfernen (Inbetriebnahme)“.
 - **Version 0.3.0** – B11: neuer Abschnitt „Grenzen für Begleitpapiere“ mit den drei Variablen und
   Hinweisen zur Mailgröße; B12: Begleitpapiere als Teil der Sicherung genannt.

@@ -9,6 +9,40 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.3.2
+
+| | |
+|---|---|
+| Version | 0.3.2 |
+| Stand | Branch `claude/erp-0.3.2` |
+| Datum | 16.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+Standard-Preisgruppe, Gegenkonto und Kostenstelle am Verkaufspreis (Nr. 84). Migration 0003.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Tests Preisgruppe und Fibu (SQLite) | `pytest tests/test_erp_preisgruppe_fibu.py` | bestanden: Kunde ohne Preisgruppe bekommt Standardpreis mit Lohnanteil und Hinweistext (brutto, mit Rabatt), Kunde mit eigener Gruppe nicht, Hinweis nennt die Gruppe; Standard nur für aktive Verkaufsgruppen und nur mit Katalogrecht, höchstens eine, Audit; Fibu-Felder nur am Verkaufspreis und nur gültige Zeichen; Rechnung übernimmt, ändert, schreibt fest (409 nach dem Ausgeben), Gutschrift übernimmt; Rechnung aus Lieferschein übernimmt | 5 / 0 / 0 |
+| Migration 0003 (PostgreSQL 16, lokal) | `alembic upgrade head`, `downgrade 0002`, `upgrade head` | bestanden; „Kundenpreis“ aus den Grunddaten ist danach Standard, die übrigen Gruppen nicht | – |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung); fünf Versionsprüfungen schlugen im Gesamtlauf fehl, weil `VERSION` und Handbücher während des Laufs geändert wurden, und sind danach einzeln bestanden | 852 / 16 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16); fünf Versionsprüfungen wie bei SQLite einzeln wiederholt | 864 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `preisgruppe-fibu.test.tsx` (Standard setzen, ohne Katalogrecht keine Schaltflächen, Fibu nur beim Verkaufspreis), erweitert `rechnungen.test.tsx` und `arbeitsgruppen.test.tsx` | 292 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden, auch Barrierefreiheit der geänderten Masken | 107 / 0 / 0 |
+| Handbuchbilder | `tools/handbuch-bilder.cjs` | „Preise“, „Rechnungsentwurf“, „Rechnung aus Lieferscheinen“ neu, „Preisgruppen“ neu; angesehen, nur Demodaten | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Der Export der Rechnungen an die Fibu selbst ist noch nicht gebaut; Format und Zielsystem sind
+  offen (Nr. 84).
+- Unverändert offen: Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe eines
+  Bestellvorschlags.
+
+---
+
 ## Version 0.3.1
 
 | | |

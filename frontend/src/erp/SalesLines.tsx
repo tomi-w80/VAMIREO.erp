@@ -285,20 +285,24 @@ export function LinesTable({
                     )}
                     {withFibu && editable && (
                       <span className="fibu-fields">
-                        <input
-                          aria-label={`Gegenkonto ${label}`}
-                          placeholder="Gegenkonto"
-                          maxLength={20}
-                          value={l.contra_account}
-                          onChange={(e) => setL(l.key, { contra_account: e.target.value })}
-                        />
-                        <input
-                          aria-label={`Kostenstelle ${label}`}
-                          placeholder="Kostenstelle"
-                          maxLength={20}
-                          value={l.cost_center}
-                          onChange={(e) => setL(l.key, { cost_center: e.target.value })}
-                        />
+                        <label>
+                          <span aria-hidden="true">Gegenkonto</span>
+                          <input
+                            aria-label={`Gegenkonto ${label}`}
+                            maxLength={20}
+                            value={l.contra_account}
+                            onChange={(e) => setL(l.key, { contra_account: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span aria-hidden="true">Kostenstelle</span>
+                          <input
+                            aria-label={`Kostenstelle ${label}`}
+                            maxLength={20}
+                            value={l.cost_center}
+                            onChange={(e) => setL(l.key, { cost_center: e.target.value })}
+                          />
+                        </label>
                         <span className="field-hint">leer = aus dem Verkaufspreis</span>
                       </span>
                     )}
