@@ -14,10 +14,10 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.3.0 |
-| Stand | Branch `claude/erp-0.3.0` |
+| Stand | Branch `claude/erp-0.3.0`, Commit `f2b2894` |
 | Datum | 16.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
-| Geprüft von | Claude Code (lokal) |
+| CI-Lauf | [49735051722](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/49735051722): alle 9 Jobs bestanden (skripte, trivy, backend, handbuch-hinweis, frontend, images, probelauf, compose, e2e) |
+| Geprüft von | Claude Code (lokal und CI) |
 
 Begleitpapiere zur Rechnung (Nr. 82). Schemaänderung: Migration 0002 mit der Tabelle
 `erp_invoice_attachments` (lokal auf PostgreSQL 16 hin und zurück geprüft: `alembic downgrade 0001`,
@@ -35,7 +35,7 @@ Begleitpapiere zur Rechnung (Nr. 82). Schemaänderung: Migration 0002 mit der Ta
 | Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 851 / 3 / 1 |
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend | `npm run lint && npm run typecheck && npx vitest run && npm run build` | bestanden | 288 / 0 / 0 |
-| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI | folgt mit dem Pull Request | – |
+| Docker-Images, Compose-Stapel, Probelauf, Trivy, ShellCheck | CI | bestanden im CI-Lauf 49735051722 (Jobs images, compose, probelauf, trivy, skripte); Backend dort auf PostgreSQL 17 mit Migration 0002, Browser-Tests mit ClamAV | – |
 
 Neues Handbuchbild `rechnung-begleitpapiere.jpg` (Benutzerhandbuch Kapitel 18) mit
 `tools/handbuch-bilder.cjs` (Schritt `rechnung-begleitpapiere`, erfundene Dateien) aufgenommen und
