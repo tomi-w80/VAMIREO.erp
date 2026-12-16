@@ -48,13 +48,20 @@ def default_recipient(db: Session, partner: ErpPartner, contact_id: uuid.UUID | 
     return partner.email or None
 
 
-def body_text(db: Session, title: str, number: str, salutation: str | None) -> str:
+def body_text(
+    db: Session, title: str, number: str, salutation: str | None, supporting: int = 0
+) -> str:
     company = S.company(db)
     sender = company.get("name") or "VAMIREO"
     greeting = f"Guten Tag {salutation}," if salutation else "Guten Tag,"
+    extra = ""
+    if supporting == 1:
+        extra = " Das Begleitpapier liegt als eigene Datei bei."
+    elif supporting > 1:
+        extra = f" Die {supporting} Begleitpapiere liegen als eigene Dateien bei."
     return (
         f"{greeting}\n\n"
-        f"anbei erhalten Sie {title} {number} als PDF.\n\n"
+        f"anbei erhalten Sie {title} {number} als PDF.{extra}\n\n"
         "Bei Fragen antworten Sie gern auf diese E-Mail.\n\n"
         f"Mit freundlichen Grüßen\n{sender}\n"
     )
@@ -72,6 +79,7 @@ def send(  # noqa: PLR0913
     body: str,
     filename: str,
     pdf: bytes,
+    extra: list[tuple[str, str, bytes]] | None = None,
 ) -> None:
     """Sendet, protokolliert und schreibt das Prüfprotokoll. Der Aufrufer committet."""
     address = (to or "").strip()
@@ -86,7 +94,8 @@ def send(  # noqa: PLR0913
                 address,
                 subject,
                 body,
-                attachments=[(filename, "application/pdf", pdf)],
+                # Beleg zuerst, danach Begleitpapiere in ihrer Reihenfolge (Nr. 82)
+                attachments=[(filename, "application/pdf", pdf), *(extra or [])],
                 config=mail_config.load(db),
                 automatic=False,
             )
@@ -113,7 +122,12 @@ def send(  # noqa: PLR0913
             "invoice": "erp_invoice",
         }.get(kind, "erp_sales_order"),
         entity_id=document_id,
-        details={"status": "error" if error else "ok", "code": error, "revision": revision},
+        details={
+            "status": "error" if error else "ok",
+            "code": error,
+            "revision": revision,
+            **({"attachments": len(extra)} if extra else {}),
+        },
     )
     db.commit()
     if error == "no_recipient":

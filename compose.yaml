@@ -58,6 +58,10 @@ services:
       LH_SMTP_PASSWORD: ${LH_SMTP_PASSWORD:-}
       LH_MAIL_FROM: ${LH_MAIL_FROM:-}
       LH_WORKER_INTERVAL_S: ${LH_WORKER_INTERVAL_S:-60}
+      # Begleitpapiere zur Rechnung (Nr. 82): Grenzen in Byte
+      LH_INVOICE_ATTACHMENT_MAX_BYTES: ${LH_INVOICE_ATTACHMENT_MAX_BYTES:-10485760}
+      LH_INVOICE_ATTACHMENT_MAX_FILES: ${LH_INVOICE_ATTACHMENT_MAX_FILES:-10}
+      LH_INVOICE_MAIL_MAX_BYTES: ${LH_INVOICE_MAIL_MAX_BYTES:-15728640}
       # Anmeldung über das Active Directory (ADR 0011). Standard: aus – nur lokale Konten.
       LH_LDAP: ${LH_LDAP:-disabled}
       LH_LDAP_HOST: ${LH_LDAP_HOST:-}

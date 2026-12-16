@@ -64,6 +64,7 @@ bei der Abnahme.
 | ☐ | M8 | Sicherung mit `scripts/backup`, Ablage außerhalb der VM; Wiederherstellung mit `scripts/restore` auf dem Server, danach Stichprobe (TECH-004) | `INSTALLATION.md` (Sicherung) | |
 | ☐ | M9 | Parallelbetrieb: VAMIREO.doku läuft auf demselben Host unverändert weiter (HL-508) | `INSTALLATION.md` (Parallelbetrieb) | |
 | ☐ | M10 | Fachlicher Durchgang der Projektleitung mit erfundenen Daten: Artikel und Lager anlegen, Wareneingang und Buchung, Bestellung, Auftrag mit Lieferschein, Rechnung mit E-Rechnung (ZUGFeRD und XRechnung prüfen), Formular hochladen, Fertigungsauftrag | Benutzerhandbuch Teil B | |
+| ☐ | M11 | **Begleitpapiere (ab 0.3.0):** Rechnung ohne Lieferschein anlegen, ein PDF (z. B. eingescannter, unterschriebener Lieferschein) und ein Foto als Begleitpapiere hochladen, Reihenfolge ändern, ausgeben und an eine eigene Testadresse senden: Die E-Mail enthält zuerst die Rechnung, dann „Anlage-01_…“ und „Anlage-02_…“; nach dem Ausgeben lassen sich die Begleitpapiere nicht mehr ändern. Eine größere Testmail (z. B. 10 MB) kommt über den Mailserver der Einrichtung an | Benutzerhandbuch Kap. 18 (Begleitpapiere) | |
 
 ## Teil 3 – Inbetriebnahme und Freigabe
 

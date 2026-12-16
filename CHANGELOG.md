@@ -9,6 +9,21 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.3.0] - 2026-12-16 – Begleitpapiere zur Rechnung
+
+### Hinzugefügt
+
+- Begleitpapiere zur Rechnung (Nr. 82): Im Entwurf einer Rechnung, Gutschrift oder Stornorechnung lassen sich mehrere Dateien (PDF, JPG, PNG) hochladen, ordnen und entfernen, z. B. unterschriebene Lieferscheine – auch bei Rechnungen ohne Lieferschein. Jede Datei wird auf Viren und Dateityp geprüft, Fotos ohne Metadaten gespeichert.
+- Mit dem Ausgeben werden die Begleitpapiere festgeschrieben und bekommen eine Kennung aus Rechnungsnummer und laufender Nummer (z. B. RE-2026-00001-A01); danach lassen sie sich nur noch ansehen und herunterladen.
+- Versand per E-Mail: zuerst das Rechnungs-PDF mit eingebetteter E-Rechnung, danach jedes Begleitpapier als eigene Datei („Anlage-01_…“); der Mailtext nennt die Anlagen.
+- E-Rechnung: Die Begleitpapiere stehen in der XML (ZUGFeRD, EN 16931) als zusätzliche Belege (BG-24); in der XRechnung für Kunden mit Leitweg-ID sind die Dateien eingebettet.
+- Grenzen in `.env`: `LH_INVOICE_ATTACHMENT_MAX_FILES` (10), `LH_INVOICE_ATTACHMENT_MAX_BYTES` (10 MB je Datei), `LH_INVOICE_MAIL_MAX_BYTES` (15 MB mit der Rechnung). Wird es beim Ausgeben zu groß, bleibt die Rechnung Entwurf.
+- Datenbank: Migration 0002 mit der Tabelle `erp_invoice_attachments`.
+
+### Geändert
+
+- Größenangaben in der Oberfläche mit deutschem Dezimalkomma (z. B. „15,0 MB“).
+
 ## [0.2.2] - 2026-12-15 – Hinweis ohne Verbindung, Prüfung des Dienstprinzipals
 
 ### Hinzugefügt

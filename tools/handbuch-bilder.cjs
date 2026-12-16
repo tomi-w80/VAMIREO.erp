@@ -454,6 +454,22 @@ async function step(label, fn) {
     await p.evaluate(() => window.scrollBy(0, 40));
     await shot(p, "rechnung-entwurf");
   });
+  // 0.3.0: Begleitpapiere am Entwurf (Nr. 82) – erfundene Dateien
+  await step("rechnung-begleitpapiere", async () => {
+    const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    await p.getByLabel(/Begleitpapiere hinzufügen/).setInputFiles([
+      { name: "Lieferschein LS-2026-00001 unterschrieben.pdf", mimeType: "application/pdf", buffer: pdf },
+      { name: "Abnahmeprotokoll Café.png", mimeType: "image/png", buffer: png },
+    ]);
+    await p.getByText("2 Begleitpapiere hinzugefügt.").waitFor();
+    await p.locator("#ie-attachments").evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await p.evaluate(() => window.scrollBy(0, -90));
+    await shot(p, "rechnung-begleitpapiere");
+  });
   // 0.37.1: ausgegebene Rechnung an die Stadtverwaltung – Formular, XRechnung
   await step("rechnung-e-rechnung", async () => {
     await nav(p, "Rechnungen", "Auftragsbearbeitung");

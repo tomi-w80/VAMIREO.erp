@@ -1092,3 +1092,10 @@ tr.reversed td { text-decoration: line-through; color: var(--muted, #5f6b7a); }
 .windows-login .muted { margin: 0; font-size: 0.9rem; }
 .or-divider { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0 0; color: var(--muted); }
 .or-divider::before, .or-divider::after { content: ""; flex: 1; border-top: 1px solid var(--border-soft); }
+
+/* Begleitpapiere zur Rechnung (0.3.0, Nr. 82) */
+.invoice-attachments .attachment-list { margin: 0.5rem 0; padding-left: 1.5rem; display: grid; gap: 0.4rem; }
+.invoice-attachments .attachment-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.invoice-attachments .attachment-name { flex: 1 1 18rem; overflow-wrap: anywhere; }
+.invoice-attachments .attachment-actions { margin: 0; gap: 0.35rem; }
+.invoice-attachments .paper-upload { margin-top: 0.5rem; }

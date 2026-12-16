@@ -176,6 +176,9 @@ const draft = (over: Partial<InvoiceDetail> = {}): InvoiceDetail => ({
   can_send: false,
   mail_to: null,
   mails: [],
+  attachments: [],
+  attachment_limits: { max_files: 10, max_file_bytes: 10485760, max_total_bytes: 15728640 },
+  can_attach: true,
   ...over,
 });
 
@@ -196,6 +199,7 @@ const issued = (over: Partial<InvoiceDetail> = {}) =>
     can_credit: true,
     can_send: true,
     mail_to: "buchhaltung@example.org",
+    can_attach: false,
     ...over,
   });
 
@@ -238,7 +242,12 @@ function mockApi(handler: (url: string, method: string) => Response) {
     calls.push({
       url,
       method,
-      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      body:
+        init?.body instanceof FormData
+          ? init.body
+          : init?.body
+            ? JSON.parse(String(init.body))
+            : undefined,
     });
     return handler(url, method);
   });
@@ -562,5 +571,114 @@ describe("Rechnung im Lieferschein und Textvorlage", () => {
         is_default: true,
       }),
     );
+  });
+});
+
+// Begleitpapiere zur Rechnung (0.3.0, Nr. 82) – nur synthetische Daten
+describe("Begleitpapiere zur Rechnung", () => {
+  const att = (id: string, position: number, filename: string, over = {}) => ({
+    id,
+    position,
+    filename,
+    content_type: "application/pdf",
+    size: 2048 * position,
+    sha256: "ab",
+    created_at: "2026-12-04T10:00:00Z",
+    created_by: "Sven Verkauf",
+    reference: null,
+    ...over,
+  });
+  const A1 = att("b1", 1, "Lieferschein-unterschrieben.pdf");
+  const A2 = att("b2", 2, "Foto-Abnahme.jpg", { content_type: "image/jpeg" });
+  const pdf = (name: string) => new File(["%PDF-1.4"], name, { type: "application/pdf" });
+
+  it("lädt mehrere Dateien hoch und meldet Fehler je Datei", async () => {
+    let state = draft();
+    const calls = mockApi((url, method) => {
+      if (url.endsWith(`/invoices/${INV}/attachments`) && method === "POST") {
+        if (calls.filter((c) => c.method === "POST").length === 2)
+          return json({ detail: "Dateityp nicht erlaubt – erlaubt sind PDF, JPG oder PNG." }, 422);
+        state = draft({ attachments: [...state.attachments, A1] });
+        return json(state, 201);
+      }
+      if (url.endsWith(`/invoices/${INV}`)) return json(state);
+      return json([]);
+    });
+    render(<Invoices me={SALES} initial={INV} onOpen={() => {}} />);
+    expect(await screen.findByText("Keine Begleitpapiere.")).toBeInTheDocument();
+    const input = screen.getByLabelText(/Begleitpapiere hinzufügen/);
+    fireEvent.change(input, { target: { files: [pdf("a.pdf"), pdf("b.docx")] } });
+    expect(await screen.findByText("Begleitpapier hinzugefügt.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "„b.docx“: Dateityp nicht erlaubt – erlaubt sind PDF, JPG oder PNG.",
+    );
+    expect(screen.getByRole("link", { name: A1.filename })).toHaveAttribute(
+      "href",
+      `/api/erp/v1/sales/invoices/${INV}/attachments/b1`,
+    );
+    const posts = calls.filter((c) => c.method === "POST");
+    expect(posts).toHaveLength(2);
+    expect(posts[0].body).toBeInstanceOf(FormData);
+    expect(screen.getByText(/Zusammen 2 KB/)).toBeInTheDocument();
+  });
+
+  it("ordnet um und entfernt, ohne ungespeicherte Eingaben zu verlieren", async () => {
+    let state = draft({ attachments: [A1, A2] });
+    const calls = mockApi((url, method) => {
+      if (url.endsWith("/attachments/order") && method === "PUT") {
+        state = draft({ attachments: [{ ...A2, position: 1 }, { ...A1, position: 2 }] });
+        return json(state);
+      }
+      if (url.endsWith("/attachments/b1") && method === "DELETE") {
+        state = draft({ attachments: [{ ...A2, position: 1 }] });
+        return json(state);
+      }
+      if (url.endsWith(`/invoices/${INV}`)) return json(state);
+      return json([]);
+    });
+    render(<Invoices me={SALES} initial={INV} onOpen={() => {}} />);
+    const ref = await screen.findByLabelText("Ihre Bestellung");
+    fireEvent.change(ref, { target: { value: "B-99" } });
+    fireEvent.click(screen.getByRole("button", { name: `${A2.filename} nach oben` }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ ids: ["b2", "b1"] }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: `${A2.filename} nach oben` })).toBeDisabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: `${A1.filename} entfernen` }));
+    expect(await screen.findByText(`„${A1.filename}“ entfernt.`)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: A1.filename })).toBeNull();
+    expect(screen.getByLabelText("Ihre Bestellung")).toHaveValue("B-99");
+  });
+
+  it("zeigt nach dem Ausgeben nur die festgeschriebenen Begleitpapiere", async () => {
+    mockApi((url) => {
+      if (url.endsWith(`/invoices/${INV}`))
+        return json(
+          issued({
+            attachments: [
+              { ...A1, reference: "RE-2026-00001-A01" },
+              { ...A2, reference: "RE-2026-00001-A02" },
+            ],
+          }),
+        );
+      return json([]);
+    });
+    render(<Invoices me={SALES} initial={INV} onOpen={() => {}} />);
+    expect(await screen.findByText(/Beleg RE-2026-00001-A02/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Begleitpapiere hinzufügen/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /entfernen/ })).toBeNull();
+    expect(
+      screen.getByText("Anhänge: das archivierte PDF, danach 2 Begleitpapiere (6 KB)."),
+    ).toBeInTheDocument();
+  });
+
+  it("blendet den Abschnitt bei ausgegebenen Rechnungen ohne Begleitpapiere aus", async () => {
+    mockApi((url) => (url.endsWith(`/invoices/${INV}`) ? json(issued()) : json([])));
+    render(<Invoices me={SALES} initial={INV} onOpen={() => {}} />);
+    expect(await screen.findByRole("link", { name: "Rechnung (PDF)" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Begleitpapiere" })).toBeNull();
+    expect(screen.getByText("Anhang ist das archivierte PDF.")).toBeInTheDocument();
   });
 });

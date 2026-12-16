@@ -34,6 +34,7 @@ from app import audit
 from app.erp import delivery as D
 from app.erp import einvoice as E
 from app.erp import forms as F
+from app.erp import invoice_attachments as A
 from app.erp import sales as S
 from app.erp import stock as core
 from app.erp.models import (
@@ -1078,6 +1079,16 @@ def einvoice_context(db: Session, inv: ErpInvoice) -> E.Context:
         original=db.get(ErpInvoice, inv.original_id) if inv.original_id else None,
         order=db.get(ErpSalesOrder, inv.sales_order_id) if inv.sales_order_id else None,
         terms_text=inv.payment_terms if inv.kind == "invoice" else _notice(db, inv),
+        supporting=[
+            E.Supporting(
+                reference=A.reference_id(inv.invoice_number, row.position),
+                name=row.filename,
+                filename=A.mail_filename(row.position, row.filename),
+                mime=row.content_type,
+                content=row.content,
+            )
+            for row in A.with_content(db, inv.id)
+        ],
     )
 
 
@@ -1111,6 +1122,11 @@ def archive(db: Session, user: User, inv: ErpInvoice) -> ErpInvoiceDocument:
         ) from exc
     title = f"{KIND_LABELS[inv.kind]} {inv.invoice_number}"
     content = E.pdf_a3(render(db, inv), xml, title, ctx.company.get("name") or "")
+    # Rechnung und Begleitpapiere müssen zusammen in eine E-Mail passen (Nr. 82)
+    try:
+        A.check_mail_size(len(content), sum(len(s.content) for s in ctx.supporting))
+    except A.AttachmentError as exc:
+        raise InvoiceError(str(exc), exc.status) from exc
     doc = _document(user, inv, "pdf", f"{base}.pdf", "application/pdf", content)
     db.add(doc)
     db.add(_document(user, inv, "xml", f"{base}.xml", "application/xml", xml))
@@ -1193,6 +1209,7 @@ def delete_draft(db: Session, user: User, inv: ErpInvoice) -> None:
         select(ErpInvoiceDelivery).where(ErpInvoiceDelivery.invoice_id == inv.id)
     ).scalars():
         db.delete(link)
+    A.delete_all(db, inv.id)
     db.flush()
     audit.record(
         db,

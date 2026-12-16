@@ -9,6 +9,7 @@ Grenzen (offene Fragen, `docs/offene-fragen.md`): nur Inland (Ländercode DE), n
 mit Regelsatz/ermäßigtem Satz (Kategorie S, kein 0 %), keine Umkehr der Steuerschuldnerschaft.
 """
 
+import base64
 import io
 from dataclasses import dataclass, field
 from datetime import date
@@ -23,6 +24,7 @@ from drafthorse.models.document import Document
 from drafthorse.models.note import IncludedNote
 from drafthorse.models.party import TaxRegistration
 from drafthorse.models.payment import PaymentMeans, PaymentTerms
+from drafthorse.models.references import AdditionalReferencedDocument
 from drafthorse.models.tradelines import LineItem
 from drafthorse.pdf import attach_xml
 from sqlalchemy import select
@@ -255,6 +257,36 @@ class Context:
     original: ErpInvoice | None = None
     order: ErpSalesOrder | None = None
     terms_text: str | None = None
+    #: Begleitpapiere (Nr. 82) als zusätzliche Belege (BG-24)
+    supporting: list["Supporting"] = field(default_factory=list)
+
+
+@dataclass
+class Supporting:
+    """Ein Begleitpapier: Kennung (BT-122), Bezeichnung (BT-123), Datei (BT-125)."""
+
+    reference: str
+    name: str
+    filename: str
+    mime: str
+    content: bytes
+
+
+def _supporting(doc: Document, ctx: Context, xrechnung: bool) -> None:
+    """Zusätzliche Belege (BG-24). In der XRechnung mit eingebetteter Datei, in der XML der
+    ZUGFeRD-Rechnung nur als Verweis – die Dateien liegen der E-Mail bei."""
+    for item in ctx.supporting:
+        ref = AdditionalReferencedDocument()
+        ref.issuer_assigned_id = item.reference
+        ref.type_code = "916"
+        ref.name = item.name[:100]
+        if xrechnung:
+            ref.attached_object = (
+                item.mime,
+                item.filename,
+                base64.b64encode(item.content).decode("ascii"),
+            )
+        doc.trade.agreement.additional_references.add(ref)
 
 
 def _address(target, party: Party) -> None:  # noqa: ANN001
@@ -430,6 +462,7 @@ def build(ctx: Context, xrechnung: bool = False) -> bytes:
         agreement.buyer_order.issuer_assigned_id = inv.customer_order_ref
     if ctx.order is not None:
         agreement.seller_order.issuer_assigned_id = ctx.order.order_number
+    _supporting(doc, ctx, xrechnung)
     if inv.service_date and not ctx.service_period:
         doc.trade.delivery.event.occurrence = inv.service_date
     values = amounts(ctx.result, inv.price_mode, ctx.units)
