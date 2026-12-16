@@ -205,6 +205,41 @@ def kerberos_test(kdc: str | None) -> int:
     return 0 if ok else 1
 
 
+def fachdaten_entfernen(confirmed: bool) -> int:
+    """ERP-Daten und Demokonten entfernen, Einstellungen behalten (0.3.1, Nr. 83)."""
+    from sqlalchemy.exc import OperationalError
+
+    from app import fachdaten
+
+    with get_sessionmaker()() as db:
+        if not confirmed:
+            result = fachdaten.count(db)
+            print("Würde entfernen (nichts geändert):")
+            print("\n".join(result.lines()))
+            print("  Demokonten:", ", ".join(result.demo_deleted) or "keine")
+            print("Zum Ausführen: scripts/fachdaten-entfernen (legt vorher eine Sicherung an).")
+            return 0
+        try:
+            result = fachdaten.remove(db)
+        except OperationalError:
+            db.rollback()
+            print(
+                "Abgebrochen, nichts geändert: Die Datenbank war länger als "
+                f"{fachdaten.LOCK_TIMEOUT_S} Sekunden durch laufende Anfragen belegt. "
+                "Bitte in einer ruhigen Zeit erneut versuchen.",
+                file=sys.stderr,
+            )
+            return 1
+    print("Entfernt:")
+    print("\n".join(result.lines()))
+    print("  Demokonten gelöscht:", ", ".join(result.demo_deleted) or "keine")
+    if result.demo_deactivated:
+        print("  Demokonten gesperrt (Verweise vorhanden):", ", ".join(result.demo_deactivated))
+    print("Nummernkreise zurückgesetzt. Erhalten: Einstellungen in sys, Benutzerkonten, Rollen,")
+    print("Rechte, Fachbereiche, ERP-Kataloge und Audit-Protokoll.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -224,8 +259,15 @@ def main(argv: list[str] | None = None) -> int:
     p_krb.add_argument(
         "--kdc", help="Domänencontroller (Name[:Port]); Vorgabe: LH_LDAP_HOST, sonst DNS"
     )
+    p_fach = sub.add_parser(
+        "fachdaten-entfernen",
+        help="ERP-Daten und Demokonten entfernen, Einstellungen und Kataloge behalten (0.3.1)",
+    )
+    p_fach.add_argument("--ja", action="store_true", help="wirklich löschen (sonst nur zählen)")
     args = parser.parse_args(argv)
 
+    if args.command == "fachdaten-entfernen":
+        return fachdaten_entfernen(args.ja)
     if args.command == "kerberos-test":
         return kerberos_test(args.kdc)
 

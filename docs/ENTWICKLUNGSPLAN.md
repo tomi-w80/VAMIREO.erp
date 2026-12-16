@@ -20,7 +20,8 @@ er gilt nur, solange der Umfang beim fachlichen Stand von VAMIREO 0.37.5 bleibt.
 | 0.2.2 | 15.12.2026 | **fertig, Abnahme offen** | Aus der Abnahme (M4, M6): Hinweis „Keine Verbindung zum Server“ und Startseite ohne Verbindung, Startprüfung des Kerberos-Dienstprinzipals, Hinweis zur Rolle Verzeichnisadministration | HL-408, 403 | 0,5 AT |
 | 0.3.0 | 16.12.2026 | **fertig, Abnahme offen** | Begleitpapiere zur Rechnung (Nr. 82): Hochladen im Entwurf, Festschreiben beim Ausgeben, Versand als eigene Dateien nach der Rechnung, zusätzliche Belege in der E-Rechnung; neuer Abnahmepunkt M11 | Nr. 82, DAT-002, SEC-003 | 2 AT |
 | Abnahme | 23.12. und 28.–30.12.2026 | geplant | Installation auf dem Docker-Host neben VAMIREO.doku, Prüfungen nach [`ABNAHME.md`](ABNAHME.md); Korrekturen als 0.2.x | HL-701 | 2–3 AT |
-| 1.0.0 | bis 30.12.2026 | geplant | Freigabe, Neuinstallation mit leerer Datenbank, Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
+| 0.3.1 | 16.12.2026 | **fertig** | ERP-Daten der Probezeit entfernen, Einstellungen und Kataloge behalten (`scripts/fachdaten-entfernen`) | Nr. 83, SEC-003 | 0,5 AT |
+| 1.0.0 | bis 30.12.2026 | geplant | Freigabe, ERP-Daten der Probezeit entfernt (oder leer neu installiert), Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
 
 ## Nach 1.0.0
 

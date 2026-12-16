@@ -13,6 +13,7 @@ Arbeitskopie heraus und zeigen mit `-h` ihre Hilfe. Schritte und Hintergründe:
 | `backup [ordner]` | verschlüsselte Sicherung von Datenbank und Dateiablage nach `backups/` |
 | `restore DATEI [--ja]` | Sicherung prüfen und Datenbank und Dateiablage ersetzen |
 | `uninstall [--alles] [--ja]` | Dienste entfernen; mit `--alles` auch Datenbank und Dateien |
+| `fachdaten-entfernen` | ERP-Daten der Probezeit und Demokonten entfernen, Einstellungen behalten (Rückfrage, Sicherung vorher) |
 
 Gemeinsame Funktionen stehen in `lib.sh`.
 

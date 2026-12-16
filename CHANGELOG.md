@@ -9,6 +9,15 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.3.1] - 2026-12-16 – Probedaten entfernen, Einstellungen behalten
+
+### Hinzugefügt
+
+- `scripts/fachdaten-entfernen` (Nr. 83): entfernt vor dem Echtbetrieb alle ERP-Daten der Probezeit – Artikel, Kunden und Lieferanten, Standorte und Lager mit Zuordnungen, Bestände und Buchungen, Einkauf, Verkauf mit Rechnungen und Begleitpapieren, Chargen, Fertigung, Formulare und Firmendaten für Belege – und die Demokonten; die Nummernkreise beginnen neu.
+- Erhalten bleiben `.env`, die Einstellungen in sys, die eigenen Konten mit Rollen und Zwei-Faktor, die Rechte, die Fachbereiche, die ERP-Kataloge und das Audit-Protokoll. Eine leere Neuinstallation ist damit nicht mehr nötig.
+- Ablauf: Vorschau mit Anzahlen, Rückfrage „LÖSCHEN“, verschlüsselte Sicherung, Löschen in einem Schritt; Eintrag `fachdaten.removed` im Audit-Protokoll nur mit Anzahlen. Sind die Tabellen belegt, bricht der Befehl nach höchstens 60 Sekunden ohne Änderung ab.
+- Befehl `python -m app.cli fachdaten-entfernen [--ja]`; ohne `--ja` nur Vorschau.
+
 ## [0.3.0] - 2026-12-16 – Begleitpapiere zur Rechnung
 
 ### Hinzugefügt

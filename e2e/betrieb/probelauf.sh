@@ -73,6 +73,28 @@ step "Wiederherstellung"
 timed "Wiederherstellung" scripts/restore "$backup" --ja
 "${T[@]}" exec -T api python - pruefen < "$HERE/probelauf.py"
 
+step "ERP-Daten entfernen, Einstellungen behalten (Nr. 83)"
+sql() { "${T[@]}" exec -T db sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -tA -c \"$1\""; }
+artikel="$(sql "SELECT count(*) FROM erp_items")"
+[ "$artikel" -gt 0 ] || fail "Vor dem Entfernen keine Artikel vorhanden."
+if printf 'nein\n' | scripts/fachdaten-entfernen > "$WORK/fachdaten.log" 2>&1; then
+  cat "$WORK/fachdaten.log"; fail "Falsche Eingabe hat nicht abgebrochen."
+fi
+[ "$(sql "SELECT count(*) FROM erp_items")" = "$artikel" ] || fail "Abbruch hat trotzdem Daten gelöscht."
+sicherungen="$(find "$ERP_BACKUP_DIR" -name '*.tar.gpg' | wc -l)"
+if ! printf 'LÖSCHEN\n' | scripts/fachdaten-entfernen > "$WORK/fachdaten.log" 2>&1; then
+  cat "$WORK/fachdaten.log"; fail "ERP-Daten entfernen ist gescheitert."
+fi
+[ "$(find "$ERP_BACKUP_DIR" -name '*.tar.gpg' | wc -l)" -gt "$sicherungen" ] || fail "Keine Sicherung vor dem Entfernen."
+for t in erp_items erp_partners erp_warehouses erp_stock_movements erp_invoices; do
+  [ "$(sql "SELECT count(*) FROM $t")" = 0 ] || fail "$t ist nach dem Entfernen nicht leer."
+done
+[ "$(sql "SELECT count(*) FROM users WHERE username IN ('demo.admin','erik.erp','lisa.lager')")" = 0 ] \
+  || fail "Demokonten sind noch vorhanden."
+[ "$(sql "SELECT count(*) FROM erp_units")" -gt 0 ] || fail "Katalog Einheiten wurde mit gelöscht."
+[ "$(sql "SELECT count(*) FROM audit_events WHERE action = 'fachdaten.removed'")" = 1 ] \
+  || fail "Kein Eintrag fachdaten.removed im Audit-Protokoll."
+
 step "Update legt neue Dateien für die Container lesbar an"
 # lib.sh setzt umask 077; scripts/update muss den neuen Stand trotzdem für die Container lesbar
 # anlegen. Geprüft mit einem Update auf einen eigens angelegten Stand, in dem sich eine ausführbare
