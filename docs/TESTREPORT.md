@@ -9,6 +9,44 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.3.1
+
+| | |
+|---|---|
+| Version | 0.3.1 |
+| Stand | Branch `claude/erp-0.3.1` |
+| Datum | 16.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+ERP-Daten der Probezeit entfernen, Einstellungen behalten (Nr. 83). Keine Schemaänderung.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Tests ERP-Daten entfernen (SQLite) | `pytest tests/test_fachdaten.py` | bestanden; der Test mit belegter Datenbank läuft nur auf PostgreSQL | 6 / 1 / 0 |
+| Neue Tests ERP-Daten entfernen (PostgreSQL 16, lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden: Vorschau ändert nichts, alle ERP-Tabellen außer den Katalogen leer, Firmendaten und Lieferpapier-Dateien entfernt, Demokonten gelöscht (Anmeldung 401), Kataloge, Fachbereiche, Rollen, Einstellungen, Profilfoto und Logo erhalten, Audit nur mit Anzahlen, zweiter Lauf ohne Fehler, Demokonto mit Verweis gesperrt, belegte Tabelle führt nach dem Zeitlimit zum Abbruch ohne Änderung | 7 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung) | 846 / 16 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 858 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| ShellCheck | `shellcheck -x scripts/fachdaten-entfernen e2e/betrieb/probelauf.sh` | bestanden | – |
+| Probelauf mit Docker (neuer Schritt „ERP-Daten entfernen“) | CI | folgt mit dem Pull Request | – |
+
+Die Oberfläche ist unverändert; Frontend- und Browser-Tests laufen in der CI.
+
+Nicht lokal geprüft: das Skript `scripts/fachdaten-entfernen` mit Docker (Rückfrage, Sicherung,
+Löschen) – das prüft der Probelauf in der CI.
+
+### Bekannte Abweichungen und offene Punkte
+
+- Die Fachbereiche aus den Demodaten (Werkstatt, Rösterei, Verpackung) bleiben und werden bei
+  Bedarf von Hand umbenannt oder deaktiviert.
+- Unverändert offen: Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe eines
+  Bestellvorschlags, die Korrektur des Basis-DN für VAMIREO.doku, M11, Teil 1 und Teil 3 der Abnahme.
+
+---
+
 ## Version 0.3.0
 
 | | |

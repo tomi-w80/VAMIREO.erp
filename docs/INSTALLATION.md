@@ -903,8 +903,10 @@ gibt dafür kein Skript.
 
 Die Abnahme läuft vorher auf derselben Installation mit **Demodaten**. Weil Buchungen und
 ausgegebene Belege in VAMIREO.erp nicht gelöscht werden können (nur storniert, Rechnungsnummern
-sind lückenlos), beginnt der Echtbetrieb danach mit einer **leeren Neuinstallation**; die
-Einstellungen aus der Probezeit werden dabei neu eingetragen. Ablauf als Checkliste:
+sind lückenlos), dürfen keine Probedaten in den Echtbetrieb mitgehen. Dafür gibt es zwei Wege
+(Schritt 2): **ERP-Daten entfernen** mit `scripts/fachdaten-entfernen` – die Einstellungen und
+eigenen Konten bleiben (seit 0.3.1, Nr. 83) – oder eine **leere Neuinstallation**, bei der auch die
+Einstellungen neu eingetragen werden. Ablauf als Checkliste:
 
 - [ ] **1. Installieren und mit Demodaten abnehmen:** VAMIREO.erp nach den Abschnitten 1–4 und 6
       installieren (bei Parallelbetrieb Abschnitt 11 beachten), erstes Konto nach Abschnitt 5.
@@ -920,8 +922,38 @@ Einstellungen aus der Probezeit werden dabei neu eingetragen. Ablauf als Checkli
   `rita.revision` (ERP-Revision) mit einem gemeinsamen, bekannten Passwort an, dazu drei
   Fachbereiche. Mit diesen Konten werden Einrichtung, Testbuchungen und Belege erprobt, auch die
   Anbindungen (Mailserver, AD, Windows-Anmeldung) und eine Wiederherstellung (Abschnitt 9).
-- [ ] **2. Leer neu installieren:** Nach der Abnahme Datenbank und Dateien der Probeinstallation
-      löschen und neu starten:
+- [ ] **2a. ERP-Daten entfernen (empfohlen):** Nach der Abnahme alle Probedaten löschen, die
+      Einrichtung behalten:
+
+  ```bash
+  cd /docker/vamireo-erp
+  scripts/fachdaten-entfernen
+  ```
+
+  Das Skript zeigt zuerst an, wie viele Datensätze entfernt würden, verlangt die Eingabe
+  `LÖSCHEN`, legt eine Sicherung an und löscht dann in einem Schritt:
+  - **Entfernt:** Artikel mit Preisen und Stücklisten, Kunden und Lieferanten, Standorte, Lager,
+    Lagerplätze und Lagerzuordnungen, Bestände und Buchungen, Bestellungen und Wareneingänge mit
+    Lieferpapieren, Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen mit Begleitpapieren und
+    E-Rechnungen, Chargen, Fertigungsaufträge, Formulare für Belege und die Firmendaten für Belege
+    (Anschrift, Bank, Lieferadresse). Die Nummernkreise beginnen wieder bei 1. Dazu die
+    Demokonten aus Schritt 1.
+  - **Bleibt:** `.env`, `secrets/`, `certs/`, `backups/`; alle Einstellungen in sys (Mailserver,
+    Windows-Anmeldung, Organisation und Logo, Links), die eigenen Konten mit Rollen und
+    Zwei-Faktor, die Rechte, die Fachbereiche, die ERP-Kataloge (Einheiten, Steuersätze,
+    Zahlungsbedingungen, Textbausteine, Buchungsgründe, Chargentypen, Preisgruppen,
+    Arbeitsgruppen, Artikelgruppen, Maschinen) und das Audit-Protokoll mit dem Eintrag
+    `fachdaten.removed` (nur Anzahlen, keine Namen).
+  - Sind gerade Anfragen auf denselben Tabellen offen, bricht der Befehl nach höchstens 60 Sekunden
+    ohne Änderung ab; dann später wiederholen.
+  - Hat ein Demokonto noch Verweise außerhalb der ERP-Daten, wird es gesperrt statt gelöscht
+    (ohne Passwort, Rollen und Zwei-Faktor); die Ausgabe nennt es.
+
+  Danach die Fachbereiche aus den Demodaten (Werkstatt, Rösterei, Verpackung) unter
+  Einstellungen → Fachbereiche umbenennen oder deaktivieren, falls sie so nicht gebraucht werden,
+  und weiter mit Schritt 5 – die Schritte 2b bis 4 entfallen.
+- [ ] **2b. Oder leer neu installieren:** Datenbank und Dateien der Probeinstallation löschen und
+      neu starten:
 
   ```bash
   cd /docker/vamireo-erp
@@ -933,9 +965,9 @@ Einstellungen aus der Probezeit werden dabei neu eingetragen. Ablauf als Checkli
   `.env`, `secrets/` (Passphrase und `kerberos.keytab`), `certs/` und `backups/` bleiben erhalten;
   die Keytab und das AD-Zertifikat müssen also nicht neu erzeugt werden. Sicherungen aus der
   Probezeit enthalten Demodaten und werden **nicht** zurückgespielt.
-- [ ] **3. Erstes Konto** nach Abschnitt 5 (`scripts/create-admin vorname.nachname --name "…"`),
+- [ ] **3. Erstes Konto** (nur nach 2b) nach Abschnitt 5 (`scripts/create-admin vorname.nachname --name "…"`),
       anmelden, eigenes Passwort und Zwei-Faktor-Anmeldung einrichten.
-- [ ] **4. Einstellungen neu eintragen** (sie lagen in der gelöschten Datenbank), Abschnitt 7:
+- [ ] **4. Einstellungen neu eintragen** (nur nach 2b; sie lagen in der gelöschten Datenbank), Abschnitt 7:
       Organisation und Logo, Impressum und Datenschutz; Mailserver mit Zertifikatsname bzw.
       Zertifizierungsstelle (Abschnitt 12); AD-Konten übernehmen (Abschnitt 13); Rolle
       Verzeichnisadministration auf dem Server vergeben
@@ -943,8 +975,8 @@ Einstellungen aus der Probezeit werden dabei neu eingetragen. Ablauf als Checkli
       Abschnitt 13.6) und damit die Windows-Anmeldung wieder einschalten: Kerberos-Bereich
       eintragen, einschalten, Zustand „eingeschaltet und nutzbar“ prüfen (Abschnitt 15.5);
       Links zu anderen VAMIREO-Anwendungen; Rechte und Konten mit Lagerzuordnung.
-- [ ] **5. ERP-Stammdaten anlegen** (Abschnitt 7, Schritte 6–9): Fachbereiche, Lager,
-      Lagerzuordnung, Kataloge, Firmendaten und Formulare für Belege (Probedruck), Artikel, Preise,
+- [ ] **5. ERP-Stammdaten anlegen** (Abschnitt 7, Schritte 6–9): Fachbereiche, Standorte und Lager,
+      Lagerzuordnung, Kataloge prüfen, Firmendaten und Formulare für Belege (Probedruck), Artikel, Preise,
       Kunden und Lieferanten, Anfangsbestände. Belege zum Ausprobieren ab jetzt **nicht** mehr
       ausgeben – sie bekommen endgültige Nummern.
 - [ ] **6. Erste Sicherung:** `scripts/backup`; Ablage außerhalb der VM prüfen (Abschnitt 9).

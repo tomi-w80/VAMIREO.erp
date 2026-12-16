@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ERP-Daten aus der Probezeit entfernen, Einstellungen behalten (0.3.1, Nr. 83).
+#
+#   scripts/fachdaten-entfernen
+#
+# Für den Übergang von der Probeinstallation in den Echtbetrieb, ohne neu zu installieren.
+# Entfernt Artikel, Kunden und Lieferanten, Standorte und Lager mit Zuordnungen, Bestände und
+# Buchungen, Einkauf, Verkauf mit Rechnungen und Begleitpapieren, Chargen, Fertigung, Formulare
+# und Firmendaten für Belege, setzt die Nummernkreise zurück und löscht die Demokonten
+# (demo.admin, erik.erp, leo.leitung, lisa.lager, sven.verkauf, rita.revision). Es bleiben:
+# .env, Einstellungen in sys (Mailserver, Windows-Anmeldung, Organisation, Links),
+# Benutzerkonten, Rollen, Rechte, Fachbereiche, ERP-Kataloge und das Audit-Protokoll.
+# Vorher wird eine verschlüsselte Sicherung angelegt.
+source "$(dirname "$0")/lib.sh"
+require_env
+info "Vorschau ..."
+# < /dev/null: exec liest sonst die Eingabe für die Rückfrage mit
+compose exec -T api python -m app.cli fachdaten-entfernen < /dev/null
+confirm "Alle oben gezählten ERP-Daten und die Demokonten werden endgültig gelöscht." "LÖSCHEN"
+info "Sicherung vor dem Löschen ..."
+"$(dirname "$0")/backup"
+info "ERP-Daten entfernen ..."
+compose exec -T api python -m app.cli fachdaten-entfernen --ja < /dev/null
+info "Fertig. Die Sicherung von eben liegt in backups/ (oder ERP_BACKUP_DIR)."

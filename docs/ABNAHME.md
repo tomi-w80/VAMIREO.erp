@@ -70,8 +70,8 @@ bei der Abnahme.
 
 | | Punkt | Erledigt (Datum, Kürzel) |
 |---|---|---|
-| ☐ | Leer neu installiert nach [`INSTALLATION.md`](INSTALLATION.md) (Inbetriebnahme mit leerer Datenbank); Demokonten und Abnahmedaten sind damit entfernt | |
-| ☐ | Einstellungen in der Anwendung neu eingetragen: Organisation und Logo, Mailserver, AD, Windows-Anmeldung, Links | |
+| ☐ | ERP-Daten und Demokonten entfernt mit `scripts/fachdaten-entfernen` nach [`INSTALLATION.md`](INSTALLATION.md), Abschnitt 16, Schritt 2a – oder leer neu installiert (Schritt 2b) und die Einstellungen neu eingetragen | |
+| ☐ | Geprüft: keine Artikel, Belege und Demokonten mehr; Einstellungen, eigene Konten und Kataloge vorhanden; Eintrag `fachdaten.removed` im Audit-Protokoll | |
 | ☐ | [Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten) vollständig | |
 | ☐ | Erste Sicherung nach der Inbetriebnahme | |
 | ☐ | **Freigabe durch die Projektleitung** | |

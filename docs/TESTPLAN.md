@@ -41,6 +41,13 @@ cd backend && pytest
   Hochladen, Reihenfolge, Festschreiben, BG-24 in der XML, Einbetten in die XRechnung, Reihenfolge
   im Versand, Rechte und Objektprüfung, Dateityp und Virenprüfung, Grenzen), Formulare, Chargen, Fertigung, Rösten, Arbeitsgruppen, Biolager,
   Anpassungen aus 0.24.0 (Kamera-Feld, Partnerfelder, CSV-Import).
+- **ERP-Daten entfernen** (`test_fachdaten.py`, 0.3.1, Nr. 83): Vorschau ändert nichts; nach dem
+  Entfernen sind alle ERP-Daten, Firmendaten und Lieferpapier-Dateien weg und die Demokonten
+  gelöscht (Anmeldung 401), Kataloge, Fachbereiche, Rollen, Einstellungen, Profilfoto und Logo
+  bleiben, Audit nur mit Anzahlen; Demokonto mit verbleibendem Verweis wird gesperrt; Kataloge
+  hängen nicht an entfernten Tabellen; belegte Datenbank bricht ohne Änderung ab (nur
+  PostgreSQL). Im CI-Probelauf: falsche Eingabe bricht ohne Änderung ab, „LÖSCHEN“ sichert vorher
+  und leert die Tabellen.
 - **Grundausstattung** (aus VAMIREO.doku 0.5.5): Zugriff und Rechte (`test_permissions.py`),
   Anmeldung und Sitzungen, AD (nachgebildet), Benutzer und Löschen von Konten, Begrüßung,
   Fachbereiche (`test_departments.py`), CSV-Parser, E-Mail und Warteschlange, Logging ohne

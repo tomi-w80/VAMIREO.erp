@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.3.0 · 16.12.2026
+Stand: Version 0.3.1 · 16.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -1627,6 +1627,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.3.1** – Keine inhaltliche Änderung (neuer Befehl für den Betrieb, siehe
+  Administrationshandbuch B13).
 - **Version 0.3.0** – Kapitel 18: neuer Abschnitt „Begleitpapiere“ zur Rechnung (Hochladen,
   Reihenfolge, Grenzen, Festschreiben beim Ausgeben, Versand als eigene Dateien, zusätzliche Belege
   in der E-Rechnung), mit Bildschirmfoto; Versand und Rechte ergänzt. Bilder „Rechnung aus

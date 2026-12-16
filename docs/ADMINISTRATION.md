@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.3.0 · 16.12.2026
+Stand: Version 0.3.1 · 16.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -508,6 +508,30 @@ Sicherung und Wiederherstellung laufen über die Skripte `scripts/backup` und `s
 - Sicherungen auf ein System außerhalb der VM kopieren und die Wiederherstellung regelmäßig auf
   einer Test-VM üben; die CI prüft sie bei jeder Änderung mit Demodaten.
 
+## B13. ERP-Daten entfernen (Inbetriebnahme)
+
+Damit geht die Probeinstallation in den Echtbetrieb, ohne alles neu einzurichten (Nr. 83).
+`scripts/fachdaten-entfernen` entfernt alle ERP-Daten und die Demokonten; die Schritte stehen in
+`docs/INSTALLATION.md`, Abschnitt 16 (Schritt 2a).
+
+- **Entfernt:** Artikel mit Preisen und Stücklisten, Kunden und Lieferanten, Standorte, Lager,
+  Lagerplätze und Lagerzuordnungen, Bestände und Buchungen, Bestellungen und Wareneingänge mit
+  Lieferpapieren, Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen mit Begleitpapieren,
+  Chargen, Fertigungsaufträge, Formulare für Belege und die Firmendaten für Belege. Die
+  Nummernkreise beginnen wieder bei 1. Dazu die Demokonten `demo.admin`, `erik.erp`,
+  `leo.leitung`, `lisa.lager`, `sven.verkauf` und `rita.revision`.
+- **Bleibt:** alle Einstellungen in sys (Organisation, Logo, Links, Anbindungen, E-Mail), die
+  eigenen Konten mit Rollen und Zwei-Faktor, die Rechte, die Fachbereiche, die ERP-Kataloge
+  (Einheiten, Steuersätze, Zahlungsbedingungen, Textbausteine, Buchungsgründe, Chargentypen,
+  Preisgruppen, Arbeitsgruppen, Artikelgruppen, Maschinen) und das Audit-Protokoll.
+- Ohne Bestätigung zeigt der Befehl nur an, was entfernt würde. Das Skript verlangt die Eingabe
+  „LÖSCHEN“ und sichert vorher. Ein Eintrag `fachdaten.removed` im Audit-Protokoll hält fest,
+  wer es wann ausgeführt hat und wie viele Datensätze entfernt wurden – ohne Namen.
+- Hat ein Demokonto noch Verweise außerhalb der ERP-Daten, wird es nicht gelöscht, sondern
+  gesperrt: ohne Passwort, Rollen und Zwei-Faktor. Die Ausgabe nennt es.
+- **Nur vor dem Echtbetrieb.** Danach gelten die Aufbewahrungspflichten für Belege; echte Daten
+  werden nicht auf diese Weise gelöscht.
+
 # Anhang
 
 ## Hilfe
@@ -517,6 +541,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.3.1** – Neues Kapitel B13 „ERP-Daten entfernen (Inbetriebnahme)“.
 - **Version 0.3.0** – B11: neuer Abschnitt „Grenzen für Begleitpapiere“ mit den drei Variablen und
   Hinweisen zur Mailgröße; B12: Begleitpapiere als Teil der Sicherung genannt.
 - **Version 0.2.2** – A3: Vergabe der Rolle Verzeichnisadministration und Hinweis für Konten ohne die
