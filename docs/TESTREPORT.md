@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.4.0 |
-| Stand | Branch `claude/erp-0.4.0` |
+| Stand | Branch `claude/erp-0.4.0`, Commit `b65a655` |
 | Datum | 16.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49831858567](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/49831858567) – alle 9 Jobs grün (backend, frontend, e2e, images, compose, probelauf, trivy, skripte, handbuch-hinweis) |
 | Geprüft von | Claude Code (lokal) |
 
 Inventur (Nr. 85; INV-001 … INV-010, AT-14 … AT-17, AT-21). Migration 0004.
@@ -32,7 +32,7 @@ Inventur (Nr. 85; INV-001 … INV-010, AT-14 … AT-17, AT-21). Migration 0004.
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `inventur.test.tsx` (Erfassung ohne Buchbestand, auch in Verpackungseinheiten; Prüfung mit Differenzliste, Nachzählung und Vier-Augen-Hinweis; Bericht als PDF und CSV; Teilinventur nur mit Artikelgruppe; ohne Zählrecht keine neue Inventur; Inventurschwelle); „?“-Hilfe zeigt auf das umbenannte Kapitel 10 und den Abschnitt Inventur | 298 / 0 / 0 |
 | Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Erstinventur mit zwei Personen (Vier-Augen), Barrierefreiheit von Inventur und Inventurschwelle, Erfassung auf Telefon und Tablet | 116 / 0 / 0 |
-| CI (PostgreSQL 17, Docker, Probelauf, Trivy) | GitHub Actions | noch nicht gelaufen (startet mit dem Pull Request) | – |
+| CI (PostgreSQL 17, SQLite, Frontend, Browser) | GitHub Actions | bestanden; Backend SQLite 889 / 16 / 0, PostgreSQL 17 902 / 3 / 0 (auch der Schemavergleich), Frontend 298 / 0 / 0, Browser 116 / 0 / 0; Docker-Images, Compose, Probelauf mit Migration 0004, Trivy und ShellCheck bestanden | – |
 | Handbuchbilder | `tools/handbuch-bilder.cjs`, `tools/handbuch_pdfbilder.py` | neu: Inventurliste, Inventur anlegen, Zählung, Ergebnis, Inventurliste (PDF), Inventurbericht (PDF); angesehen, nur Demodaten | – |
 
 ### Bekannte Abweichungen und offene Punkte
