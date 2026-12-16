@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.3.2 |
-| Stand | Branch `claude/erp-0.3.2` |
+| Stand | Branch `claude/erp-0.3.2`, Commit `54d8cf0` |
 | Datum | 16.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49764538286](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/49764538286) – alle 9 Jobs grün (backend, frontend, e2e, images, compose, probelauf, trivy, skripte, handbuch-hinweis) |
 | Geprüft von | Claude Code (lokal) |
 
 Standard-Preisgruppe, Gegenkonto und Kostenstelle am Verkaufspreis (Nr. 84). Migration 0003.
@@ -32,6 +32,7 @@ Standard-Preisgruppe, Gegenkonto und Kostenstelle am Verkaufspreis (Nr. 84). Mig
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `preisgruppe-fibu.test.tsx` (Standard setzen, ohne Katalogrecht keine Schaltflächen, Fibu nur beim Verkaufspreis), erweitert `rechnungen.test.tsx` und `arbeitsgruppen.test.tsx` | 292 / 0 / 0 |
 | Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden, auch Barrierefreiheit der geänderten Masken | 107 / 0 / 0 |
+| CI (PostgreSQL 17, SQLite, Frontend, Browser) | GitHub Actions | bestanden; Backend SQLite 852 / 16 / 0, PostgreSQL 17 865 / 3 / 0 (auch der Schemavergleich), Frontend 292 / 0 / 0, Browser 107 / 0 / 0; Docker-Images, Compose, Probelauf mit Migration 0003, Trivy und ShellCheck bestanden | – |
 | Handbuchbilder | `tools/handbuch-bilder.cjs` | „Preise“, „Rechnungsentwurf“, „Rechnung aus Lieferscheinen“ neu, „Preisgruppen“ neu; angesehen, nur Demodaten | – |
 
 ### Bekannte Abweichungen und offene Punkte
