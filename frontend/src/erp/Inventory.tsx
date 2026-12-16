@@ -304,7 +304,7 @@ function InventoryForm({
         <button type="submit" className="primary" disabled={save.busy || chosen.length === 0}>
           Anlegen
         </button>
-        <button type="button" onClick={onCancel}>
+        <button type="button" className="secondary" onClick={onCancel}>
           Abbrechen
         </button>
       </div>
@@ -347,7 +347,7 @@ function InventoryDetail({ me, id, onBack }: { me: Me; id: string; onBack: () =>
       id="erp-inventory"
       title={`Inventur ${inv.number}`}
       actions={
-        <button type="button" onClick={onBack}>
+        <button type="button" className="secondary" onClick={onBack}>
           Zurück zur Liste
         </button>
       }
@@ -504,6 +504,7 @@ function InventoryDetail({ me, id, onBack }: { me: Me; id: string; onBack: () =>
           ["prepared", "counting", "review"].includes(inv.status) && (
             <button
               type="button"
+              className="secondary"
               disabled={action.busy}
               onClick={() => {
                 if (confirmCancel()) void action.run(() => post("cancel"), "Inventur abgebrochen.");
@@ -610,7 +611,7 @@ function Counting({ me, inv, onChanged }: { me: Me; inv: InventorySummary; onCha
       )}
       <div className="button-row">
         {!found && (
-          <button type="button" onClick={() => setFound(true)}>
+          <button type="button" className="secondary" onClick={() => setFound(true)}>
             Fund hinzufügen
           </button>
         )}
@@ -700,7 +701,7 @@ function CountRow({ inv, row, onSaved }: { inv: InventorySummary; row: Inventory
           value={comment}
           onChange={(e) => setComment(e.target.value)}
         />
-        <button type="submit" disabled={save.busy || toNum(qty) === null}>
+        <button type="submit" className="secondary" disabled={save.busy || toNum(qty) === null}>
           {row.counted_qty === null ? "Speichern" : "Ändern"}
         </button>
       </form>
@@ -879,7 +880,7 @@ function FoundForm({
         <button type="submit" className="primary" disabled={save.busy || !item || !bin || toNum(qty) === null}>
           Fund hinzufügen
         </button>
-        <button type="button" onClick={onClose}>
+        <button type="button" className="secondary" onClick={onClose}>
           Abbrechen
         </button>
       </div>
@@ -1009,6 +1010,7 @@ function Differences({
         <div className="button-row">
           <button
             type="button"
+            className="secondary"
             disabled={chosen.length === 0}
             onClick={() => void onRecount(chosen)}
           >
@@ -1031,7 +1033,7 @@ export function InventorySettings() {
       .catch(() => setValue(""));
   }, []);
   return (
-    <Section id="erp-inventory-settings" title="Inventur">
+    <Section id="erp-inventory-settings" title="Inventurschwelle">
       <form
         className="form-grid"
         onSubmit={(e) => {

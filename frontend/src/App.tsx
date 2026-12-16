@@ -134,7 +134,7 @@ export const NAV: NavItem[] = [
           { id: "erp:catalogs", label: "Einheiten & Gruppen", perms: ["erp.catalogs.manage"] },
           { id: "admin:departments", label: "Fachbereiche", ...ACCESS["departments"] },
           { id: "erp:purchase-settings", label: "Einkauf", perms: ["erp.catalogs.manage"] },
-          { id: "erp:inventory-settings", label: "Inventur", perms: ["erp.catalogs.manage"] },
+          { id: "erp:inventory-settings", label: "Inventurschwelle", perms: ["erp.catalogs.manage"] },
           { id: "erp:roasters", label: "Röster", perms: ["erp.catalogs.manage"] },
           { id: "erp:work-groups", label: "Arbeitsgruppen", perms: ["erp.workgroups.manage"] },
           { id: "erp:company", label: "Firmendaten für Belege", perms: ["erp.company.manage"] },

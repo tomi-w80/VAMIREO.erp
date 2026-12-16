@@ -41,6 +41,7 @@ test.describe("Lager (erp)", () => {
     ["Buchen", "Lager & Buchungen"],
     ["Bestände", "Lager & Buchungen"],
     ["Bewegungen", "Lager & Buchungen"],
+    ["Inventur", "Lager & Buchungen"],
   ];
   for (const [seite, gruppe] of seiten) {
     test(seite, async ({ page }) => {
@@ -109,6 +110,7 @@ const ERP_SEITEN: [string, string, [string, string][]][] = [
       ["Formulare für Belege", "Einstellungen"],
       ["Textbausteine", "Einstellungen"],
       ["Lagerzuordnung", "Einstellungen"],
+      ["Inventurschwelle", "Einstellungen"],
     ],
   ],
 ];

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, LAGER, navigiere, pruefeBarrierefreiheit } from "../hilfen";
+import { ADMIN, LAGER, LEITUNG, inventurLager, navigiere, pruefeBarrierefreiheit } from "../hilfen";
 
 /*
  * Mobile Endgeräte (HL-412, Nr. 71 c): Telefon 360 px und Tablet 768 px mit Touch.
@@ -87,6 +87,7 @@ test.describe("Lager (erp)", () => {
     ["Artikel", "Stammdaten"],
     ["Buchen", "Lager & Buchungen"],
     ["Bestände", "Lager & Buchungen"],
+    ["Inventur", "Lager & Buchungen"],
   ];
   for (const [seite, gruppe] of seiten) {
     test(seite, async ({ page }) => {
@@ -95,6 +96,38 @@ test.describe("Lager (erp)", () => {
       await pruefeSeite(page, seite);
     });
   }
+});
+
+test.describe("Inventur mobil (Nr. 85)", () => {
+  test.use({ storageState: LEITUNG });
+
+  test("Mengen erfassen auf dem Gerät", async ({ page, browser }) => {
+    const { code, admin, lagerId } = await inventurLager(browser, test.info().project.use.baseURL);
+    await admin.close();
+    // Erstinventur über die Schnittstelle anlegen und starten, dann in der Oberfläche zählen
+    await page.goto("/");
+    const ich = await (await page.request.get("/api/auth/me")).json();
+    const csrf = { "X-CSRF-Token": ich.csrf_token };
+    const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+    const angelegt = await page.request.post("/api/erp/v1/inventories", {
+      headers: csrf,
+      data: { kind: "initial", count_date: heute, warehouse_ids: [lagerId] },
+    });
+    expect(angelegt.status()).toBe(201);
+    const inventur = await angelegt.json();
+    expect((await page.request.post(`/api/erp/v1/inventories/${inventur.id}/start`, { headers: csrf })).status()).toBe(200);
+
+    await navigiere(page, "Inventur", "Lager & Buchungen");
+    await page.getByRole("button", { name: inventur.number, exact: true }).click();
+    const liste = page.getByRole("list", { name: "Positionen" });
+    await page.getByLabel("Suche").fill(`INV-${code}`);
+    const zeile = liste.getByRole("form", { name: `Menge für INV-${code} Kaffeebecher` });
+    await zeile.getByPlaceholder("gezählt").fill("3");
+    await zeile.getByRole("button", { name: "Speichern" }).click();
+    await expect(liste.getByRole("listitem").filter({ hasText: `INV-${code}` })).toContainText("Erfasst: 3");
+    await pruefeSeite(page, "Inventur – Mengen erfassen");
+    await pruefeBarrierefreiheit(page, "Inventur – Mengen erfassen mobil");
+  });
 });
 
 test.describe("ohne Verbindung (TA-W02, Abnahme M6)", () => {

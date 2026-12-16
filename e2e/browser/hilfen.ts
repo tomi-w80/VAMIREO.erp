@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 
 /** Passwort der Demodaten (app/cli.py, nur Test). */
 export const PASSWORT = process.env.DEMO_PASSWORD ?? "Demo-Passwort-2026";
@@ -68,4 +68,30 @@ export async function pruefeBarrierefreiheit(page: Page, seite: string) {
     .filter((v) => v.impact === "serious" || v.impact === "critical")
     .map((v) => `${v.id} (${v.impact}): ${v.help} – ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`);
   expect(schwer, `axe auf „${seite}“`).toEqual([]);
+}
+
+/**
+ * Eigenes, leeres Lager mit einem bestandsgeführten Artikel für Inventurtests (Nr. 85), angelegt
+ * von der ERP-Administration. Die Sperre während der Zählung trifft so keine anderen Tests.
+ */
+export async function inventurLager(browser: Browser, baseURL: string | undefined) {
+  const code = `E${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 10)}`;
+  const admin = await browser.newContext({ storageState: ERP_ADMIN, baseURL });
+  const ich = await (await admin.request.get("/api/auth/me")).json();
+  const csrf = { "X-CSRF-Token": ich.csrf_token };
+  const standort = await admin.request.post("/api/erp/v1/sites", { headers: csrf, data: { name: `Standort ${code}` } });
+  expect(standort.status()).toBe(201);
+  const lager = await admin.request.post("/api/erp/v1/warehouses", {
+    headers: csrf,
+    data: { site_id: (await standort.json()).id, code, name: "Inventurtest", kind: "normal" },
+  });
+  expect(lager.status()).toBe(201);
+  const einheiten: { id: string; code: string }[] = await (await admin.request.get("/api/erp/v1/units")).json();
+  const stueck = einheiten.find((u) => u.code === "Stk") ?? einheiten[0];
+  const artikel = await admin.request.post("/api/erp/v1/items", {
+    headers: csrf,
+    data: { item_number: `INV-${code}`, name1: "Kaffeebecher", item_type: "purchased", unit_id: stueck.id },
+  });
+  expect(artikel.status()).toBe(201);
+  return { code, admin, lagerId: (await lager.json()).id as string };
 }
