@@ -26,6 +26,7 @@ import struct
 import sys
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 os.environ.setdefault("LH_COOKIE_SECURE", "false")  # TestClient spricht http://testserver
@@ -816,6 +817,7 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
 
     call(leo, "POST", f"{API}/production-proposals/check")
     call(leo, "POST", f"{P}/proposals/check")
+    inventories(erik, leo, lisa, site, groups, bag, label, box)
 
 
 def returns(sven, leo, note, bins) -> None:  # noqa: ANN001
@@ -1180,6 +1182,87 @@ def windows_login() -> None:
         Path(target).parent.mkdir(parents=True, exist_ok=True)
         Path(target).write_bytes(demo_keytab())
         print("Synthetische Keytab angelegt:", target)
+
+
+def inventories(erik, leo, lisa, site, groups, bag, label, box) -> None:  # noqa: ANN001, PLR0913
+    """Inventur (0.4.0, Nr. 85): gebuchte Teilinventur „Verpackung“ im Rohwarenlager (gezählt von
+    Lisa, freigegeben von Leo – Vier-Augen) und eine laufende Vollinventur im Außenlager."""
+    INV = f"{API}/inventories"
+    wh = {w["code"]: w for w in call(erik, "GET", f"{API}/warehouses")}
+
+    def counted(inv, changes, comments):  # noqa: ANN001, ANN202
+        # Buchbestand sieht nur, wer freigeben darf – Leo liest ihn, Lisa zählt
+        rows = call(leo, "GET", f"{INV}/{inv['id']}/lines")
+        for row in rows:
+            delta = changes.get(row["item_id"])
+            if delta is None:
+                continue
+            qty = Decimal(row["book_qty"]) + Decimal(delta)
+            call(
+                lisa,
+                "PUT",
+                f"{INV}/{inv['id']}/lines/{row['id']}",
+                json={
+                    "version": row["version"],
+                    "quantity": str(qty),
+                    "comment": comments.get(row["item_id"]),
+                },
+            )
+
+    teil = call(
+        lisa,
+        "POST",
+        INV,
+        json={
+            "kind": "partial",
+            "count_date": str(TODAY),
+            "warehouse_ids": [wh["ROH"]["id"]],
+            "group_ids": [groups["Verpackung"]],
+            "responsible": "Zählteam Lager",
+        },
+    )
+    call(lisa, "POST", f"{INV}/{teil['id']}/start")
+    counted(
+        teil,
+        {bag["id"]: "-12", label["id"]: "20", box["id"]: "-1"},
+        {
+            bag["id"]: "12 Beutel mit defektem Aromaventil aussortiert",
+            box["id"]: "1 Karton beim Umlagern beschädigt, entsorgt",
+        },
+    )
+    call(lisa, "POST", f"{INV}/{teil['id']}/submit")
+    call(leo, "POST", f"{INV}/{teil['id']}/book")
+
+    # Außenlager mit etwas Verpackung; die Vollinventur dort bleibt in der Zählung
+    aussen = call(
+        erik,
+        "POST",
+        f"{API}/warehouses",
+        json={"site_id": site["id"], "code": "HOF", "name": "Außenlager Hofladen", "kind": "normal"},
+    )
+    assigned = {u["username"]: u["user_id"] for u in call(erik, "GET", f"{API}/assignments")}
+    call(
+        erik,
+        "PUT",
+        f"{API}/assignments/{assigned['lisa.lager']}",
+        json={"warehouse_ids": [w["id"] for w in wh.values()] + [aussen["id"]]},
+    )
+    standard = aussen["bins"][0]["id"]
+    for it, qty in ((bag, 240), (label, 180), (box, 6)):
+        call(
+            leo,
+            "POST",
+            f"{API}/stock/movements",
+            json={"kind": "initial", "item_id": it["id"], "bin_id": standard, "quantity": str(qty)},
+        )
+    voll = call(
+        lisa,
+        "POST",
+        INV,
+        json={"kind": "full", "count_date": str(TODAY), "warehouse_ids": [aussen["id"]]},
+    )
+    call(lisa, "POST", f"{INV}/{voll['id']}/start")
+    counted(voll, {bag["id"]: "-4"}, {})
 
 
 def main() -> int:

@@ -7,7 +7,7 @@ Voraussetzung: dieselbe Instanz wie für ``handbuch-bilder.cjs`` mit den Daten a
     python tools/handbuch_pdfbilder.py http://127.0.0.1:8091 docs/bilder
 
 Erzeugt: angebot-pdf, auftragsbestaetigung-pdf, lieferschein-pdf, rechnung-pdf, bestellung-pdf,
-formular-probedruck (jeweils .jpg).
+inventurliste-pdf, inventurbericht-pdf, formular-probedruck (jeweils .jpg).
 """
 
 from __future__ import annotations
@@ -99,6 +99,18 @@ def main() -> None:
     leo = Sitzung(base, "leo.leitung")
     bestellung = eins(leo.get("/purchase/orders"), order_number="BE-2026-00001")
     als_bild(leo.pdf(f"/purchase/orders/{bestellung['id']}/pdf"), out / "bestellung-pdf.jpg")
+
+    # Inventur (0.4.0, Nr. 85): Liste der laufenden, Bericht der gebuchten Inventur
+    inventuren = leo.get("/inventories", state="all")
+    laufend = eins(inventuren, number="IV-2026-00002")
+    als_bild(
+        leo.pdf(
+            f"/inventories/{laufend['id']}/sheet.pdf", warehouse_id=laufend["warehouses"][0]["id"]
+        ),
+        out / "inventurliste-pdf.jpg",
+    )
+    gebucht = eins(inventuren, number="IV-2026-00001")
+    als_bild(leo.pdf(f"/inventories/{gebucht['id']}/report.pdf"), out / "inventurbericht-pdf.jpg")
 
     erik = Sitzung(base, "erik.erp")
     formular = eins(erik.get("/sales/forms"), name="Briefpapier Rösterei")

@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.3.2 · 16.12.2026
+Stand: Version 0.4.0 · 16.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -374,6 +374,9 @@ einer doppelten Buchung. Sperrlager und Ausschuss zählen nicht als verfügbar. 
 die Meldung nennt, wie viel frei ist. Nach jeder Buchung
 prüft VAMIREO bei Einkaufsteilen den Bestellbedarf (Kapitel 16).
 
+**Inventur:** Während einer laufenden Inventur sind deren Lager für alle Buchungen gesperrt; die
+Meldung nennt die Inventur (Kapitel 10).
+
 Lieferungen zu einer **Bestellung** buchen Sie nicht hier, sondern unter **Wareneingang** – nur dann
 werden die offene Bestellmenge und der Lieferschein mitgeführt.
 
@@ -391,13 +394,87 @@ Filter: Suche (auch per **Scannen**), Lager, **Nur unter Mindestbestand**.
 
 ![Bestände mit Artikeln unter Mindestbestand (Demodaten)](bilder/bestaende.jpg)
 
-## 10. Bewegungen
+## 10. Bewegungen und Inventur
 
 Das Bewegungsjournal mit Filtern (Zeitraum, Lager, Art, nur eigene), **CSV-Export** (mit Spalte
 „Charge“) und – soweit erlaubt – **Stornieren**. Ein Storno bucht dieselbe Charge zurück. Belege aus
 einem Wareneingang zu einer Bestellung werden nicht hier, sondern unter **Wareneingang** storniert,
 damit die Bestellung stimmt; ebenso werden Belege der Art **Fertigung** im Fertigungsauftrag
 storniert (Kapitel 20).
+
+### Inventur
+
+Unter **Lager & Buchungen → Inventur** zählen Sie die Bestände zu einem **Stichtag** und gleichen
+das Lager an das Gezählte an. Ablauf: **Vorbereitet → Zählung läuft → Zur Prüfung → Gebucht**.
+
+![Inventurliste mit einer gebuchten Teilinventur und einer laufenden Vollinventur (Demodaten)](bilder/inventur-liste.jpg)
+
+**Arten:**
+
+- **Vollinventur** – alle Bestände der gewählten Lager, dazu Plätze, auf denen ein Artikel ohne
+  Charge geführt wird, auch wenn sein Bestand gerade 0 ist (dort mit 0 bestätigen oder die
+  gefundene Menge eintragen).
+- **Teilinventur** – nur Artikel bestimmter **Artikelgruppen** (z. B. Verpackung).
+- **Erstinventur** – für den Start mit leeren Lagern: Die Liste enthält alle bestandsgeführten
+  Artikel auf dem Standardplatz, das Gezählte wird als **Anfangsbestand** gebucht. Sie geht nur,
+  wenn die Lager noch keinen Bestand haben.
+
+**1. Anlegen.** **Neue Inventur**, dann Art, Stichtag (nicht in der Zukunft), Lager, bei der
+Teilinventur die Artikelgruppen und optional „Verantwortlich“ (z. B. Zählteams). Recht: „Inventur
+durchführen“ (Lager, Lagerleitung, ERP-Administration) – nur in Lagern, die Sie sehen.
+
+![Neue Teilinventur für das Fertigwarenlager, Artikelgruppe Kaffee (Demodaten)](bilder/inventur-anlegen.jpg)
+
+**2. Zählung starten.** VAMIREO hält jetzt die Buchbestände je Artikel, Lagerplatz und Charge fest
+und **sperrt die Lager für alle anderen Buchungen** – auch Wareneingang, Lieferschein und
+Fertigung –, bis die Inventur gebucht oder abgebrochen ist. Planen Sie die Zählung deshalb in einer
+ruhigen Zeit. Je Lager gibt es eine **Inventurliste (PDF)** zum Mitnehmen: ohne Buchbestand, mit
+Feldern für die gezählte Menge, freien Zeilen für **Funde** und Unterschriften.
+
+![Inventurliste zum Ausdrucken: Positionen ohne Buchbestand, Zeilen für Funde, Unterschriften (Demodaten)](bilder/inventurliste-pdf.jpg)
+
+**3. Mengen erfassen** – am PC oder direkt am Telefon bzw. Tablet:
+
+- Suchen Sie nach Artikelnummer, Barcode, Charge oder Bezeichnung oder **scannen** Sie den QR-Code.
+  „Nur noch nicht gezählte“ blendet Erledigtes aus.
+- Tragen Sie die **tatsächlich vorhandene Menge** ein – in der Artikeleinheit oder in der
+  Verpackung (z. B. Sack). Leere Plätze bestätigen Sie mit **0**. Der Buchbestand wird hier
+  bewusst nicht angezeigt.
+- Mit **Ändern** korrigieren Sie eine Eingabe. Haben zwei Personen dieselbe Position gleichzeitig
+  erfasst, gilt die erste Eingabe; die zweite bekommt einen Hinweis und prüft nach dem Neuladen.
+- **Fund hinzufügen** – Ware, die nicht auf der Liste steht (anderer Platz, andere Charge): Artikel,
+  Lagerplatz, Menge und bei chargenpflichtigen Artikeln die Charge oder **Neue Charge anlegen**.
+- **Chargenpflichtige Artikel ohne Charge** (z. B. in der Erstinventur): Position mit 0 bestätigen
+  und die Ware je Charge als Fund erfassen.
+- Ab einer Abweichung von **5 %** (einstellbar, Kapitel 21) – bei Buchbestand 0 bei jeder
+  Abweichung – braucht die Position einen **Kommentar**. Die Erfassung zeigt dann, welche
+  Positionen noch fehlen.
+
+![Mengen erfassen am Bildschirm: Hinweis auf die Sperre, noch offene Positionen, Suche und Scannen (Demodaten)](bilder/inventur-zaehlung.jpg)
+
+**4. Zur Prüfung übergeben**, sobald alle Positionen gezählt und kommentiert sind.
+
+**5. Prüfen** (Recht „Inventur freigeben und buchen“, Lagerleitung und ERP-Administration): Die
+**Differenzliste** zeigt Buchbestand, Gezählt, Differenz, Wert und Kommentar; „Nur Positionen mit
+Differenz“ blendet den Rest aus. Unplausible Positionen markieren Sie und wählen **Nachzählung
+anfordern** – die Inventur geht dann zurück in die Zählung, nur diese Positionen sind neu zu zählen.
+
+**6. Freigeben und buchen.** Es gilt das **Vier-Augen-Prinzip**: Wer in dieser Inventur gezählt
+hat, darf sie nicht selbst freigeben. VAMIREO bucht genau die Differenzen als Buchungsart
+**Inventurdifferenz** (Erstinventur: **Anfangsbestand**), schreibt den **Inventurbericht** als PDF
+mit Prüfsumme (SHA-256) fest und hebt die Sperre auf. Der Bericht steht danach als PDF und CSV
+bereit; die Buchungen erscheinen im Bewegungsjournal.
+
+![Gebuchte Teilinventur: Bericht als PDF und CSV, Differenzen mit Wert und Kommentar (Demodaten)](bilder/inventur-ergebnis.jpg)
+
+![Inventurbericht: Buchbestand, Gezählt, Differenz, Wert und Kommentar je Lager (Demodaten)](bilder/inventurbericht-pdf.jpg)
+
+**Werte** sind **Hinweiswerte**, keine Bilanzbewertung: gezählte Menge × letzter Einstandspreis
+(Preis der letzten eingegangenen Bestellung bis zum Stichtag, sonst der gültige Einkaufspreis).
+Die Bewertung für den Jahresabschluss macht die Buchhaltung.
+
+**Abbrechen:** Eine vorbereitete Inventur kann abbrechen, wer sie durchführen darf; eine laufende
+oder zur Prüfung liegende nur mit dem Recht zum Freigeben. Es wird nichts gebucht, die Sperre endet.
 
 ## 11. Stücklisten
 
@@ -1553,6 +1630,9 @@ Im Bereich erp unter **Einstellungen**:
   Verpackungscharge VP und Fertigwarencharge FE (sofort freigegeben). Nicht mehr benötigte
   Chargenarten deaktivieren Sie; bestehende Chargen behalten ihre Art.
 - **Lagerzuordnung** – wer welche Lager sieht (direkt oder über Lagergruppen).
+- **Inventurschwelle** – ab welcher Abweichung in Prozent eine gezählte Position einen Kommentar
+  braucht (vorbelegt 5 %; bei Buchbestand 0 gilt jede Abweichung). Die Schwelle wird beim Start der
+  Zählung in die Inventur übernommen. Pflege: ERP-Administration.
 - **Einkauf** – die **Lieferadresse**, die auf jeder neuen Bestellung steht (bereits erstellte
   Bestellungen behalten ihre Adresse), und **Nach der Prüfung umbuchen nach**: der Lagerplatz, in
   den geprüfte Wareneingänge umgebucht werden (Kapitel 16; leer = keine Umbuchung; Wareneingangs-,
@@ -1655,8 +1735,8 @@ So arbeiten Sie mit dem Handbuch:
 
 | Rolle | Bereich | Wofür |
 | --- | --- | --- |
-| Lager | erp | Ein-, Aus- und Umlagern sowie Wareneingang in den zugeordneten Lagern, Chargen prüfen und freigeben, Fertigungsaufträge zurückmelden, Lieferscheine buchen, Retouren erfassen |
-| Lagerleitung | erp | zusätzlich Anfangsbestand, Korrektur, Storno, Preise, Stücklisten freigeben, Bestellvorschläge freigeben, Bestellungen versenden, Fertigungsaufträge anlegen, freigeben und abschließen, Retouren prüfen |
+| Lager | erp | Ein-, Aus- und Umlagern sowie Wareneingang in den zugeordneten Lagern, Chargen prüfen und freigeben, Fertigungsaufträge zurückmelden, Lieferscheine buchen, Retouren erfassen, Inventur zählen |
+| Lagerleitung | erp | zusätzlich Anfangsbestand, Korrektur, Storno, Preise, Stücklisten freigeben, Bestellvorschläge freigeben, Bestellungen versenden, Fertigungsaufträge anlegen, freigeben und abschließen, Retouren prüfen, Inventur prüfen, freigeben und buchen |
 | ERP-Administration | erp | Stammdaten, Lager, Fachbereiche, Zuordnungen, Kataloge, Arbeitsgruppen, Preise, Retouren prüfen |
 | ERP-Revision | erp | Lesen und Prüfen im ERP |
 | Auftragsbearbeitung | erp | Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen, Gutschriften und Stornorechnungen, Ansprechpartner, Lieferanschriften, Textbausteine, Verkaufspreise mit Material- und Lohnanteil |
@@ -1674,6 +1754,11 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.4.0** – Kapitel 10 heißt jetzt „Bewegungen und Inventur“: neuer Abschnitt
+  „Inventur“ (Voll-, Teil- und Erstinventur, Sperre der Lager, Inventurliste, Mengen erfassen am
+  Gerät, Funde, Kommentarpflicht, Prüfung mit Nachzählung, Vier-Augen-Prinzip, Inventurbericht,
+  Hinweiswerte, Abbrechen) mit sechs neuen Bildern; Kapitel 8: Sperre während einer Inventur;
+  Kapitel 21: Inventurschwelle; Rollen im Überblick ergänzt.
 - **Version 0.3.2** – Kapitel 7: welcher Verkaufspreis gilt, Gegenkonto und Kostenstelle am
   Verkaufspreis, Schaltfläche „Anteile / Fibu“; Kapitel 12: Kunden ohne Preisgruppe; Kapitel 17:
   Standard-Preisgruppe in der Preisfindung und Hinweis bei Preisen in einer anderen Gruppe;

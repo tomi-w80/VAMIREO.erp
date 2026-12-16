@@ -98,11 +98,12 @@ def balance(db, item, bin_id):
     ).scalar()
 
 
-# ------------------------------------------------------------------ Gutfall (AT-14, AT-21)
+# -------------------------------------------------- Gutfall (AT-15, INV-006 … INV-008)
 
 
 def test_full_inventory_books_exactly_the_difference(inv, db):
-    """AT-21: 137 gebucht, 133 gezählt → genau −4 als Inventurdifferenz; Bericht festgeschrieben."""
+    """AT-15, INV-007: 137 gebucht, 133 gezählt → vor der Freigabe unverändert, danach genau −4 als
+    Inventurdifferenz; Bericht festgeschrieben (INV-008)."""
     h = inv["http"]
     started_inv = started(inv)
     assert started_inv["status"] == "counting" and started_inv["lines_total"] == 2
@@ -167,6 +168,25 @@ def test_no_differences_books_nothing_but_closes(inv, db):
     )
 
 
+def test_full_inventory_two_warehouses_with_zero_stock(inv):
+    """AT-14, INV-001: Vollinventur über zwei Lager enthält auch geführte Plätze mit Bestand 0."""
+    h, bins = inv["http"], inv["bins"]
+    prod = bins["PROD/STANDARD"]
+    assert book(h["leo"], "initial", inv["beutel"], prod, 5).status_code == 201
+    issued = book(
+        h["lisa"], "issue", inv["beutel"], prod, 5, reason_id=str(inv["reasons"]["Verbrauch"])
+    )
+    assert issued.status_code == 201
+    started_inv = started(inv, warehouses=("ROH", "PROD"))
+    rows = lines(h["leo"], started_inv)
+    places = {(r["warehouse"], r["item_number"]): r for r in rows}
+    assert places[("PROD", "BEUTEL-250")]["book_qty"] in ("0", "0.000000", "0.00")
+    assert Decimal(places[("ROH", "KAFFEE-ROH-01")]["book_qty"]) == 137
+    assert len(rows) == 3
+    # Der leere Platz ist zählpflichtig: ohne Eingabe keine Übergabe
+    assert h["lisa"].post(f"{INV}/{started_inv['id']}/submit").status_code == 422
+
+
 def test_pack_quantity_counts(inv):
     """Erfassung in Verpackungseinheiten: 2 Sack × 60 kg = 120 kg."""
     h = inv["http"]
@@ -185,7 +205,7 @@ def test_pack_quantity_counts(inv):
     assert refused.status_code == 422
 
 
-# ------------------------------------------------------------------ Sperre (INV-004, AT-15)
+# -------------------------------------------------- Sperre (INV-004, INV-009, AT-16)
 
 
 def test_warehouses_locked_during_counting(inv):
@@ -210,7 +230,7 @@ def test_warehouses_locked_during_counting(inv):
     assert book(h["leo"], "initial", inv["item"], inv["roh_a"], 1).status_code == 201
 
 
-# ------------------------------------------------------------------ Prüfung (INV-007)
+# ------------------------------------------------------------------ Prüfung (INV-006, INV-010)
 
 
 def test_comment_required_from_threshold(inv):
@@ -269,7 +289,7 @@ def test_parallel_counting_does_not_overwrite(inv):
     assert by_item(lines(h["lisa"], started_inv), inv["item"])["counted_qty"] == "130"
 
 
-# ------------------------------------------------------------------ Freigabe (INV-008)
+# -------------------------------------------------- Freigabe (INV-003, AT-17, AT-21)
 
 
 def test_four_eyes_and_double_booking(inv, db):
@@ -331,7 +351,7 @@ def test_foreign_warehouses_are_invisible(inv):
     assert other["id"] not in {i["id"] for i in h["lisa"].get(INV).json()}
 
 
-# ------------------------------------------------------------------ Liste (INV-005)
+# -------------------------------------------------- Liste (INV-002, INV-005, INV-010)
 
 
 def test_sheet_pdf_without_book_quantity(inv):

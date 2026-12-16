@@ -811,7 +811,8 @@ def render_inventory_sheet(  # noqa: PLR0913
         )
     for _ in range(5):
         table.append(["", "", "", _p("Fund:", styles["small"]), "", "", "", ""])
-    widths = [9 * mm, 18 * mm, 31 * mm, 43 * mm, 24 * mm, 11 * mm, 22 * mm, 22 * mm]
+    # 174 mm: bündig mit der Linie im Seitenkopf
+    widths = [10 * mm, 20 * mm, 28 * mm, 38 * mm, 24 * mm, 12 * mm, 21 * mm, 21 * mm]
     grid = _table(table, widths, header=True)
     grid.repeatRows = 1
     grid.setStyle(
@@ -835,8 +836,9 @@ def render_inventory_sheet(  # noqa: PLR0913
                 _p("Aufgeschrieben / geprüft (Name, Datum, Unterschrift)", styles["small"]),
             ],
         ],
-        colWidths=[80 * mm, 20 * mm, 80 * mm],
+        colWidths=[80 * mm, 14 * mm, 80 * mm],
         rowHeights=[12 * mm, None],
+        hAlign="LEFT",
     )
     signatures.setStyle(
         TableStyle(
@@ -936,7 +938,8 @@ def render_inventory_report(  # noqa: PLR0913
                 "",
             ]
         )
-        widths = [9 * mm, 15 * mm, 42 * mm, 20 * mm, 18 * mm, 18 * mm, 20 * mm, 20 * mm, 18 * mm]
+        # 174 mm wie die Inventurliste; Kommentar breit genug für ganze Wörter
+        widths = [10 * mm, 14 * mm, 34 * mm, 16 * mm, 18 * mm, 18 * mm, 18 * mm, 18 * mm, 28 * mm]
         grid = _table(table, widths, header=True)
         grid.repeatRows = 1
         story.append(grid)

@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app import audit
@@ -256,8 +256,13 @@ def _default_bin(db: Session, warehouse: ErpWarehouse) -> ErpBin:
 
 
 def _snapshot(db: Session, inv: ErpInventory, wids: list[uuid.UUID]) -> list[ErpInventoryLine]:
-    """Buchbestände festhalten. Voll-/Teilinventur: alle Plätze mit Bestand ≠ 0. Erstinventur:
-    alle bestandsgeführten, aktiven Artikel je Lager auf dem Standardplatz mit Bestand 0."""
+    """Buchbestände festhalten (INV-001, AT-14).
+
+    Voll-/Teilinventur: alle Plätze mit Bestand ≠ 0, dazu die geführten Plätze mit Bestand 0 von
+    aktiven, bestandsgeführten Artikeln ohne Charge (zählpflichtig, damit Ware dort auffällt).
+    Leere Chargen-Plätze entfallen – eine aufgebrauchte Charge ist nicht zu zählen; neu
+    aufgetauchte Ware wird als Fund erfasst. Erstinventur: alle bestandsgeführten, aktiven
+    Artikel je Lager auf dem Standardplatz mit Bestand 0."""
     day = inv.count_date
     rows: list[tuple[ErpItem, ErpWarehouse, ErpBin, ErpBatch | None, Decimal]] = []
     if inv.kind == "initial":
@@ -290,11 +295,18 @@ def _snapshot(db: Session, inv: ErpInventory, wids: list[uuid.UUID]) -> list[Erp
             .join(ErpItem, ErpItem.id == ErpStockBalance.item_id)
             .join(ErpWarehouse, ErpWarehouse.id == ErpStockBalance.warehouse_id)
             .join(ErpBin, ErpBin.id == ErpStockBalance.bin_id)
-            .where(ErpStockBalance.warehouse_id.in_(wids), ErpStockBalance.quantity != 0)
+            .where(
+                ErpStockBalance.warehouse_id.in_(wids),
+                or_(ErpStockBalance.quantity != 0, ErpStockBalance.batch_id.is_(None)),
+            )
         )
         if inv.kind == "partial":
             stmt = stmt.where(ErpItem.group_id.in_(groups))
         for balance, item, warehouse, place in db.execute(stmt):
+            if balance.quantity == 0 and (
+                not item.stock_managed or item.passive_on(day) or not place.is_active
+            ):
+                continue
             batch = db.get(ErpBatch, balance.batch_id) if balance.batch_id else None
             rows.append((item, warehouse, place, batch, balance.quantity))
     rows.sort(

@@ -935,7 +935,7 @@ Einstellungen neu eingetragen werden. Ablauf als Checkliste:
   - **Entfernt:** Artikel mit Preisen und Stücklisten, Kunden und Lieferanten, Standorte, Lager,
     Lagerplätze und Lagerzuordnungen, Bestände und Buchungen, Bestellungen und Wareneingänge mit
     Lieferpapieren, Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen mit Begleitpapieren und
-    E-Rechnungen, Chargen, Fertigungsaufträge, Formulare für Belege und die Firmendaten für Belege
+    E-Rechnungen, Chargen, Fertigungsaufträge, Inventuren, Formulare für Belege und die Firmendaten für Belege
     (Anschrift, Bank, Lieferadresse). Die Nummernkreise beginnen wieder bei 1. Dazu die
     Demokonten aus Schritt 1.
   - **Bleibt:** `.env`, `secrets/`, `certs/`, `backups/`; alle Einstellungen in sys (Mailserver,
@@ -977,8 +977,10 @@ Einstellungen neu eingetragen werden. Ablauf als Checkliste:
       Links zu anderen VAMIREO-Anwendungen; Rechte und Konten mit Lagerzuordnung.
 - [ ] **5. ERP-Stammdaten anlegen** (Abschnitt 7, Schritte 6–9): Fachbereiche, Standorte und Lager,
       Lagerzuordnung, Kataloge prüfen, Firmendaten und Formulare für Belege (Probedruck), Artikel, Preise,
-      Kunden und Lieferanten, Anfangsbestände. Belege zum Ausprobieren ab jetzt **nicht** mehr
-      ausgeben – sie bekommen endgültige Nummern.
+      Kunden und Lieferanten. Die **Anfangsbestände** am besten je Lager als **Erstinventur**
+      zählen und buchen (Benutzerhandbuch Kapitel 10, ab 0.4.0): Sie geht nur bei leeren Lagern,
+      bucht das Gezählte als Anfangsbestand und hinterlässt einen Inventurbericht. Belege zum
+      Ausprobieren ab jetzt **nicht** mehr ausgeben – sie bekommen endgültige Nummern.
 - [ ] **6. Erste Sicherung:** `scripts/backup`; Ablage außerhalb der VM prüfen (Abschnitt 9).
 - [ ] **7. Anwender:** App unter der neuen Adresse installieren und anmelden
       (Benutzerhandbuch, Kapitel 5).

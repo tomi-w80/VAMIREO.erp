@@ -41,6 +41,14 @@ cd backend && pytest
   Hochladen, Reihenfolge, Festschreiben, BG-24 in der XML, Einbetten in die XRechnung, Reihenfolge
   im Versand, Rechte und Objektprüfung, Dateityp und Virenprüfung, Grenzen), Formulare, Chargen, Fertigung, Rösten, Arbeitsgruppen, Biolager,
   Anpassungen aus 0.24.0 (Kamera-Feld, Partnerfelder, CSV-Import).
+- **Inventur** (`test_erp_inventur.py`, 0.4.0, Nr. 85; INV-001 … INV-010, AT-14 … AT-17,
+  AT-21): Vollinventur über zwei Lager mit Nullbeständen, Bestand 100 gezählt 96 bucht −4 als
+  Inventurdifferenz, Sperre aller Buchungen während Zählung und Prüfung und Aufhebung danach,
+  doppelte Buchung, Freigabe ohne Recht und durch die zählende Person (Vier-Augen), Teilinventur
+  nach Artikelgruppen, Erstinventur als Anfangsbestand, Funde mit neuer Charge, Pflichtkommentar ab
+  der Schwelle, Nachzählung, Abbruch, Hinweiswerte, Bericht PDF mit Prüfsumme und CSV, Lagerzuordnung.
+  Oberfläche: `inventur.test.tsx`; Browser: Ablauf mit zwei Personen, Barrierefreiheit, Erfassung
+  auf dem Telefon.
 - **Standard-Preisgruppe, Gegenkonto und Kostenstelle** (`test_erp_preisgruppe_fibu.py`, 0.3.2,
   Nr. 84): Kunde ohne Preisgruppe bekommt den Preis der Standard-Gruppe mit Lohnanteil und
   Hinweistext (auch brutto), Kunde mit eigener Gruppe nicht; Hinweis nennt die Gruppe; höchstens eine
