@@ -117,6 +117,7 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
     resale = call(
         leo, "POST", f"{API}/price-groups", json={"name": "Wiederverkäufer", "kind": "sale"}
     )
+    # „Kundenpreis“ aus den Grunddaten ist seit 0.3.2 Standard-Preisgruppe (Migration 0003, Nr. 84)
     terms = {
         kind: call(erik, "POST", f"{API}/partner-terms", json={"kind": kind, "name": name})["id"]
         for kind, name in (
@@ -431,7 +432,13 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
         call(leo, "POST", f"{API}/items/{it['id']}/prices", json={**body, **extra})
 
     # Material- und Lohnanteil (0.36.0): eine Angabe, die übrigen drei rechnet VAMIREO
-    labor = {"share_basis": "labor_percent", "share_value": "35"}
+    # Gegenkonto und Kostenstelle für den Rechnungsexport an die Fibu (0.3.2, Nr. 84)
+    labor = {
+        "share_basis": "labor_percent",
+        "share_value": "35",
+        "contra_account": "8400",
+        "cost_center": "0815",
+    }
     price(blend, "6.90", **labor)
     price(blend, "6.50", min_quantity="10", **labor)
     price(blend, "5.90", price_group_id=resale["id"], **labor)

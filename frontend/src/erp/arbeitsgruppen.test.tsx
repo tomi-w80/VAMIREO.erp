@@ -170,6 +170,8 @@ describe("Material- und Lohnanteil", () => {
       material_percent: "40",
       labor_amount: "3",
       material_amount: "2",
+      contra_account: "08400",
+      cost_center: null,
       current: true,
     };
     const item = {
@@ -206,7 +208,12 @@ describe("Material- und Lohnanteil", () => {
       if (init?.method === "PUT" && url.includes("/prices/p1")) {
         puts.push(JSON.parse(String(init.body)));
         return json([
-          { ...price, labor_percent: "50", material_percent: "50" },
+          {
+            ...price,
+            labor_percent: "50",
+            material_percent: "50",
+            cost_center: "4711-W",
+          },
         ]);
       }
       if (url.includes("/work-groups")) return json(GROUPS);
@@ -224,11 +231,14 @@ describe("Material- und Lohnanteil", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Preise" }));
     expect(await screen.findByText(/Material 40 %/)).toBeInTheDocument();
     expect(screen.getByText(/Lohn 60 %/)).toHaveTextContent("3,00 €");
+    // Fibu-Spalte (0.3.2, Nr. 84)
+    expect(screen.getByRole("columnheader", { name: "Fibu" })).toBeInTheDocument();
+    expect(screen.getByText("Konto 08400")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Anteile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Anteile / Fibu" }));
     const form = within(
       screen
-        .getByRole("button", { name: "Anteile speichern" })
+        .getByRole("button", { name: "Anteile und Fibu speichern" })
         .closest("form")!,
     );
     const lohn = form.getByLabelText(/^Lohnanteil\s*%/);
@@ -236,13 +246,22 @@ describe("Material- und Lohnanteil", () => {
     fireEvent.change(lohn, { target: { value: "50" } });
     expect(form.getByLabelText(/^Lohnanteil absolut/)).toHaveValue("2,5");
     expect(form.getByLabelText(/^Materialanteil\s*%/)).toHaveValue("50");
-    fireEvent.click(screen.getByRole("button", { name: "Anteile speichern" }));
+    expect(form.getByLabelText(/^Gegenkonto/)).toHaveValue("08400");
+    fireEvent.change(form.getByLabelText(/^Kostenstelle/), {
+      target: { value: " 4711-W " },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Anteile und Fibu speichern" }),
+    );
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({
       kind: "sale",
       price: "5",
       share_basis: "labor_percent",
       share_value: "50",
+      contra_account: "08400",
+      cost_center: "4711-W",
     });
+    expect(await screen.findByText("KSt 4711-W")).toBeInTheDocument();
   });
 });

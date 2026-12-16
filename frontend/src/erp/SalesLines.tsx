@@ -51,6 +51,9 @@ export type LineState = {
   delivery_date: string;
   /** nur Aufträge (0.35.0): fester Positionsschlüssel – Lieferscheine verweisen darauf */
   line_key: string | null;
+  /** nur Rechnungen (0.3.2, Nr. 84): Gegenkonto und Kostenstelle; leer = aus dem Verkaufspreis */
+  contra_account: string;
+  cost_center: string;
 };
 
 let lineSeq = 0;
@@ -58,6 +61,7 @@ export const lineKey = () => `l${++lineSeq}`;
 
 export function toLineState(l: QuoteLine): LineState {
   const manual = l.price_source === "manuell";
+  const fibu = l as { contra_account?: string | null; cost_center?: string | null };
   return {
     key: lineKey(),
     kind: l.kind,
@@ -73,6 +77,8 @@ export function toLineState(l: QuoteLine): LineState {
     tax_rate_id: l.tax_rate_id ?? "",
     delivery_date: l.delivery_date ?? "",
     line_key: l.line_key ?? null,
+    contra_account: fibu.contra_account ?? "",
+    cost_center: fibu.cost_center ?? "",
   };
 }
 
@@ -92,11 +98,13 @@ function emptyLine(kind: "item" | "text"): LineState {
     tax_rate_id: "",
     delivery_date: "",
     line_key: null,
+    contra_account: "",
+    cost_center: "",
   };
 }
 
-/** Positionen für die Schnittstelle (Angebot und Auftrag). */
-export function linesBody(lines: LineState[], withDelivery = false) {
+/** Positionen für die Schnittstelle (Angebot, Auftrag, Rechnung mit Fibu-Angaben). */
+export function linesBody(lines: LineState[], withDelivery = false, withFibu = false) {
   return lines.map((l) => ({
     kind: l.kind,
     description: l.description,
@@ -117,6 +125,12 @@ export function linesBody(lines: LineState[], withDelivery = false) {
           line_key: l.line_key,
         }
       : {}),
+    ...(withFibu && l.kind === "item"
+      ? {
+          contra_account: l.contra_account.trim() || null,
+          cost_center: l.cost_center.trim() || null,
+        }
+      : {}),
   }));
 }
 
@@ -132,6 +146,7 @@ export function LinesTable({
   onChange,
   onOpen,
   withDelivery = false,
+  withFibu = false,
   minDate,
 }: {
   editable: boolean;
@@ -145,6 +160,8 @@ export function LinesTable({
   onOpen: Open;
   /** Aufträge: Liefertermin je Position und Bestandsanzeige */
   withDelivery?: boolean;
+  /** Rechnungen (0.3.2, Nr. 84): Gegenkonto und Kostenstelle je Position */
+  withFibu?: boolean;
   minDate?: string;
 }) {
   const setL = (key: string, patch: Partial<LineState>) =>
@@ -265,6 +282,36 @@ export function LinesTable({
                       />
                     ) : (
                       <span className="pre-line"> {l.description}</span>
+                    )}
+                    {withFibu && editable && (
+                      <span className="fibu-fields">
+                        <label>
+                          <span aria-hidden="true">Gegenkonto</span>
+                          <input
+                            aria-label={`Gegenkonto ${label}`}
+                            maxLength={20}
+                            value={l.contra_account}
+                            onChange={(e) => setL(l.key, { contra_account: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span aria-hidden="true">Kostenstelle</span>
+                          <input
+                            aria-label={`Kostenstelle ${label}`}
+                            maxLength={20}
+                            value={l.cost_center}
+                            onChange={(e) => setL(l.key, { cost_center: e.target.value })}
+                          />
+                        </label>
+                        <span className="field-hint">leer = aus dem Verkaufspreis</span>
+                      </span>
+                    )}
+                    {withFibu && !editable && (l.contra_account || l.cost_center) && (
+                      <span className="field-hint block">
+                        {[l.contra_account && `Gegenkonto ${l.contra_account}`, l.cost_center && `Kostenstelle ${l.cost_center}`]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
                     )}
                     {c?.problems?.map((p) => (
                       <span key={p} className="error block">

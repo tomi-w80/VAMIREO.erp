@@ -5,7 +5,7 @@ import uuid
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -157,6 +157,8 @@ class GroupOut(BaseModel):
     name: str
     is_active: bool
     kind: str | None = None
+    #: Standard-Preisgruppe für Kunden ohne eigene Preisgruppe (0.3.2, Nr. 84)
+    is_default: bool = False
     usage: int = 0
 
 
@@ -227,6 +229,8 @@ def _catalog(model, path: str, label: str, entity: str, body_in) -> None:  # noq
             raise conflict("Diesen Namen gibt es schon.")
         for key, value in sent.items():
             setattr(row, key, value)
+        if getattr(row, "is_default", False) and not row.is_active:
+            row.is_default = False  # deaktivierte Gruppe ist kein Standard mehr (Nr. 84)
         if sent:
             audit.record(
                 db,
@@ -242,6 +246,46 @@ def _catalog(model, path: str, label: str, entity: str, body_in) -> None:  # noq
 
 _catalog(ErpItemGroup, "item-groups", "Artikelgruppen", "erp_item_group", GroupIn)
 _catalog(ErpPriceGroup, "price-groups", "Preisgruppen", "erp_price_group", PriceGroupIn)
+
+
+class DefaultIn(BaseModel):
+    is_default: bool
+
+
+@router.put(
+    "/price-groups/{entry_id}/default",
+    response_model=list[GroupOut],
+    summary="Standard-Preisgruppe festlegen (Nr. 84)",
+)
+def set_default_price_group(
+    entry_id: uuid.UUID, body: DefaultIn, actor: CatalogsManage, db: DbSession
+) -> list[GroupOut]:
+    """Höchstens eine aktive Verkaufs-Preisgruppe ist Standard für Kunden ohne Preisgruppe."""
+    row = db.get(ErpPriceGroup, entry_id)
+    if row is None:
+        raise not_found()
+    if body.is_default and (row.kind != "sale" or not row.is_active):
+        raise HTTPException(
+            422, detail="Standard kann nur eine aktive Preisgruppe für den Verkauf sein."
+        )
+    if body.is_default:
+        for other in db.execute(
+            select(ErpPriceGroup).where(ErpPriceGroup.is_default, ErpPriceGroup.id != row.id)
+        ).scalars():
+            other.is_default = False
+    if row.is_default != body.is_default:
+        row.is_default = body.is_default
+        audit.record(
+            db,
+            "erp_price_group.default",
+            actor_id=actor.id,
+            entity="erp_price_group",
+            entity_id=row.id,
+            details={"is_default": body.is_default},
+        )
+        db.commit()
+    rows = db.execute(select(ErpPriceGroup).order_by(ErpPriceGroup.name)).scalars()
+    return [_group_out(db, r) for r in rows]
 
 
 # ------------------------------------- Konditionen für Kunden und Lieferanten (Nr. 45)

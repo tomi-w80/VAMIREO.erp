@@ -76,6 +76,8 @@ class ErpPriceGroup(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(100), unique=True)
     kind: Mapped[str] = mapped_column(String(10))  # sale | purchase
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    #: Standard für Kunden ohne eigene Preisgruppe (0.3.2, Nr. 84) – höchstens eine Verkaufsgruppe
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
 
     __table_args__ = (CheckConstraint("kind IN ('sale', 'purchase')", name="kind"),)
 
@@ -478,6 +480,10 @@ class ErpItemPrice(TimestampMixin, Base):
     labor_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     material_amount: Mapped[Decimal | None] = mapped_column(MONEY)
     labor_amount: Mapped[Decimal | None] = mapped_column(MONEY)
+    #: Gegenkonto (Erlöskonto) und Kostenstelle für den Rechnungsexport an die Fibu (0.3.2,
+    #: Nr. 84) – nur Verkaufspreise; Text, führende Nullen bleiben
+    contra_account: Mapped[str | None] = mapped_column(String(20))
+    cost_center: Mapped[str | None] = mapped_column(String(20))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
     __table_args__ = (
@@ -1972,6 +1978,10 @@ class ErpInvoiceLine(Base):
     price_fixed: Mapped[bool] = mapped_column(Boolean, default=False)
     #: Lohnanteil in % des Positionsbetrags laut Preistabelle (Nr. 65)
     labor_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    #: Gegenkonto und Kostenstelle für die Fibu (0.3.2, Nr. 84): aus dem Verkaufspreis übernommen,
+    #: im Entwurf änderbar, mit dem Ausgeben festgeschrieben
+    contra_account: Mapped[str | None] = mapped_column(String(20))
+    cost_center: Mapped[str | None] = mapped_column(String(20))
     delivery_line_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("erp_delivery_note_lines.id")
     )

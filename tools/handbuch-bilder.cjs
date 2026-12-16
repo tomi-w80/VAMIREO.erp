@@ -412,7 +412,7 @@ async function step(label, fn) {
     const prices = p.locator('section[aria-labelledby="erp-prices"]');
     // Standardpreis 6,90 € mit 35 % Lohnanteil (Demodaten)
     const row = prices.getByRole("row").filter({ hasText: "6,90" });
-    await row.getByRole("button", { name: "Anteile" }).click();
+    await row.getByRole("button", { name: "Anteile / Fibu" }).click();
     await row.evaluate((e) => e.scrollIntoView({ block: "start" }));
     await p.evaluate(() => window.scrollBy(0, -180));
     await shot(p, "preis-anteile");
@@ -577,6 +577,13 @@ async function step(label, fn) {
     await p.evaluate(() => window.scrollTo(0, 0));
     await shot(p, "lager-plaetze");
     await p.setViewportSize({ width: 1280, height: 800 });
+  });
+  // 0.3.2: Standard-Preisgruppe (Nr. 84)
+  await step("preisgruppen", async () => {
+    await nav(p, "Einheiten & Gruppen", "Einstellungen");
+    await p.locator("#erp-price-groups").evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await p.evaluate(() => window.scrollBy(0, -90));
+    await shot(p, "preisgruppen");
   });
   await step("arbeitsgruppen", async () => {
     await nav(p, "Arbeitsgruppen", "Einstellungen");

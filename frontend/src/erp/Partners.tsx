@@ -462,10 +462,16 @@ function PartnerEditor({ partner, editable, onClose }: { partner: Partner; edita
                         </div>
                         <div className="form-grid">
                           <label htmlFor="pa-group">
-                            Preisgruppe <span className="field-hint">optional – Verkaufspreise dieser Gruppe gelten vor dem Standardpreis</span>
+                            Preisgruppe{" "}
+                            <span className="field-hint">
+                              optional – Verkaufspreise dieser Gruppe gelten vor dem Preis ohne Preisgruppe; ohne Angabe gilt die
+                              Standard-Preisgruppe
+                            </span>
                           </label>
                           <select id="pa-group" value={form.price_group_id ?? ""} onChange={(e) => set({ price_group_id: e.target.value || null })}>
-                            <option value="">– keine –</option>
+                            <option value="">
+                              – keine –{groups.some((g) => g.is_default) ? ` (Standard: ${groups.find((g) => g.is_default)?.name})` : ""}
+                            </option>
                             {groups
                               .filter((g) => g.is_active || g.id === form.price_group_id)
                               .map((g) => (

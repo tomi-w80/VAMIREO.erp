@@ -108,6 +108,20 @@ class PriceFound:
     source: str
     #: Lohnanteil in % laut Preiszeile (0.36.0, Nr. 65) – für die Rechnung (0.37.0)
     labor_percent: Decimal | None = None
+    #: Gegenkonto und Kostenstelle laut Preiszeile (0.3.2, Nr. 84) – für die Rechnung
+    contra_account: str | None = None
+    cost_center: str | None = None
+
+
+def default_price_group(db: Session) -> ErpPriceGroup | None:
+    """Verkaufs-Preisgruppe für Kunden ohne eigene Preisgruppe (0.3.2, Nr. 84)."""
+    return db.execute(
+        select(ErpPriceGroup).where(
+            ErpPriceGroup.is_default,
+            ErpPriceGroup.kind == "sale",
+            ErpPriceGroup.is_active,
+        )
+    ).scalar_one_or_none()
 
 
 def _best(rows: list[ErpItemPrice], quantity: Decimal) -> ErpItemPrice | None | str:
@@ -139,7 +153,9 @@ def sale_price(  # noqa: PLR0913
     rate: Decimal | None,
 ) -> tuple[PriceFound | None, str | None]:
     """Verkaufspreis am Belegdatum: Kundenpreis vor Preisgruppe des Kunden vor Standardpreis,
-    jeweils die Staffel mit der höchsten erreichten Mindestmenge. Gibt (Preis, Hinweis)."""
+    jeweils die Staffel mit der höchsten erreichten Mindestmenge. Gibt (Preis, Hinweis).
+
+    Hat der Kunde keine Preisgruppe, gilt die Standard-Preisgruppe (0.3.2, Nr. 84)."""
     rows = list(
         db.execute(
             select(ErpItemPrice).where(
@@ -151,10 +167,14 @@ def sale_price(  # noqa: PLR0913
         ).scalars()
     )
     group = db.get(ErpPriceGroup, partner.price_group_id) if partner.price_group_id else None
+    group_label = f"Preisgruppe {group.name}" if group else ""
+    if group is None:
+        group = default_price_group(db)
+        group_label = f"Preisgruppe {group.name} (Standard)" if group else ""
     levels = [
         ("Kundenpreis", [r for r in rows if r.partner_id == partner.id]),
         (
-            f"Preisgruppe {group.name}" if group else "",
+            group_label,
             [r for r in rows if group and r.price_group_id == group.id and r.partner_id is None],
         ),
         (
@@ -173,8 +193,39 @@ def sale_price(  # noqa: PLR0913
         price = convert(best.price, best.tax_mode, price_mode, rate)
         if price is None:
             return None, "Preis lässt sich ohne Steuersatz nicht umrechnen – bitte eingeben."
-        return PriceFound(price, best.per_quantity, label, best.labor_percent), None
-    return None, "Kein Verkaufspreis hinterlegt – bitte Preis eingeben."
+        return (
+            PriceFound(
+                price,
+                best.per_quantity,
+                label,
+                best.labor_percent,
+                best.contra_account,
+                best.cost_center,
+            ),
+            None,
+        )
+    return None, _no_price_hint(db, rows, group)
+
+
+def _no_price_hint(db: Session, rows: list[ErpItemPrice], group: ErpPriceGroup | None) -> str:
+    """Hinweis ohne Preis – nennt Preisgruppen, in denen der Artikel einen Preis hat (Nr. 84)."""
+    others = sorted(
+        {
+            g.name
+            for r in rows
+            if r.price_group_id
+            and r.partner_id is None
+            and (group is None or r.price_group_id != group.id)
+            and (g := db.get(ErpPriceGroup, r.price_group_id)) is not None
+        }
+    )
+    if others:
+        names = ", ".join(f"„{n}“" for n in others)
+        return (
+            "Kein Verkaufspreis für diesen Kunden – Preise gibt es nur in der Preisgruppe "
+            f"{names}. Den Kunden dieser Preisgruppe zuordnen oder den Preis eingeben."
+        )
+    return "Kein Verkaufspreis hinterlegt – bitte Preis eingeben."
 
 
 # ------------------------------------------------------------------ Berechnung

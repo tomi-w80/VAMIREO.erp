@@ -951,7 +951,50 @@ type PriceForm = {
   valid_until: string;
   supplier_item_number: string;
   currency: string;
+  /** Gegenkonto und Kostenstelle für die Fibu (0.3.2, Nr. 84) – nur Verkauf */
+  contra_account: string;
+  cost_center: string;
 };
+
+type Fibu = { contra_account: string; cost_center: string };
+
+/** Gegenkonto und Kostenstelle eines Verkaufspreises (0.3.2, Nr. 84). */
+function FibuFields({ idPrefix, value, onChange }: { idPrefix: string; value: Fibu; onChange: (next: Fibu) => void }) {
+  return (
+    <>
+      <label htmlFor={`${idPrefix}-account`}>
+        Gegenkonto <span className="field-hint">optional, Erlöskonto für die Fibu – Ziffern, Buchstaben, . _ / -</span>
+      </label>
+      <input
+        id={`${idPrefix}-account`}
+        value={value.contra_account}
+        maxLength={20}
+        onChange={(e) => onChange({ ...value, contra_account: e.target.value })}
+      />
+      <label htmlFor={`${idPrefix}-cost`}>
+        Kostenstelle <span className="field-hint">optional – Ziffern, Buchstaben, . _ / -</span>
+      </label>
+      <input
+        id={`${idPrefix}-cost`}
+        value={value.cost_center}
+        maxLength={20}
+        onChange={(e) => onChange({ ...value, cost_center: e.target.value })}
+      />
+    </>
+  );
+}
+
+const fibuBody = (f: Fibu) => ({ contra_account: f.contra_account.trim() || null, cost_center: f.cost_center.trim() || null });
+
+function FibuCell({ p }: { p: Price }) {
+  if (!p.contra_account && !p.cost_center) return <>–</>;
+  return (
+    <>
+      {p.contra_account && <div>Konto {p.contra_account}</div>}
+      {p.cost_center && <div>KSt {p.cost_center}</div>}
+    </>
+  );
+}
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -982,11 +1025,13 @@ function Prices({
     valid_until: "",
     supplier_item_number: "",
     currency: "EUR",
+    contra_account: "",
+    cost_center: "",
   };
   const [form, setForm] = useState<PriceForm>(blank);
   const [share, setShare] = useState<ShareInput>(NO_SHARE);
   // Anteile eines vorhandenen Verkaufspreises zuordnen (Nr. 65)
-  const [editing, setEditing] = useState<{ id: string; share: ShareInput } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; share: ShareInput; fibu: Fibu } | null>(null);
   const add = useSubmit();
   const remove = useSubmit();
   const assign = useSubmit();
@@ -1019,7 +1064,7 @@ function Prices({
           valid_from: form.valid_from,
           valid_until: opt(form.valid_until),
           supplier_item_number: opt(form.supplier_item_number),
-          ...(form.kind === "sale" ? shareBody(share) : {}),
+          ...(form.kind === "sale" ? { ...shareBody(share), ...fibuBody(form) } : {}),
         },
       });
       onChange(prices);
@@ -1028,7 +1073,7 @@ function Prices({
     }, "Preis gespeichert.");
   };
 
-  const saveShares = (p: Price, input: ShareInput) =>
+  const saveShares = (p: Price, input: ShareInput, fibu: Fibu) =>
     void assign.run(async () => {
       const prices = await api<Price[]>(`${ERP}/prices/${p.id}`, {
         method: "PUT",
@@ -1046,11 +1091,12 @@ function Prices({
           supplier_item_number: p.supplier_item_number,
           note: p.note,
           ...shareBody(input),
+          ...fibuBody(fibu),
         },
       });
       onChange(prices);
       setEditing(null);
-    }, "Anteile gespeichert.");
+    }, "Anteile und Fibu-Angaben gespeichert.");
 
   const rows = (kind: "sale" | "purchase") => (item.prices ?? []).filter((p) => p.kind === kind);
   const table = (kind: "sale" | "purchase", title: string) => (
@@ -1070,6 +1116,7 @@ function Prices({
                 <th scope="col">gültig</th>
                 {kind === "purchase" && <th scope="col">Lief.-Art.-Nr.</th>}
                 {kind === "sale" && <th scope="col">Material / Lohn</th>}
+                {kind === "sale" && <th scope="col">Fibu</th>}
                 {editable && (
                   <th scope="col">
                     <span className="sr-only">Aktion</span>
@@ -1099,6 +1146,11 @@ function Prices({
                       <ShareCell p={p} />
                     </td>
                   )}
+                  {kind === "sale" && (
+                    <td>
+                      <FibuCell p={p} />
+                    </td>
+                  )}
                   {editable && (
                     <td>
                       <div className="button-row">
@@ -1107,9 +1159,15 @@ function Prices({
                           type="button"
                           className="small"
                           aria-expanded={editing?.id === p.id}
-                          onClick={() => setEditing(editing?.id === p.id ? null : { id: p.id, share: shareFromPrice(p) })}
+                          onClick={() =>
+                            setEditing(
+                              editing?.id === p.id
+                                ? null
+                                : { id: p.id, share: shareFromPrice(p), fibu: { contra_account: p.contra_account ?? "", cost_center: p.cost_center ?? "" } },
+                            )
+                          }
                         >
-                          Anteile
+                          Anteile / Fibu
                         </button>
                       )}
                       <button
@@ -1129,23 +1187,24 @@ function Prices({
                 </tr>
                 {editing?.id === p.id && (
                   <tr>
-                    <td colSpan={7}>
+                    <td colSpan={8}>
                       <form
                         className="form-grid"
                         onSubmit={(e) => {
                           e.preventDefault();
-                          saveShares(p, editing.share);
+                          saveShares(p, editing.share, editing.fibu);
                         }}
                       >
                         <ShareFields
                           idPrefix={`ps-${p.id}`}
                           price={numInput(p.price)}
                           value={editing.share}
-                          onChange={(next) => setEditing({ id: p.id, share: next })}
+                          onChange={(next) => setEditing({ ...editing, share: next })}
                         />
+                        <FibuFields idPrefix={`pf-${p.id}`} value={editing.fibu} onChange={(next) => setEditing({ ...editing, fibu: next })} />
                         <div className="button-row">
                           <button type="submit" className="primary" disabled={assign.busy}>
-                            Anteile speichern
+                            Anteile und Fibu speichern
                           </button>
                           <button type="button" onClick={() => setEditing(null)}>
                             Abbrechen
@@ -1171,7 +1230,9 @@ function Prices({
         Verkaufspreise je Preisgruppe (z. B. Kundenpreis, interner Preis) oder je Kunde; Einkaufspreise je Lieferant. Einkaufspreise mit
         „Ab Menge“ sind Staffeln: Die Bestellung nimmt die am Bestelldatum gültige Staffel mit der höchsten erreichten Mindestmenge.
         Verkaufspreise können Material- und Lohnanteil tragen (in % und absolut, je Preiszeile) – für den späteren Ausweis des
-        Lohnanteils auf der Rechnung. Sichtbar für Lagerleitung, Auftragsbearbeitung und ERP-Administration.
+        Lohnanteils auf der Rechnung – sowie Gegenkonto und Kostenstelle für den Export der Rechnungen an die Fibu. Ein Preis ohne
+        Preisgruppe und Kunde gilt für alle Kunden; ein Preis in der Standard-Preisgruppe gilt für Kunden ohne eigene Preisgruppe.
+        Sichtbar für Lagerleitung, Auftragsbearbeitung und ERP-Administration.
       </p>
       {table("sale", "Verkaufspreise")}
       {table("purchase", "Einkaufspreise")}
@@ -1197,7 +1258,10 @@ function Prices({
               ))}
             </fieldset>
             <label htmlFor="pr-group">
-              Preisgruppe <span className="field-hint">optional</span>
+              Preisgruppe{" "}
+              <span className="field-hint">
+                {form.kind === "sale" ? "optional – „keine“ gilt für alle Kunden, eine Gruppe nur für ihre Kunden" : "optional"}
+              </span>
             </label>
             <select id="pr-group" value={form.price_group_id} onChange={(e) => setForm({ ...form, price_group_id: e.target.value })}>
               <option value="">– keine –</option>
@@ -1206,6 +1270,7 @@ function Prices({
                 .map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
+                    {g.is_default ? " (Standard: auch für Kunden ohne Preisgruppe)" : ""}
                   </option>
                 ))}
             </select>
@@ -1257,6 +1322,7 @@ function Prices({
             </label>
             <input id="pr-until" type="date" value={form.valid_until} onChange={(e) => setForm({ ...form, valid_until: e.target.value })} />
             {form.kind === "sale" && <ShareFields idPrefix="pr" price={form.price} value={share} onChange={setShare} />}
+            {form.kind === "sale" && <FibuFields idPrefix="pr" value={form} onChange={(next) => setForm({ ...form, ...next })} />}
             {form.kind === "purchase" && (
               <>
                 <label htmlFor="pr-supnr">

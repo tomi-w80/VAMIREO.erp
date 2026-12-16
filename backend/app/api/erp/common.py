@@ -1,5 +1,6 @@
 """Hilfen für die ERP-Endpunkte."""
 
+import re
 from decimal import Decimal
 from typing import Annotated
 
@@ -30,3 +31,24 @@ def _plain(value: Decimal) -> str:
 
 #: Dezimalzahl in Antworten (als Zeichenkette, nie als Gleitkommazahl)
 Num = Annotated[Decimal, PlainSerializer(_plain, return_type=str, when_used="json")]
+
+
+#: Gegenkonto und Kostenstelle (0.3.2, Nr. 84): Text wie die Kostenstelle der Arbeitsgruppe,
+#: führende Nullen bleiben (DB-001)
+FIBU_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,19}$")
+
+
+def fibu_fields(contra_account: str | None, cost_center: str | None) -> dict[str, str | None]:
+    """Prüft Gegenkonto und Kostenstelle; leer wird None."""
+    out: dict[str, str | None] = {}
+    for key, label, value in (
+        ("contra_account", "Gegenkonto", contra_account),
+        ("cost_center", "Kostenstelle", cost_center),
+    ):
+        value = (value or "").strip() or None
+        if value is not None and not FIBU_RE.match(value):
+            raise HTTPException(
+                422, detail=f"{label}: Buchstaben, Ziffern, . _ / - (höchstens 20 Zeichen)."
+            )
+        out[key] = value
+    return out

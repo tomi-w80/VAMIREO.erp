@@ -9,6 +9,21 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.3.2] - 2026-12-16 – Standard-Preisgruppe, Gegenkonto und Kostenstelle
+
+### Hinzugefügt
+
+- Standard-Preisgruppe (Nr. 84): Eine aktive Verkaufs-Preisgruppe lässt sich unter erp → Einstellungen → Einheiten & Gruppen mit „Als Standard“ markieren. Ihre Preise gelten für alle Kunden ohne eigene Preisgruppe; Reihenfolge der Preisfindung: Preis für den Kunden, Preisgruppe des Kunden (oder Standard), Preis ohne Preisgruppe. Höchstens eine Standard-Gruppe; Änderung im Audit-Protokoll.
+- Gegenkonto und Kostenstelle am Verkaufspreis (Nr. 84), für den späteren Export der Rechnungen an die Fibu: Text bis 20 Zeichen (führende Nullen bleiben), beim Anlegen oder mit „Anteile / Fibu“ zu pflegen, neue Spalte „Fibu“. Einkaufspreise haben keine Fibu-Angaben.
+- Rechnungspositionen übernehmen Gegenkonto und Kostenstelle aus dem Verkaufspreis, im Entwurf änderbar (leer = aus dem Preis), beim Ausgeben festgeschrieben; Gutschriften und Stornos übernehmen sie. Nicht auf dem PDF und nicht in der E-Rechnung.
+- Hinweis, wenn ein Verkaufspreis nur in einer Preisgruppe steht, die für den Kunden nicht gilt: „Kein Verkaufspreis für diesen Kunden – Preise gibt es nur in der Preisgruppe „…“.“
+- Datenbank: Migration 0003 (`erp_price_groups.is_default`, `contra_account` und `cost_center` an Preisen und Rechnungspositionen); die Grunddaten-Gruppe „Kundenpreis“ wird dabei Standard.
+
+### Behoben
+
+- Kunden ohne Preisgruppe bekamen keine Preise aus Preisgruppen: In Angebot, Auftrag und Rechnung fehlte der Preis, auf der Rechnung damit auch der Lohnanteil und der Hinweis zur Ausgleichsabgabe. Mit der Standard-Preisgruppe gelten diese Preise jetzt.
+- Rechnung für Kunden mit Bruttopreisen: Beim ersten Speichern einer Position ohne Steuersatz wurde der Lohnanteil aus dem Preis nicht übernommen.
+
 ## [0.3.1] - 2026-12-16 – Probedaten entfernen, Einstellungen behalten
 
 ### Hinzugefügt

@@ -51,6 +51,7 @@ from app.erp.models import (
     ErpReturn,
     ErpReturnLine,
     ErpSalesOrder,
+    ErpTaxRate,
     ErpTextTemplate,
 )
 from app.files import organization as ORG
@@ -410,15 +411,31 @@ def _check_quantities(db: Session, inv: ErpInvoice, rows: list[ErpInvoiceLine], 
         )
 
 
-def _labor_percent(
-    db: Session, partner: ErpPartner, row: ErpInvoiceLine, day: date, price_mode: str
-) -> Decimal | None:
-    """Lohnanteil in % laut Preistabelle (Kundenpreis vor Preisgruppe vor Standardpreis)."""
-    if row.kind != "item" or row.item_id is None or not row.quantity:
-        return None
-    item = db.get(ErpItem, row.item_id)
-    found, _ = S.sale_price(db, item, partner, row.quantity, day, price_mode, row.tax_rate)
-    return found.labor_percent if found else None
+def _apply_price_table(  # noqa: PLR0913
+    db: Session,
+    partner: ErpPartner,
+    row: ErpInvoiceLine,
+    day: date,
+    price_mode: str,
+    contra_account: str | None = None,
+    cost_center: str | None = None,
+) -> None:
+    """Aus der Preistabelle (Kundenpreis vor Preisgruppe vor Standardpreis): Lohnanteil in %
+    (Nr. 65) sowie Gegenkonto und Kostenstelle (0.3.2, Nr. 84). Von Hand eingetragene Werte für
+    Gegenkonto und Kostenstelle gehen vor; leer = aus dem Preis."""
+    found = None
+    if row.kind == "item" and row.item_id is not None and row.quantity:
+        item = db.get(ErpItem, row.item_id)
+        rate = row.tax_rate
+        if rate is None:
+            # neue Position: Steuersatz der Position bzw. des Artikels – sonst findet die
+            # Umrechnung brutto/netto keinen Preis und der Lohnanteil fehlt (0.3.2)
+            tax = db.get(ErpTaxRate, row.tax_rate_id or item.tax_rate_id)
+            rate = tax.rate if tax else None
+        found, _ = S.sale_price(db, item, partner, row.quantity, day, price_mode, rate)
+    row.labor_percent = found.labor_percent if found else None
+    row.contra_account = contra_account or (found.contra_account if found else None)
+    row.cost_center = cost_center or (found.cost_center if found else None)
 
 
 # ===================================================================== Anlegen
@@ -641,9 +658,7 @@ def create_from_deliveries(  # noqa: C901, PLR0912, PLR0915
                     line.unit_price, line.per_quantity = rate.unit_price, rate.per_quantity
                     line.price_fixed = True
                     line.price_source = f"{rate.price_source} am Lieferdatum"[:50]
-            line.labor_percent = _labor_percent(
-                db, partner, line, note.delivery_date, inv.price_mode
-            )
+            _apply_price_table(db, partner, line, note.delivery_date, inv.price_mode)
             db.add(line)
     if not items:
         raise InvoiceError(
@@ -682,6 +697,8 @@ def _copy_line(row: ErpInvoiceLine, invoice_id: uuid.UUID, position: int) -> Erp
         price_source=row.price_source,
         price_fixed=row.kind == "item",
         labor_percent=row.labor_percent,
+        contra_account=row.contra_account,
+        cost_center=row.cost_center,
         source_line_id=row.id if row.kind == "item" else None,
     )
 
@@ -824,6 +841,9 @@ class LineData:
     discount_percent: Decimal | None = None
     discount_amount: Decimal | None = None
     tax_rate_id: uuid.UUID | None = None
+    #: Gegenkonto und Kostenstelle (0.3.2, Nr. 84); leer = aus dem Verkaufspreis
+    contra_account: str | None = None
+    cost_center: str | None = None
 
 
 @dataclass
@@ -933,8 +953,13 @@ def update(db: Session, user: User, inv: ErpInvoice, data: InvoiceData) -> Calc:
             if changed or not row.price_fixed:
                 row.price_source = "manuell"
             row.price_fixed = True
+        contra, cost = x.contra_account, x.cost_center
         if inv.kind == "invoice" and not row.source_line_id:
-            row.labor_percent = _labor_percent(db, partner, row, price_day(inv), inv.price_mode)
+            _apply_price_table(db, partner, row, price_day(inv), inv.price_mode, contra, cost)
+        else:
+            # Gutschrift und Storno: übernommene Werte bleiben, außer sie werden geändert
+            row.contra_account = contra or row.contra_account
+            row.cost_center = cost or row.cost_center
     db.flush()
     _drop_unused_links(db, inv)
     calc = _store_totals(db, inv)

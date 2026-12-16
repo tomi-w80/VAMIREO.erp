@@ -12,13 +12,13 @@ from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import audit
-from app.api.erp.common import Num, conflict, not_found, text_fields
+from app.api.erp.common import FIBU_RE, Num, conflict, not_found, text_fields
 from app.api.erp.sales import (
     MailOut,
     MoneyField,
@@ -76,8 +76,19 @@ class LineIn(BaseModel):
     discount_percent: Decimal | None = PercentField
     discount_amount: Decimal | None = MoneyField
     tax_rate_id: uuid.UUID | None = None
+    #: Gegenkonto und Kostenstelle für die Fibu (0.3.2, Nr. 84); leer = aus dem Verkaufspreis
+    contra_account: str | None = Field(default=None, max_length=20)
+    cost_center: str | None = Field(default=None, max_length=20)
 
     _clean = text_fields("description")
+
+    @field_validator("contra_account", "cost_center")
+    @classmethod
+    def _fibu(cls, value: str | None) -> str | None:
+        value = (value or "").strip() or None
+        if value is not None and not FIBU_RE.match(value):
+            raise ValueError("Buchstaben, Ziffern, . _ / - (höchstens 20 Zeichen)")
+        return value
 
 
 class InvoiceBody(BaseModel):
@@ -141,6 +152,8 @@ class LineOut(BaseModel):
     price_source: str | None
     price_fixed: bool
     labor_percent: Num | None
+    contra_account: str | None = None
+    cost_center: str | None = None
     #: Bezug: Lieferschein (Nummer), Retoure oder berichtigte Rechnungsposition
     delivery_number: str | None = None
     delivery_line_id: uuid.UUID | None = None
@@ -375,6 +388,8 @@ def _lines_out(db: Session, rows: list[ErpInvoiceLine], calc: I.Calc) -> list[Li
                 price_source=line.price_source,
                 price_fixed=row.price_fixed,
                 labor_percent=row.labor_percent,
+                contra_account=row.contra_account,
+                cost_center=row.cost_center,
                 delivery_number=numbers.get(row.delivery_line_id),
                 delivery_line_id=row.delivery_line_id,
                 return_line_id=row.return_line_id,

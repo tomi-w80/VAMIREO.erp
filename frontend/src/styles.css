@@ -867,6 +867,17 @@ button.danger { background: var(--danger); border-color: var(--danger); color: v
 .quote-lines.with-delivery textarea { min-width: 7.5rem; }
 .quote-lines.with-delivery th, .quote-lines.with-delivery td { padding-left: 0.2rem; padding-right: 0.2rem; }
 .quote-lines.with-delivery .qty-input { width: 4.2rem; }
+.quote-lines .fibu-fields { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: flex-end; margin-top: 0.3rem; }
+.quote-lines .fibu-fields label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.quote-lines .fibu-fields input {
+  width: 8.5rem;
+  margin: 0;
+}
 .quote-lines.with-delivery .qty-input.narrow { width: 3.2rem; }
 .quote-lines .shortage { color: var(--warn-fg); background: var(--warn-bg); padding: 0 0.2rem; border-radius: 3px; }
 .quote-lines .qty-input.narrow { width: 3.6rem; }

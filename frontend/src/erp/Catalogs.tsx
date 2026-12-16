@@ -203,8 +203,21 @@ function Groups({
   const form = useSubmit(reload);
   const [name, setName] = useState("");
   const [kind, setKind] = useState("sale");
+  // Standard-Preisgruppe für Kunden ohne eigene Preisgruppe (0.3.2, Nr. 84)
+  const setDefault = (r: CatalogEntry, value: boolean) =>
+    void form.run(
+      () => api(`${ERP}/${path}/${r.id}/default`, { method: "PUT", body: { is_default: value } }),
+      value ? `„${r.name}“ ist jetzt Standard.` : "Kein Standard mehr.",
+    );
   return (
     <Section id={`erp-${path}`} title={title}>
+      {withKind && (
+        <p className="muted">
+          Verkaufspreise einer Preisgruppe gelten für Kunden, denen diese Gruppe zugeordnet ist. Die als <strong>Standard</strong>{" "}
+          markierte Verkaufsgruppe gilt zusätzlich für alle Kunden ohne eigene Preisgruppe. Reihenfolge der Preisfindung: Preis
+          für den Kunden, dann Preisgruppe des Kunden (oder Standard), dann Preis ohne Preisgruppe.
+        </p>
+      )}
       <div className="table-wrap">
         <table>
           <thead>
@@ -223,24 +236,34 @@ function Groups({
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className={r.is_active ? "" : "row-muted"}>
-                <td>{r.name}</td>
+                <td>
+                  {r.name}
+                  {r.is_default && <span className="badge badge--ok"> Standard</span>}
+                </td>
                 {withKind && <td>{r.kind === "purchase" ? "Einkauf" : "Verkauf"}</td>}
                 <td>{r.usage}</td>
                 <td>{r.is_active ? "aktiv" : "inaktiv"}</td>
                 {editable && (
                   <td>
-                    <button
-                      type="button"
-                      className="small"
-                      onClick={() =>
-                        void form.run(
-                          () => api(`${ERP}/${path}/${r.id}`, { method: "PATCH", body: { is_active: !r.is_active } }),
-                          r.is_active ? "Deaktiviert." : "Aktiviert.",
-                        )
-                      }
-                    >
-                      {r.is_active ? "Deaktivieren" : "Aktivieren"}
-                    </button>
+                    <div className="button-row">
+                      <button
+                        type="button"
+                        className="small"
+                        onClick={() =>
+                          void form.run(
+                            () => api(`${ERP}/${path}/${r.id}`, { method: "PATCH", body: { is_active: !r.is_active } }),
+                            r.is_active ? "Deaktiviert." : "Aktiviert.",
+                          )
+                        }
+                      >
+                        {r.is_active ? "Deaktivieren" : "Aktivieren"}
+                      </button>
+                      {withKind && r.kind === "sale" && r.is_active && (
+                        <button type="button" className="small" disabled={form.busy} onClick={() => setDefault(r, !r.is_default)}>
+                          {r.is_default ? "Kein Standard" : "Als Standard"}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 )}
               </tr>
