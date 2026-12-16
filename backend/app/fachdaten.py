@@ -59,6 +59,7 @@ LABELS = {
     "erp_invoice_attachments": "Begleitpapiere",
     "erp_batches": "Chargen",
     "erp_production_orders": "Fertigungsaufträge",
+    "erp_inventories": "Inventuren",
     "erp_forms": "Formulare für Belege",
 }
 #: Ordner, deren Dateien nur zu ERP-Daten gehören (Lieferpapiere zum Wareneingang)

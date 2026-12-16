@@ -724,3 +724,245 @@ def render_roasting_log(log, ctx: ReportContext, filters: list[str]) -> bytes:  
         canvasmaker=_numbered_canvas(ctx, "Röstprotokoll", draft=False, module_logo=ERP_LOGO),
     )
     return buf.getvalue()
+
+
+# ------------------------------------------------------------------ Inventur (0.4.0, Nr. 85)
+
+
+@dataclass(frozen=True)
+class SheetLine:
+    position: int
+    bin: str
+    item_number: str
+    name: str
+    batch: str | None
+    best_before: date | None
+    unit: str
+
+
+def _doc(buf: io.BytesIO, title: str, ctx: ReportContext):  # noqa: ANN202
+    return SimpleDocTemplate(
+        buf,
+        pagesize=A4,
+        leftMargin=15 * mm,
+        rightMargin=15 * mm,
+        topMargin=32 * mm,
+        bottomMargin=18 * mm,
+        title=title,
+        author=ctx.generated_by,
+        creator="VAMIREO.erp",
+    )
+
+
+def render_inventory_sheet(  # noqa: PLR0913
+    number: str,
+    kind: str,
+    count_date: date,
+    warehouse: str,
+    lines: list[SheetLine],
+    ctx: ReportContext,
+) -> bytes:
+    """Zählliste je Lager, nach Lagerplatz sortiert – ohne Buchbestand (Blindzählung, INV-005)."""
+    styles = _styles()
+    cell, bold = styles["cell"], styles["label"]
+    buf = io.BytesIO()
+    title = f"Inventurliste {number}"
+    doc = _doc(buf, title, ctx)
+    story = [
+        Paragraph(title, styles["title"]),
+        _p(
+            f"{kind} · Stichtag {count_date.strftime('%d.%m.%Y')} · Lager {warehouse}",
+            styles["body"],
+        ),
+        _p(
+            "Bitte die tatsächlich vorhandene Menge in der Spalte „Gezählt“ eintragen, leere "
+            "Plätze mit 0. Nicht aufgeführte Bestände unten als Fund ergänzen.",
+            styles["small"],
+        ),
+        Spacer(1, 4 * mm),
+    ]
+    table = [
+        [
+            _p("Pos.", bold),
+            _p("Platz", bold),
+            _p("Artikelnr.", bold),
+            _p("Bezeichnung", bold),
+            _p("Charge / MHD", bold),
+            _p("Einh.", bold),
+            _p("Gezählt", bold),
+            _p("Bemerkung", bold),
+        ]
+    ]
+    for ln in lines:
+        batch = ln.batch or ""
+        if ln.best_before:
+            batch += f"\nMHD {ln.best_before.strftime('%d.%m.%Y')}"
+        table.append(
+            [
+                _p(str(ln.position), cell),
+                _p(ln.bin, cell),
+                _p(ln.item_number, cell),
+                _p(ln.name, cell),
+                _p(batch.strip() or "–", cell),
+                _p(ln.unit, cell),
+                "",
+                "",
+            ]
+        )
+    for _ in range(5):
+        table.append(["", "", "", _p("Fund:", styles["small"]), "", "", "", ""])
+    widths = [9 * mm, 18 * mm, 31 * mm, 43 * mm, 24 * mm, 11 * mm, 22 * mm, 22 * mm]
+    grid = _table(table, widths, header=True)
+    grid.repeatRows = 1
+    grid.setStyle(
+        TableStyle(
+            [
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white]),
+                ("BOX", (6, 1), (6, -1), 0.5, GREY),
+                ("LINEBELOW", (0, 1), (-1, -1), 0.4, GREY),
+                ("BOTTOMPADDING", (0, 1), (-1, -1), 6),
+            ]
+        )
+    )
+    story.append(grid)
+    story.append(Spacer(1, 10 * mm))
+    signatures = Table(
+        [
+            ["", "", ""],
+            [
+                _p("Gezählt (Name, Datum, Unterschrift)", styles["small"]),
+                "",
+                _p("Aufgeschrieben / geprüft (Name, Datum, Unterschrift)", styles["small"]),
+            ],
+        ],
+        colWidths=[80 * mm, 20 * mm, 80 * mm],
+        rowHeights=[12 * mm, None],
+    )
+    signatures.setStyle(
+        TableStyle(
+            [
+                ("LINEBELOW", (0, 0), (0, 0), 0.5, colors.black),
+                ("LINEBELOW", (2, 0), (2, 0), 0.5, colors.black),
+            ]
+        )
+    )
+    story.append(signatures)
+    doc.build(
+        story,
+        canvasmaker=_numbered_canvas(
+            ctx, f"{number} · {warehouse}", draft=False, module_logo=ERP_LOGO
+        ),
+    )
+    return buf.getvalue()
+
+
+def _money(value: Decimal | None) -> str:
+    if value is None:
+        return "–"
+    text = f"{value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):,.2f}"
+    return text.replace(",", "X").replace(".", ",").replace("X", ".") + " €"
+
+
+def render_inventory_report(  # noqa: PLR0913
+    head: dict[str, str],
+    rows,  # noqa: ANN001 – app.erp.inventory.ReportLine
+    ctx: ReportContext,
+) -> bytes:
+    """Inventurbericht: Buchbestand, gezählt, Differenz, Kommentar, Hinweiswert; Summen je Lager
+    und gesamt (INV-009/010)."""
+    styles = _styles()
+    cell, bold, small = styles["cell"], styles["label"], styles["small"]
+    buf = io.BytesIO()
+    title = f"Inventurbericht {head['number']}"
+    doc = _doc(buf, title, ctx)
+    story = [Paragraph(title, styles["title"])]
+    for key in ("Art", "Stichtag", "Lager", "Status", "Gezählt", "Freigegeben und gebucht"):
+        if head.get(key):
+            story.append(_p(f"{key}: {head[key]}", small))
+    story.append(Spacer(1, 4 * mm))
+    by_warehouse: dict[str, list] = {}
+    for r in rows:
+        by_warehouse.setdefault(r.warehouse, []).append(r)
+    total_value = Decimal(0)
+    total_diff = Decimal(0)
+    total_lines = 0
+    for warehouse, items in by_warehouse.items():
+        story.append(Paragraph(f"Lager {warehouse}", styles["h2"]))
+        table = [
+            [
+                _p("Pos.", bold),
+                _p("Platz", bold),
+                _p("Artikel", bold),
+                _p("Charge", bold),
+                _p("Buch", bold),
+                _p("Gezählt", bold),
+                _p("Differenz", bold),
+                _p("Wert", bold),
+                _p("Kommentar", bold),
+            ]
+        ]
+        wh_value = Decimal(0)
+        wh_diff = Decimal(0)
+        for r in items:
+            mark = " (Fund)" if r.found else ""
+            diff_text = de_num(r.diff) if r.diff is not None else "–"
+            if r.diff_value is not None and r.diff:
+                diff_text += f"\n{_money(r.diff_value)}"
+            table.append(
+                [
+                    _p(str(r.position), cell),
+                    _p(r.bin, cell),
+                    _p(f"{r.item_number}{mark}\n{r.name}", cell),
+                    _p(r.batch or "–", cell),
+                    _p(f"{de_num(r.book_qty)} {r.unit}", cell),
+                    _p(f"{de_num(r.counted_qty)} {r.unit}", cell),
+                    _p(diff_text, bold if r.diff else cell),
+                    _p(_money(r.value), cell),
+                    _p(r.comment or "", cell),
+                ]
+            )
+            wh_value += r.value or 0
+            wh_diff += r.diff_value or 0
+        table.append(
+            [
+                "",
+                "",
+                _p(f"Summe Lager {warehouse}", bold),
+                "",
+                "",
+                "",
+                _p(_money(wh_diff), bold),
+                _p(_money(wh_value), bold),
+                "",
+            ]
+        )
+        widths = [9 * mm, 15 * mm, 42 * mm, 20 * mm, 18 * mm, 18 * mm, 20 * mm, 20 * mm, 18 * mm]
+        grid = _table(table, widths, header=True)
+        grid.repeatRows = 1
+        story.append(grid)
+        story.append(Spacer(1, 3 * mm))
+        total_value += wh_value
+        total_diff += wh_diff
+        total_lines += len(items)
+    without = sum(1 for r in rows if r.counted_qty and r.unit_value is None)
+    story.append(
+        _p(
+            f"Gesamt: {total_lines} Positionen · Wert {_money(total_value)} · "
+            f"Wert der Differenzen {_money(total_diff)}",
+            bold,
+        )
+    )
+    story.append(Spacer(1, 2 * mm))
+    note = (
+        "Wert = gezählte Menge × letzter Einstandspreis (Preis der letzten eingegangenen "
+        "Bestellung bis zum Stichtag, sonst gültiger Einkaufspreis). Hinweiswert, keine "
+        "Bilanzbewertung."
+    )
+    if without:
+        note += f" {without} Position(en) ohne Preis sind nicht bewertet."
+    story.append(_p(note, small))
+    doc.build(
+        story,
+        canvasmaker=_numbered_canvas(ctx, head["number"], draft=False, module_logo=ERP_LOGO),
+    )
+    return buf.getvalue()

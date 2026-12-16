@@ -581,7 +581,7 @@ class ErpStockMovement(Base):
     __table_args__ = (
         CheckConstraint(
             "movement_type IN ('initial', 'receipt', 'issue', 'transfer', 'correction', "
-            "'reversal', 'production', 'delivery', 'return')",
+            "'reversal', 'production', 'delivery', 'return', 'inventory')",
             name="movement_type",
         ),
         UniqueConstraint("posted_by", "idempotency_key", name="uq_erp_stock_movements_idempotency"),
@@ -2160,3 +2160,126 @@ class ErpFormGroup(Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
     __table_args__ = (UniqueConstraint("form_id", "group_id", name="uq_erp_form_groups"),)
+
+
+# ===================================================================== Inventur (0.4.0, Nr. 85)
+
+#: Arten: Vollinventur, Teilinventur nach Artikelgruppen, Erstinventur (bucht Anfangsbestand)
+INVENTORY_KINDS = ("full", "partial", "initial")
+#: Ablauf: vorbereitet → Zählung → Prüfung → gebucht; abbrechen bis zur Buchung
+INVENTORY_STATUSES = ("prepared", "counting", "review", "booked", "cancelled")
+#: Status, in denen die Lager der Inventur für alle anderen Buchungen gesperrt sind (INV-004)
+INVENTORY_LOCKING = ("counting", "review")
+
+
+class ErpInventory(TimestampMixin, Base):
+    """Stichtagsinventur (INV-001 … INV-010, HGB §§ 240/241).
+
+    Mit dem Start der Zählung werden die Buchbestände festgehalten und die Lager der Inventur
+    gesperrt. Gebucht wird in einem Schritt mit Freigabe (Vier-Augen-Prinzip); danach sind
+    Inventur, Positionen und Bericht unveränderlich.
+    """
+
+    __tablename__ = "erp_inventories"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    number: Mapped[str] = mapped_column(String(20), unique=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10), default="prepared")
+    count_date: Mapped[date] = mapped_column(Date)
+    responsible: Mapped[str | None] = mapped_column(String(200))
+    note: Mapped[str | None] = mapped_column(String(500))
+    #: Schwelle für Pflichtkommentar in % des festgehaltenen Bestands (beim Start festgehalten)
+    threshold_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    started_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submitted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    booked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    booked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    movement_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_stock_movements.id"))
+    #: Inventurbericht (PDF), mit der Buchung festgeschrieben
+    report_pdf: Mapped[bytes | None] = mapped_column(LargeBinary)
+    report_sha256: Mapped[str | None] = mapped_column(String(64))
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+    __table_args__ = (
+        CheckConstraint("kind IN ('full', 'partial', 'initial')", name="kind"),
+        CheckConstraint(
+            "status IN ('prepared', 'counting', 'review', 'booked', 'cancelled')", name="status"
+        ),
+        CheckConstraint(
+            "threshold_percent IS NULL OR (threshold_percent >= 0 AND threshold_percent <= 100)",
+            name="threshold_percent",
+        ),
+        Index("ix_erp_inventories_status", "status"),
+    )
+
+
+class ErpInventoryWarehouse(Base):
+    """Lager einer Inventur (Bereich)."""
+
+    __tablename__ = "erp_inventory_warehouses"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    inventory_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_inventories.id"), index=True)
+    warehouse_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_warehouses.id"), index=True)
+
+    __table_args__ = (
+        UniqueConstraint("inventory_id", "warehouse_id", name="uq_erp_inventory_warehouses"),
+    )
+
+
+class ErpInventoryItemGroup(Base):
+    """Artikelgruppen einer Teilinventur."""
+
+    __tablename__ = "erp_inventory_item_groups"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    inventory_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_inventories.id"), index=True)
+    group_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_item_groups.id"))
+
+    __table_args__ = (
+        UniqueConstraint("inventory_id", "group_id", name="uq_erp_inventory_item_groups"),
+    )
+
+
+class ErpInventoryLine(Base):
+    """Zählposition: Artikel × Lagerplatz × Charge mit festgehaltenem Buchbestand.
+
+    Die Erfassung zeigt den Buchbestand nicht (Blindzählung). ``version`` schützt gegen
+    stilles Überschreiben, wenn zwei Personen dieselbe Position erfassen.
+    """
+
+    __tablename__ = "erp_inventory_lines"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    inventory_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_inventories.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_items.id"))
+    warehouse_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_warehouses.id"))
+    bin_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_bins.id"))
+    batch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_batches.id"))
+    book_qty: Mapped[Decimal] = mapped_column(QTY, default=Decimal(0))
+    counted_qty: Mapped[Decimal | None] = mapped_column(QTY)
+    counted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    counted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    comment: Mapped[str | None] = mapped_column(String(500))
+    #: Nachzählung angefordert (Prüfung); die Zählung ist dann zurückgesetzt
+    recount: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Fund: Position war nicht auf der Liste (Artikel oder Charge neu erfasst)
+    is_found: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Hinweiswert je Einheit, mit der Buchung festgehalten (keine Bilanzbewertung)
+    unit_value: Mapped[Decimal | None] = mapped_column(MONEY)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+    __table_args__ = (
+        CheckConstraint("counted_qty IS NULL OR counted_qty >= 0", name="counted_qty"),
+        CheckConstraint("position >= 1", name="position"),
+        UniqueConstraint("inventory_id", "position", name="uq_erp_inventory_lines_position"),
+        Index("ix_erp_inventory_lines_place", "inventory_id", "item_id", "bin_id", "batch_id"),
+    )

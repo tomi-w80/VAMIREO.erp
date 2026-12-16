@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from app.erp.stock import Line
 
 #: Buchungsarten, deren Zugänge als „Einlagern“ gelten
-CHECKED_TYPES = ("initial", "receipt", "correction", "transfer")
+CHECKED_TYPES = ("initial", "receipt", "correction", "transfer", "inventory")
 #: Lagerarten ohne Bio-Prüfung
 EXEMPT_KINDS = ("quarantine", "scrap", "production")
 

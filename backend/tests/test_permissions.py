@@ -62,13 +62,17 @@ def test_defaults(setup):
 
 
 def test_migrations_seed_same_defaults_as_code():
-    """Die Grundmigration legt genau den Katalog im Code als Startwerte an."""
+    """Grundmigration plus spätere Rechte-Migrationen (``NEW_GRANTS``) legen genau den Katalog
+    im Code als Startwerte an."""
     versions = Path(__file__).parents[1] / "migrations" / "versions"
-    path = next(versions.glob("*_0001_*.py"))
-    spec = importlib.util.spec_from_file_location(path.stem, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    seeded = {(r, k) for k, roles in module.DEFAULTS.items() for r in roles}
+    seeded: set[tuple[str, str]] = set()
+    for path in sorted(versions.glob("*_00*.py")):
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for name in ("DEFAULTS", "NEW_GRANTS"):
+            for k, roles in getattr(module, name, {}).items():
+                seeded |= {(r, k) for r in roles}
     assert seeded == default_grants()
 
 
