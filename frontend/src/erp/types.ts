@@ -53,6 +53,8 @@ export type CatalogEntry = {
   name: string;
   is_active: boolean;
   kind: string | null;
+  /** Standard-Preisgruppe für Kunden ohne eigene Preisgruppe (0.3.2, Nr. 84) */
+  is_default?: boolean;
   usage: number;
 };
 
@@ -100,6 +102,9 @@ export type Price = {
   labor_percent?: string | null;
   material_amount?: string | null;
   labor_amount?: string | null;
+  /** Gegenkonto und Kostenstelle für die Fibu (0.3.2, Nr. 84) – nur Verkaufspreise */
+  contra_account?: string | null;
+  cost_center?: string | null;
   current: boolean;
 };
 
@@ -1708,6 +1713,9 @@ export type InvoiceLine = QuoteLine & {
   id: string;
   price_fixed: boolean;
   labor_percent: string | null;
+  /** Gegenkonto und Kostenstelle für die Fibu (0.3.2, Nr. 84) */
+  contra_account?: string | null;
+  cost_center?: string | null;
   delivery_number: string | null;
   delivery_line_id: string | null;
   return_line_id: string | null;

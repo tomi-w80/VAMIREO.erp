@@ -4,7 +4,8 @@
 der übernommenen Tabellen, ausgelesen aus einer Datenbank mit allen Migrationen von 0.37.5 (nur
 ``erp_*`` und die Kerntabellen). Zulässige Abweichungen sind nur die Warteschlange ``mail_jobs``
 (TA §8), die Wiederholungssperre der Windows-Anmeldung ``kerberos_replay`` (TA-SSO22) und die
-Spalten der Zwei-Faktor-Anmeldung (TA-P02) – alle aus VAMIREO.doku übernommen.
+Spalten der Zwei-Faktor-Anmeldung (TA-P02) – alle aus VAMIREO.doku übernommen –, die Begleitpapiere
+(Nr. 82) sowie Standard-Preisgruppe, Gegenkonto und Kostenstelle (Nr. 84).
 """
 
 import json
@@ -34,6 +35,11 @@ NEW_COLUMNS = {
     ("users", "mfa_last_step"): ("bigint", None, "YES", "TA-P02"),
     ("users", "mfa_recovery_hashes"): ("json", None, "YES", "TA-P02"),
     ("auth_sessions", "mfa_passed"): ("boolean", None, "NO", "TA-P02"),
+    ("erp_price_groups", "is_default"): ("boolean", None, "NO", "Nr. 84"),
+    ("erp_item_prices", "contra_account"): ("character varying", 20, "YES", "Nr. 84"),
+    ("erp_item_prices", "cost_center"): ("character varying", 20, "YES", "Nr. 84"),
+    ("erp_invoice_lines", "contra_account"): ("character varying", 20, "YES", "Nr. 84"),
+    ("erp_invoice_lines", "cost_center"): ("character varying", 20, "YES", "Nr. 84"),
 }
 
 

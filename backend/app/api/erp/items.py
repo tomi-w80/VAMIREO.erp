@@ -12,7 +12,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app import audit
-from app.api.erp.common import Num, conflict, not_found, text_fields
+from app.api.erp.common import Num, conflict, fibu_fields, not_found, text_fields
 from app.api.erp.work_groups import work_group_label
 from app.auth.deps import DbSession
 from app.erp import batches, organic, purchase
@@ -103,6 +103,9 @@ class PriceOut(BaseModel):
     labor_percent: Num | None = None
     material_amount: Num | None = None
     labor_amount: Num | None = None
+    #: Gegenkonto und Kostenstelle für die Fibu (0.3.2, Nr. 84) – nur Verkaufspreise
+    contra_account: str | None = None
+    cost_center: str | None = None
     #: heute gültig
     current: bool = False
 
@@ -449,8 +452,11 @@ class PriceIn(BaseModel):
     #: eine Angabe zum Material- oder Lohnanteil; die übrigen drei rechnet VAMIREO (Nr. 65)
     share_basis: ShareBasis | None = None
     share_value: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=4)
+    #: Gegenkonto und Kostenstelle für die Fibu (0.3.2, Nr. 84) – nur Verkaufspreise, Text
+    contra_account: str | None = Field(default=None, max_length=20)
+    cost_center: str | None = Field(default=None, max_length=20)
 
-    _clean = text_fields("supplier_item_number", "note")
+    _clean = text_fields("supplier_item_number", "note", "contra_account", "cost_center")
 
     def values(self) -> dict:
         return self.model_dump(exclude={"share_basis", "share_value"})
@@ -479,7 +485,12 @@ def _check_price(db: Session, body: PriceIn) -> dict:
         raise _raise(exc) from None
     if body.supplier_item_number and not NUMBER_RE.match(body.supplier_item_number):
         raise HTTPException(422, detail="Lieferanten-Artikelnummer enthält unzulässige Zeichen.")
-    return {**body.values(), **share_values}
+    fibu = fibu_fields(body.contra_account, body.cost_center)
+    if body.kind != "sale" and any(fibu.values()):
+        raise HTTPException(
+            422, detail="Gegenkonto und Kostenstelle gibt es nur bei Verkaufspreisen."
+        )
+    return {**body.values(), **share_values, **fibu}
 
 
 @router.post(

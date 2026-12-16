@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../api";
 import { Deliveries } from "./Deliveries";
@@ -286,6 +292,51 @@ describe("Rechnungen", () => {
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({
       delivery_ids: ["d1", "d2"],
     });
+  });
+
+  it("Gegenkonto und Kostenstelle je Position: im Entwurf änderbar, danach nur Anzeige (Nr. 84)", async () => {
+    const withFibu = (cost: string | null) =>
+      draft({
+        lines: [
+          line({ id: "la", position: 1, contra_account: "08400", cost_center: cost }),
+        ],
+      });
+    let state = withFibu(null);
+    const calls = mockApi((url, method) => {
+      if (url.endsWith(`/invoices/${INV}`) && method === "PUT") {
+        state = withFibu("4711-W");
+        return json(state);
+      }
+      if (url.endsWith(`/invoices/${INV}`)) return json(state);
+      return json([]);
+    });
+    render(<Invoices me={SALES} initial={INV} onOpen={() => {}} />);
+    const account = await screen.findByLabelText("Gegenkonto 300010");
+    expect(account).toHaveValue("08400");
+    expect(screen.getByText("leer = aus dem Verkaufspreis")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Kostenstelle 300010"), {
+      target: { value: " 4711-W " },
+    });
+    fireEvent.change(account, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await waitFor(() => expect(screen.getByText("Entwurf gespeichert.")).toBeInTheDocument());
+    const put = calls.find((c) => c.method === "PUT")?.body as {
+      lines: { contra_account: string | null; cost_center: string | null }[];
+    };
+    // leer heißt: wieder aus dem Verkaufspreis übernehmen
+    expect(put.lines[0]).toMatchObject({ contra_account: null, cost_center: "4711-W" });
+    cleanup();
+    vi.restoreAllMocks();
+    mockApi((url) =>
+      url.endsWith(`/invoices/${INV}`)
+        ? json(issued({ lines: [line({ id: "la", contra_account: "08400", cost_center: "4711-W" })] }))
+        : json([]),
+    );
+    render(<Invoices me={AUDIT} initial={INV} onOpen={() => {}} />);
+    expect(
+      await screen.findByText("Gegenkonto 08400 · Kostenstelle 4711-W"),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Gegenkonto 300010")).toBeNull();
   });
 
   it("bearbeitet den Entwurf: Lohnanteil, Speichern mit Positions-IDs, Ausgeben", async () => {

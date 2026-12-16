@@ -459,7 +459,7 @@ function toInvoiceLine(l: InvoiceLine): LineState {
 }
 
 function toBody(head: Head, lines: LineState[], version: number) {
-  const body = linesBody(lines);
+  const body = linesBody(lines, false, true);
   return {
     version,
     invoice_date: head.invoice_date,
@@ -830,6 +830,7 @@ function InvoiceEditor({
       />
       <LinesTable
         editable={editable}
+        withFibu
         lines={lines}
         shown={inv.lines}
         rates={rates}
