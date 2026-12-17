@@ -11,6 +11,8 @@ export type ErpPage =
   | "stock"
   | "book"
   | "journal"
+  | "inventory"
+  | "inventory-settings"
   | "partners"
   | "warehouses"
   | "catalogs"

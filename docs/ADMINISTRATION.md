@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.3.2 · 16.12.2026
+Stand: Version 0.4.0 · 16.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -517,7 +517,8 @@ Damit geht die Probeinstallation in den Echtbetrieb, ohne alles neu einzurichten
 - **Entfernt:** Artikel mit Preisen und Stücklisten, Kunden und Lieferanten, Standorte, Lager,
   Lagerplätze und Lagerzuordnungen, Bestände und Buchungen, Bestellungen und Wareneingänge mit
   Lieferpapieren, Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen mit Begleitpapieren,
-  Chargen, Fertigungsaufträge, Formulare für Belege und die Firmendaten für Belege. Die
+  Chargen, Fertigungsaufträge, Inventuren mit Berichten, Formulare für Belege und die Firmendaten
+  für Belege. Die
   Nummernkreise beginnen wieder bei 1. Dazu die Demokonten `demo.admin`, `erik.erp`,
   `leo.leitung`, `lisa.lager`, `sven.verkauf` und `rita.revision`.
 - **Bleibt:** alle Einstellungen in sys (Organisation, Logo, Links, Anbindungen, E-Mail), die
@@ -532,6 +533,27 @@ Damit geht die Probeinstallation in den Echtbetrieb, ohne alles neu einzurichten
 - **Nur vor dem Echtbetrieb.** Danach gelten die Aufbewahrungspflichten für Belege; echte Daten
   werden nicht auf diese Weise gelöscht.
 
+## B14. Inventur (0.4.0, Nr. 85)
+
+- **Rechte:** „Inventur durchführen“ (`erp.inventory.count`; vorbelegt Lager, Lagerleitung,
+  ERP-Administration) und „Inventur freigeben und buchen“ (`erp.inventory.release`; vorbelegt
+  Lagerleitung, ERP-Administration). Beide wirken nur in Lagern, die die Person sieht. Für das
+  Vier-Augen-Prinzip braucht es mindestens zwei Personen: Wer gezählt hat, darf nicht freigeben.
+- **Kommentarpflicht:** erp → Einstellungen → **Inventurschwelle** (vorbelegt 5 %). Sie wird beim
+  Start der Zählung in die Inventur übernommen; eine spätere Änderung wirkt auf laufende Inventuren
+  nicht.
+- **Sperre:** Ab dem Start der Zählung lehnt VAMIREO jede Buchung in den Lagern der Inventur ab
+  (auch Wareneingang, Lieferschein, Fertigung, Retoure), bis sie gebucht oder abgebrochen ist.
+  Eine zweite Inventur für dasselbe Lager lässt sich so lange nicht starten.
+- **Erstinventur zum Start:** Nach `scripts/fachdaten-entfernen` (B13) und dem Anlegen von Lagern
+  und Artikeln erfassen Sie die Anfangsbestände am besten als **Erstinventur** je Lager: Sie geht
+  nur bei Bestand 0, bucht das Gezählte als Anfangsbestand und hinterlässt einen Inventurbericht.
+- **Bericht:** Der Inventurbericht (PDF) wird beim Buchen mit SHA-256-Prüfsumme in der Datenbank
+  festgeschrieben und ist damit Teil der Datensicherung (B12). Werte darin sind Hinweiswerte, keine
+  Bilanzbewertung.
+- **Audit-Protokoll:** Anlegen, Start, Übergabe, Nachzählung, Buchung und Abbruch mit Nummer und
+  Anzahlen – ohne Artikeltexte oder Kommentare.
+
 # Anhang
 
 ## Hilfe
@@ -541,6 +563,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.4.0** – Neues Kapitel B14 „Inventur“ (Rechte, Inventurschwelle, Sperre,
+  Erstinventur zum Start, Bericht, Audit); B13: Inventuren werden mit entfernt.
 - **Version 0.3.2** – Keine inhaltliche Änderung; das Update führt die Migration 0003 aus und
   macht dabei die Preisgruppe „Kundenpreis“ zur Standard-Preisgruppe (Benutzerhandbuch Kapitel 21).
 - **Version 0.3.1** – Neues Kapitel B13 „ERP-Daten entfernen (Inbetriebnahme)“.

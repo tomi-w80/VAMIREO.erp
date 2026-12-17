@@ -22,12 +22,13 @@ er gilt nur, solange der Umfang beim fachlichen Stand von VAMIREO 0.37.5 bleibt.
 | Abnahme | 23.12. und 28.–30.12.2026 | geplant | Installation auf dem Docker-Host neben VAMIREO.doku, Prüfungen nach [`ABNAHME.md`](ABNAHME.md); Korrekturen als 0.2.x | HL-701 | 2–3 AT |
 | 0.3.1 | 16.12.2026 | **fertig** | ERP-Daten der Probezeit entfernen, Einstellungen und Kataloge behalten (`scripts/fachdaten-entfernen`) | Nr. 83, SEC-003 | 0,5 AT |
 | 0.3.2 | 16.12.2026 | **fertig** | Standard-Preisgruppe für Kunden ohne Preisgruppe; Gegenkonto und Kostenstelle am Verkaufspreis, in die Rechnungsposition übernommen | Nr. 84, DB-001 | 1 AT |
+| 0.4.0 | 16.12.2026 | **fertig, Abnahme offen** | Inventur (Voll-, Teil-, Erstinventur), Inventurliste, blinde Erfassung, Sperre, Prüfung mit Nachzählung, Vier-Augen-Freigabe, Bericht mit Hinweiswerten; neuer Abnahmepunkt M12 | Nr. 85, INV-001–010, AT-14–17, AT-21 | 3 AT |
 | 1.0.0 | bis 30.12.2026 | geplant | Freigabe, ERP-Daten der Probezeit entfernt (oder leer neu installiert), Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
 
 ## Nach 1.0.0
 
 **Fachlich:** die offenen Punkte aus VAMIREO ab 0.38.0, z. B. Mischen und Abfüllen (Nr. 59),
-Lohnfertigung mit Beistellteilen (Nr. 64), Inventur, Kaffeesteuer und Zoll (Nr. 52). Reihenfolge
+Lohnfertigung mit Beistellteilen (Nr. 64), Kaffeesteuer und Zoll (Nr. 52). Reihenfolge
 und Aufwand legt die Projektleitung fest.
 
 **Angleichung an die TA (HL-801, ADR 0015)** wie bei VAMIREO.doku:

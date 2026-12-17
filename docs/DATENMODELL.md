@@ -223,6 +223,15 @@ Synthetische Demodaten legt nur `python -m app.cli seed-demo` an (nicht in `prod
 
 ## Änderungen am Schema
 
+Seit der Grundmigration hinzugekommen:
+
+| Migration | Version | Änderung |
+|---|---|---|
+| 0002 | 0.3.0 | `erp_invoice_attachments`: Begleitpapiere zur Rechnung (Name, Typ, Größe, Prüfsumme, Reihenfolge; Datei im Volume `files`). |
+| 0003 | 0.3.2 | `erp_price_groups.is_default`; `contra_account` und `cost_center` an `erp_item_prices` und `erp_invoice_lines`. |
+| 0004 | 0.4.0 | Inventur: `erp_inventories` (Kopf mit Nummer, Art, Stichtag, Zustand, festgeschriebenem Bericht und Prüfsumme), `erp_inventory_warehouses` und `erp_inventory_item_groups` (Umfang), `erp_inventory_lines` (Buchbestand, gezählte Menge, Kommentar, Zähler, Nachzählung, Fund, Hinweiswert); Buchungsart `inventory` in `erp_stock_movements`; Rechte „Inventur durchführen“ und „Inventur freigeben“. |
+
+
 Nur als neue Alembic-Migration mit Up und Down (`cd backend && alembic revision -m "…"`). Die
 Dateien `grundschema_erp_0_37_5.sql` und `grunddaten_erp_0_37_5.sql` werden nie geändert. Nach einer
 Modelländerung muss `alembic check` in der CI ohne Unterschiede durchlaufen.

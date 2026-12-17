@@ -1,6 +1,6 @@
 # Rollen und Rechte
 
-Stand: VAMIREO.erp 0.1.0 (15.12.2026). Quelle: `backend/app/models.py` (Rollen),
+Stand: VAMIREO.erp 0.4.0 (16.12.2026). Quelle: `backend/app/models.py` (Rollen),
 `backend/app/permissions.py` (Rechte-Katalog und Standardwerte), `backend/app/auth/deps.py`,
 `backend/app/erp/access.py` (Lagerzuordnung) und die Router unter `backend/app/api/` und
 `backend/app/api/erp/`. Grundlage: Pflichtenheft §4, ADR 0004, Entscheidungen Nr. 26, 41, 42 und 65
@@ -99,6 +99,8 @@ Spalten: **L** = Lager, **LL** = Lagerleitung, **EA** = ERP-Administration, **ER
 | Buchungen | `erp.stock.correct` | Anfangsbestand und Korrekturen buchen ¹ | – | ✔ | – | – | – |
 | Buchungen | `erp.stock.reverse` | Beliebige Buchungen stornieren ¹ | – | ✔ | – | – | – |
 | Buchungen | `erp.stock.backdate` | Rückwirkend buchen (Buchungsdatum in der Vergangenheit) | ✔ | ✔ | – | – | – |
+| Inventur | `erp.inventory.count` | Inventur durchführen: anlegen, Listen drucken, Mengen erfassen, vorbereitete abbrechen ² | ✔ | ✔ | ✔ | – | – |
+| Inventur | `erp.inventory.release` | Inventur prüfen, Nachzählung anfordern, freigeben und buchen; laufende abbrechen ² ³ | – | ✔ | ✔ | – | – |
 | Buchungen | `erp.stock.check` | Prüflauf Journal und Bestände | – | – | ✔ | – | – |
 | Produktion | `erp.bom.read` | Stücklisten ansehen und Bedarf berechnen ¹ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Produktion | `erp.bom.edit` | Stücklisten anlegen und Entwürfe ändern | – | ✔ | ✔ | – | – |
@@ -127,7 +129,8 @@ Spalten: **L** = Lager, **LL** = Lagerleitung, **EA** = ERP-Administration, **ER
 | Rechnungen | `erp.invoices.edit` | Rechnungen und Gutschriften anlegen, ändern, ausgeben und versenden | – | – | – | – | ✔ |
 | Rechnungen | `erp.invoices.cancel` | Ausgegebene Rechnungen und Gutschriften stornieren (Stornorechnung) | – | – | – | – | ✔ |
 
-¹ Wirkt nur in den sichtbaren Lagern (Abschnitt 5). ² Nur, wenn alle betroffenen Lager sichtbar sind.
+¹ Wirkt nur in den sichtbaren Lagern (Abschnitt 5). ² Nur, wenn alle betroffenen Lager sichtbar sind. ³ Vier-Augen-Prinzip:
+Wer in der Inventur gezählt hat, darf sie nicht freigeben (Nr. 85).
 
 Zusammen 51 Rechte. Die Bereichsnamen dieser Tabelle dienen nur der Übersicht; in der Matrix der
 Anwendung stehen alle Rechte im Bereich „ERP“.

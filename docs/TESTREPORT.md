@@ -9,6 +9,43 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.4.0
+
+| | |
+|---|---|
+| Version | 0.4.0 |
+| Stand | Branch `claude/erp-0.4.0`, Commit `b65a655` |
+| Datum | 16.12.2026 |
+| CI-Lauf | [Lauf 49831858567](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/49831858567) – alle 9 Jobs grün (backend, frontend, e2e, images, compose, probelauf, trivy, skripte, handbuch-hinweis) |
+| Geprüft von | Claude Code (lokal) |
+
+Inventur (Nr. 85; INV-001 … INV-010, AT-14 … AT-17, AT-21). Migration 0004.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Tests Inventur (SQLite) | `pytest tests/test_erp_inventur.py` | bestanden: Vollinventur über zwei Lager mit Nullbestand (AT-14), Bestand 100 gezählt 96 bucht −4 als Inventurdifferenz (AT-15), Sperre aller Buchungen in Zählung und Prüfung und Aufhebung nach Buchung oder Abbruch (AT-16), doppelte Buchung bucht nicht doppelt (AT-17), Freigabe ohne Recht und durch die zählende Person abgelehnt (AT-21, Vier-Augen), Teilinventur nach Artikelgruppen, Erstinventur als Anfangsbestand, Funde mit neuer Charge, Pflichtkommentar ab Schwelle, Nachzählung, Hinweiswerte, Bericht PDF mit Prüfsumme und CSV, Lagerzuordnung | 20 / 0 / 0 |
+| Migration 0004 (PostgreSQL 16, lokal) | `alembic upgrade head`, `downgrade 0003`, `upgrade head`; `alembic check` | bestanden, keine Unterschiede zwischen Modellen und Schema | – |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung) | 889 / 16 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 901 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `inventur.test.tsx` (Erfassung ohne Buchbestand, auch in Verpackungseinheiten; Prüfung mit Differenzliste, Nachzählung und Vier-Augen-Hinweis; Bericht als PDF und CSV; Teilinventur nur mit Artikelgruppe; ohne Zählrecht keine neue Inventur; Inventurschwelle); „?“-Hilfe zeigt auf das umbenannte Kapitel 10 und den Abschnitt Inventur | 298 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Erstinventur mit zwei Personen (Vier-Augen), Barrierefreiheit von Inventur und Inventurschwelle, Erfassung auf Telefon und Tablet | 116 / 0 / 0 |
+| CI (PostgreSQL 17, SQLite, Frontend, Browser) | GitHub Actions | bestanden; Backend SQLite 889 / 16 / 0, PostgreSQL 17 902 / 3 / 0 (auch der Schemavergleich), Frontend 298 / 0 / 0, Browser 116 / 0 / 0; Docker-Images, Compose, Probelauf mit Migration 0004, Trivy und ShellCheck bestanden | – |
+| Handbuchbilder | `tools/handbuch-bilder.cjs`, `tools/handbuch_pdfbilder.py` | neu: Inventurliste, Inventur anlegen, Zählung, Ergebnis, Inventurliste (PDF), Inventurbericht (PDF); angesehen, nur Demodaten | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Festlegungen aus der Umsetzung (Sperre aller Buchungen, Freigabe und Buchung in einem Schritt,
+  Umfang des Snapshots, kein eigenes Exportrecht) stehen zur Bestätigung in Nr. 85 (e)–(k).
+- Die Werte im Bericht sind Hinweiswerte, keine Bilanzbewertung.
+- Die Inventur auf echten Geräten im Lager ist Abnahmepunkt M12 und noch nicht geprüft.
+- Unverändert offen: Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe eines
+  Bestellvorschlags.
+
+---
+
 ## Version 0.3.2
 
 | | |

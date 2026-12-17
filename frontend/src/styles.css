@@ -1110,3 +1110,25 @@ tr.reversed td { text-decoration: line-through; color: var(--muted, #5f6b7a); }
 .invoice-attachments .attachment-name { flex: 1 1 18rem; overflow-wrap: anywhere; }
 .invoice-attachments .attachment-actions { margin: 0; gap: 0.35rem; }
 .invoice-attachments .paper-upload { margin-top: 0.5rem; }
+
+/* ---------------------------------------------------------------- Inventur (0.4.0, Nr. 85) */
+.info-box { padding: 0.6rem 0.8rem; border-left: 4px solid var(--warn-fg); background: var(--warn-bg); color: var(--warn-fg); border-radius: 4px; }
+.hint-list { margin: 0.5rem 0; padding-left: 1.25rem; color: var(--warn-fg); }
+.checkbox-list { border: 1px solid var(--border, #ccd); border-radius: 6px; padding: 0.5rem 0.75rem; }
+.checkbox-list legend { font-weight: 600; padding: 0 0.25rem; }
+.input-with-button { display: flex; gap: 0.5rem; align-items: center; }
+.input-with-button input { flex: 1 1 auto; }
+.inventory-count, .inventory-diff { margin-top: 1.25rem; }
+.inventory-found { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border, #ccd); }
+.count-list { list-style: none; margin: 0.5rem 0; padding: 0; display: grid; gap: 0.5rem; }
+.count-row { border: 1px solid var(--border, #ccd); border-radius: 6px; padding: 0.6rem 0.75rem; }
+.count-row--done { border-left: 4px solid var(--ok); }
+.count-row--recount { border-left: 4px solid var(--warn-fg); }
+.count-row-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.4rem; }
+.count-row-form input.qty { width: 8rem; text-align: right; }
+.count-row-form input:not(.qty) { flex: 1 1 12rem; }
+td.strong { font-weight: 700; }
+@media (max-width: 600px) {
+  .count-row-form input.qty { width: 100%; flex: 1 1 100%; font-size: 1.15rem; }
+  .count-row-form select, .count-row-form button { flex: 1 1 45%; }
+}

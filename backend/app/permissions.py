@@ -222,6 +222,22 @@ PERMISSIONS: tuple[Permission, ...] = (
         assignable=ERP_ALL,
     ),
     Permission(
+        "erp.inventory.count",
+        "ERP",
+        "Inventur durchführen (anlegen, Listen drucken, Mengen erfassen)",
+        frozenset({E_STORE, E_LEAD, E_ADMIN}),
+        assignable=ERP_ALL,
+        hint="nur in sichtbaren Lagern",
+    ),
+    Permission(
+        "erp.inventory.release",
+        "ERP",
+        "Inventur freigeben und buchen",
+        frozenset({E_LEAD, E_ADMIN}),
+        assignable=ERP_ALL,
+        hint="nicht, wer in dieser Inventur gezählt hat (Vier-Augen-Prinzip)",
+    ),
+    Permission(
         "erp.stock.check",
         "ERP",
         "Prüflauf Journal und Bestände",

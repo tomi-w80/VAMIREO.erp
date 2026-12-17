@@ -9,6 +9,27 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.4.0] - 2026-12-16 – Inventur
+
+### Hinzugefügt
+
+- Inventur (Nr. 85) unter erp → Lager → Inventur: Stichtagsinventur als Vollinventur (alle Artikel der gewählten Lager, auch Lagerplätze mit Bestand 0), Teilinventur (nur gewählte Artikelgruppen) oder Erstinventur (gezählte Mengen werden als Anfangsbestand gebucht). Nummern `IV-JJJJ-NNNNN`.
+- Ablauf Vorbereitet → Zählung läuft → Zur Prüfung → Gebucht (oder Abgebrochen): Beim Start werden die Buchbestände je Artikel, Lagerplatz und Charge festgehalten; die beteiligten Lager sind bis zur Buchung oder zum Abbruch für alle anderen Buchungen gesperrt (Meldung mit Inventurnummer).
+- Inventurliste je Lager als PDF zum Zählen auf Papier, mit Feldern für gezählte Menge, Kommentar und Unterschriften; der Buchbestand steht nur auf Wunsch darauf.
+- Blinde Mengenerfassung am PC, Tablet oder Telefon (Buchbestand wird beim Zählen nicht angezeigt); Funde (Artikel, Platz oder Charge, die nicht in der Liste stehen) lassen sich ergänzen, bei chargenpflichtigen Artikeln mit neuer Charge.
+- Prüfung mit Differenzliste: Ab einer einstellbaren Abweichung (vorbelegt 5 %, bei Buchbestand 0 jede Abweichung) ist ein Kommentar Pflicht; die Prüfung kann für einzelne Positionen eine Nachzählung anfordern.
+- Freigeben und buchen in einem Schritt, nur mit dem neuen Recht „Inventur freigeben“ und nicht durch jemanden, der in dieser Inventur gezählt hat (Vier-Augen-Prinzip). Gebucht wird genau die Differenz als Buchungsart „Inventurdifferenz“ (Erstinventur: Anfangsbestand); doppeltes Absenden bucht nicht doppelt.
+- Inventurbericht als PDF (beim Buchen festgeschrieben, mit SHA-256-Prüfsumme) und CSV: Buchbestand, gezählte Menge, Differenz, Kommentar, Zähler, dazu Werte als Hinweiswerte (Preis der letzten eingegangenen Bestellung bis zum Stichtag, sonst gültiger Einkaufspreis) – keine Bilanzbewertung.
+- Neue Rechte „Inventur durchführen“ (Lager, Lagerleitung, ERP-Administration) und „Inventur freigeben“ (Lagerleitung, ERP-Administration); erp → Einstellungen → Inventurschwelle.
+- Audit-Protokoll: Anlegen, Start, Übergabe, Nachzählung, Buchung und Abbruch einer Inventur (nur Nummer und Anzahlen).
+- Datenbank: Migration 0004 (Tabellen `erp_inventories`, `erp_inventory_warehouses`, `erp_inventory_item_groups`, `erp_inventory_lines`, Buchungsart `inventory`, neue Rechte).
+- Abnahme: neuer Punkt M12 (Inventur); `scripts/fachdaten-entfernen` entfernt auch Inventuren.
+
+### Geändert
+
+- Benutzerhandbuch Kapitel 10 heißt jetzt „Bewegungen und Inventur“; neue Bilder zur Inventur und zu Inventurliste und Inventurbericht (Demodaten).
+- Installationsanleitung: Anfangsbestände zum Start über eine Erstinventur erfassen.
+
 ## [0.3.2] - 2026-12-16 – Standard-Preisgruppe, Gegenkonto und Kostenstelle
 
 ### Hinzugefügt

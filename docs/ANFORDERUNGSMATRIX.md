@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand: VAMIREO.erp 0.1.0 (15.12.2026). Erzeugt aus dem Quelltext der Tests.
+Stand: VAMIREO.erp 0.4.0 (16.12.2026). Erzeugt aus dem Quelltext der Tests.
 
 Die Matrix ordnet jeder Anforderung die Testdateien zu, die ihre Kennung nennen (im Testnamen,
 Docstring oder Kommentar). Durchsucht werden `backend/tests/**/*.py` und
@@ -13,7 +13,7 @@ Docstring oder Kommentar). Durchsucht werden `backend/tests/**/*.py` und
   nach mit der Kennung versehen werden (CLAUDE.md).
 - Eine Nennung im Test sagt nicht, dass die Anforderung vollständig abgedeckt ist.
 - Viele Anforderungen des Pflichtenhefts betreffen Funktionen, die noch nicht umgesetzt sind
-  (z. B. Mischen und Abfüllen, Inventur, Kaffeesteuer); sie folgen nach 1.0.0.
+  (z. B. Mischen und Abfüllen, Kaffeesteuer); sie folgen nach 1.0.0.
 - Prüfungen außerhalb von Testdateien (CI-Schritte, Probelauf) und manuelle Prüfungen stehen im
   [`TESTREPORT.md`](TESTREPORT.md).
 
@@ -28,8 +28,8 @@ grep -rhoE "\b([A-Z]{2,5}(-[A-Z]{2,4})?-[0-9]{3}|AT-[0-9]{2})\b" backend/tests f
 
 | Gruppe | mit Test | gesamt |
 |---|---:|---:|
-| Pflichtenheft-Anforderungen | 26 | 176 |
-| Abnahmetests (Pflichtenheft §15) | 8 | 22 |
+| Pflichtenheft-Anforderungen | 36 | 176 |
+| Abnahmetests (Pflichtenheft §15) | 13 | 22 |
 | Chargenverwaltung (CH) | 0 | 8 |
 | Herauslösung (HL) ¹ | 17 | 44 |
 
@@ -181,16 +181,16 @@ des Anforderungstextes.
 | EK-008 | MUSS | Aus einem freigegebenen Vorschlag kann eine einfache Bestellung mit … | noch ohne Test |
 | EK-009 | MUSS | Teilwareneingänge aktualisieren den Bestand und die offene … | noch ohne Test |
 | EK-010 | SOLL | Bestellübersicht und PDF-Bestellformular, Lieferantenvergleich, … | `backend/tests/test_erp_einkauf.py` |
-| INV-001 | MUSS | Inventuren lassen sich für alle Standorte, alle Lager und alle … | noch ohne Test |
-| INV-002 | MUSS | Inventurkopf: Nummer, Stichtag, Art (Voll-/Teilinventur), Bereich, … | noch ohne Test |
-| INV-003 | MUSS | Eine Inventur durchläuft mindestens Vorbereitet -> Zählung läuft -> … | noch ohne Test |
-| INV-004 | MUSS | Für das MVP gilt die sichere Sperrstrategie: für den betroffenen … | noch ohne Test |
-| INV-005 | MUSS | Zähler können Einträge per Desktop, Tablet oder Smartphone erfassen. … | noch ohne Test |
-| INV-006 | MUSS | Differenz = gezählt – Snapshot-Bestand; Abweichungen werden je … | noch ohne Test |
-| INV-007 | MUSS | Nach Freigabe erzeugt nur die Inventurbuchung die entsprechenden … | noch ohne Test |
-| INV-008 | MUSS | Nach der Buchung enthält der Inventurbericht Snapshot, Zählmenge, … | noch ohne Test |
-| INV-009 | MUSS | Inventurabschluss hebt die Bewegungsblockade kontrolliert auf und … | noch ohne Test |
-| INV-010 | SOLL | Nachzählung ab bestimmter Differenz, Blindzählung ohne angezeigten … | noch ohne Test |
+| INV-001 | MUSS | Inventuren lassen sich für alle Standorte, alle Lager und alle … | `backend/tests/test_erp_inventur.py` |
+| INV-002 | MUSS | Inventurkopf: Nummer, Stichtag, Art (Voll-/Teilinventur), Bereich, … | `backend/tests/test_erp_inventur.py` |
+| INV-003 | MUSS | Eine Inventur durchläuft mindestens Vorbereitet -> Zählung läuft -> … | `backend/tests/test_erp_inventur.py` |
+| INV-004 | MUSS | Für das MVP gilt die sichere Sperrstrategie: für den betroffenen … | `backend/tests/test_erp_inventur.py` |
+| INV-005 | MUSS | Zähler können Einträge per Desktop, Tablet oder Smartphone erfassen. … | `backend/tests/test_erp_inventur.py` |
+| INV-006 | MUSS | Differenz = gezählt – Snapshot-Bestand; Abweichungen werden je … | `backend/tests/test_erp_inventur.py` |
+| INV-007 | MUSS | Nach Freigabe erzeugt nur die Inventurbuchung die entsprechenden … | `backend/tests/test_erp_inventur.py` |
+| INV-008 | MUSS | Nach der Buchung enthält der Inventurbericht Snapshot, Zählmenge, … | `backend/tests/test_erp_inventur.py` |
+| INV-009 | MUSS | Inventurabschluss hebt die Bewegungsblockade kontrolliert auf und … | `backend/tests/test_erp_inventur.py` |
+| INV-010 | SOLL | Nachzählung ab bestimmter Differenz, Blindzählung ohne angezeigten … | `backend/tests/test_erp_inventur.py` |
 | UI-ERP-001 | MUSS | Responsives Design im bestehenden VAMIREO-Stil; Grundfarbe #0069B4, … | noch ohne Test |
 | UI-ERP-002 | MUSS | Start-Dashboard mit Karten für niedrige Bestände, offene … | noch ohne Test |
 | UI-ERP-003 | MUSS | Kernnavigation: Artikel, Lager & Bestände, Lagerbewegungen, … | noch ohne Test |
@@ -240,14 +240,14 @@ gemeinsame Plattform mit VAMIREO.doku und entfallen seit der Herauslösung (ADR 
 | AT-11 | Produktionsauftrag: 10 geplant, 4 teilfertig, später 6. | noch ohne Test |
 | AT-12 | Einkaufsartikel 12 Ist, 5 reserviert, 8 offen, Min 20, Ziel 50, VE 10. | noch ohne Test |
 | AT-13 | Zwei Teillieferungen zu 100 Stück: 30 und 70. | noch ohne Test |
-| AT-14 | Vollinventur über zwei Lager inkl. Nullbestandsartikeln. | noch ohne Test |
-| AT-15 | Inventur Bestand 100, gezählt 96. | noch ohne Test |
-| AT-16 | Bewegung während gesperrtem Zählfenster. | noch ohne Test |
-| AT-17 | Inventurabschlusspost wird zweimal gesendet. | noch ohne Test |
+| AT-14 | Vollinventur über zwei Lager inkl. Nullbestandsartikeln. | `backend/tests/test_erp_inventur.py` |
+| AT-15 | Inventur Bestand 100, gezählt 96. | `backend/tests/test_erp_inventur.py` |
+| AT-16 | Bewegung während gesperrtem Zählfenster. | `backend/tests/test_erp_inventur.py` |
+| AT-17 | Inventurabschlusspost wird zweimal gesendet. | `backend/tests/test_erp_inventur.py` |
 | AT-18 | Benutzer greift auf fremdes Lager oder fremden ERP-Export zu. | `backend/tests/test_erp_buchungen.py` |
 | AT-19 | ERP-Migration und Deployment, danach Doku-Regressionstest. | noch ohne Test |
 | AT-20 | Wiederherstellung auf leerem Testsystem. | noch ohne Test |
-| AT-21 | Inventurprüfung und Buchung durch unberechtigte Rolle. | noch ohne Test |
+| AT-21 | Inventurprüfung und Buchung durch unberechtigte Rolle. | `backend/tests/test_erp_inventur.py` |
 | AT-22 | Material ist reserviert, aber nicht physisch entnommen. | `backend/tests/test_erp_buchungen.py` |
 
 ## 3. Chargenverwaltung

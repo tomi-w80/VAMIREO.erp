@@ -9,9 +9,9 @@
  *   node tools/handbuch-bilder.cjs [http://127.0.0.1:8091] [Zielordner]
  *
  * Die Bilder „angebot-pdf“, „auftragsbestaetigung-pdf“, „bestellung-pdf“, „lieferschein-pdf“,
- * „rechnung-pdf“ und „formular-probedruck“ sind gerenderte PDF-Seiten
- * (pdftoppm -r 110 -jpeg -jpegopt quality=80 -singlefile -f 1 -l 1), keine Bildschirmfotos, und
- * entstehen nicht mit diesem Werkzeug.
+ * „inventurliste-pdf“, „inventurbericht-pdf“, „rechnung-pdf“ und „formular-probedruck“ sind
+ * gerenderte PDF-Seiten (pdftoppm -r 110 -jpeg -jpegopt quality=80 -singlefile -f 1 -l 1), keine
+ * Bildschirmfotos; sie entstehen mit tools/handbuch_pdfbilder.py.
  *
  * Benötigt Playwright mit Chromium. Fotos im hellen Design, 1280 × 800.
  *
@@ -593,6 +593,42 @@ async function step(label, fn) {
   await p.context().close();
 
   // Fachbereiche (ERP-Einstellungen) und Handbuch in der Anwendung
+  // Inventur (0.4.0, Nr. 85): Liste, Anlegen und Ergebnis als Lagerleitung, Zählung als Lager
+  p = await page(b);
+  await login(p, "leo.leitung");
+  await step("inventur-liste", async () => {
+    await nav(p, "Inventur", "Lager & Buchungen");
+    await shot(p, "inventur-liste");
+  });
+  await step("inventur-anlegen", async () => {
+    await nav(p, "Inventur", "Lager & Buchungen");
+    await p.getByRole("button", { name: "Neue Inventur" }).click();
+    const f = p.getByRole("form", { name: "Neue Inventur" });
+    await f.getByLabel("Art").selectOption("partial");
+    await f.getByLabel("FW Fertigwarenlager").check();
+    await f.getByLabel("Kaffee", { exact: true }).check();
+    await f.getByLabel(/Verantwortlich/).fill("Zählteam Versand");
+    await shot(p, "inventur-anlegen");
+  });
+  await step("inventur-ergebnis", async () => {
+    await nav(p, "Inventur", "Lager & Buchungen");
+    await p.getByRole("row").filter({ hasText: "Gebucht" }).getByRole("button", { name: /^IV-/ }).click();
+    await p.waitForTimeout(900);
+    await shot(p, "inventur-ergebnis");
+  });
+  await p.context().close();
+
+  p = await page(b);
+  await login(p, "lisa.lager");
+  await step("inventur-zaehlung", async () => {
+    await nav(p, "Inventur", "Lager & Buchungen");
+    await p.getByRole("row").filter({ hasText: "Zählung" }).getByRole("button", { name: /^IV-/ }).click();
+    await p.waitForTimeout(900);
+    await p.getByRole("heading", { name: "Mengen erfassen" }).scrollIntoViewIfNeeded();
+    await shot(p, "inventur-zaehlung");
+  });
+  await p.context().close();
+
   p = await page(b);
   await login(p, "erik.erp");
   await step("fachbereiche", async () => {

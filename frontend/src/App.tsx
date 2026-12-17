@@ -51,7 +51,7 @@ export type View =
 
 /** Seiten mit breiten Tabellen nutzen die volle Breite (bis 1500 px) statt 1000 px. */
 const WIDE_ADMIN: AdminTab[] = ["users", "directory", "permissions", "audit"];
-const WIDE_ERP: ErpPage[] = ["home", "items", "stock", "journal", "partners", "boms", "proposals", "orders", "receipts", "quotes", "sales-orders", "deliveries", "returns", "invoices", "batches", "production", "production-proposals", "roasting-log"];
+const WIDE_ERP: ErpPage[] = ["home", "items", "stock", "journal", "inventory", "partners", "boms", "proposals", "orders", "receipts", "quotes", "sales-orders", "deliveries", "returns", "invoices", "batches", "production", "production-proposals", "roasting-log"];
 function isWide(view: View): boolean {
   if (view.name === "admin") return WIDE_ADMIN.includes(view.tab);
   if (view.name === "erp") return WIDE_ERP.includes(view.page);
@@ -89,6 +89,7 @@ export const NAV: NavItem[] = [
           { id: "erp:book", label: "Buchen", perms: ["erp.stock.post", "erp.stock.correct"] },
           { id: "erp:stock", label: "Bestände", perms: ["erp.stock.read"] },
           { id: "erp:journal", label: "Bewegungen", perms: ["erp.stock.read"] },
+          { id: "erp:inventory", label: "Inventur", perms: ["erp.stock.read"] },
         ],
       },
       {
@@ -133,6 +134,7 @@ export const NAV: NavItem[] = [
           { id: "erp:catalogs", label: "Einheiten & Gruppen", perms: ["erp.catalogs.manage"] },
           { id: "admin:departments", label: "Fachbereiche", ...ACCESS["departments"] },
           { id: "erp:purchase-settings", label: "Einkauf", perms: ["erp.catalogs.manage"] },
+          { id: "erp:inventory-settings", label: "Inventurschwelle", perms: ["erp.catalogs.manage"] },
           { id: "erp:roasters", label: "Röster", perms: ["erp.catalogs.manage"] },
           { id: "erp:work-groups", label: "Arbeitsgruppen", perms: ["erp.workgroups.manage"] },
           { id: "erp:company", label: "Firmendaten für Belege", perms: ["erp.company.manage"] },

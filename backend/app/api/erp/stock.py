@@ -56,6 +56,7 @@ TYPE_LABELS = {
     "production": "Fertigung",
     "delivery": "Warenausgang",
     "return": "Retoure",
+    "inventory": "Inventurdifferenz",
 }
 NO_SCOPE = [uuid.UUID(int=0)]
 

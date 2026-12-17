@@ -26,6 +26,10 @@ NEW_TABLES = {
     "mail_jobs": "TA §8",
     "kerberos_replay": "TA-SSO22",
     "erp_invoice_attachments": "Nr. 82",
+    "erp_inventories": "Nr. 85",
+    "erp_inventory_warehouses": "Nr. 85",
+    "erp_inventory_item_groups": "Nr. 85",
+    "erp_inventory_lines": "Nr. 85",
 }
 #: Spalten, die es in der Quelle nicht gab: (Tabelle, Spalte) → (Datentyp, Länge, nullbar, Anf.)
 NEW_COLUMNS = {

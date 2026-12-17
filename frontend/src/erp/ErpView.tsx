@@ -7,6 +7,7 @@ import { Journal } from "./Journal";
 import { Stock } from "./Stock";
 import { Catalogs } from "./Catalogs";
 import { Deliveries } from "./Deliveries";
+import { Inventories, InventorySettings } from "./Inventory";
 import { Returns } from "./Returns";
 import { Invoices } from "./Invoices";
 import { ErpHome, type ErpPage } from "./ErpHome";
@@ -28,6 +29,8 @@ const NEEDS: Partial<Record<ErpPage, string[]>> = {
   boms: ["erp.bom.read"],
   stock: ["erp.stock.read"],
   journal: ["erp.stock.read"],
+  inventory: ["erp.stock.read"],
+  "inventory-settings": ["erp.catalogs.manage"],
   book: ["erp.stock.post", "erp.stock.correct"],
   partners: ["erp.partners.read"],
   catalogs: ["erp.catalogs.manage"],
@@ -84,6 +87,10 @@ export function ErpView({
       return <Booking me={me} initial={extra} />;
     case "journal":
       return <Journal />;
+    case "inventory":
+      return <Inventories key={extra ?? "list"} me={me} initial={extra} />;
+    case "inventory-settings":
+      return <InventorySettings />;
     case "partners":
       return <Partners me={me} onImport={can(me, "erp.items.csv", "erp.partners.edit") ? () => onOpen("import", "partners") : undefined} />;
     case "warehouses":

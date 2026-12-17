@@ -23,13 +23,17 @@ from sqlalchemy.orm import Session
 from app import audit
 from app.erp import organic
 from app.erp.models import (
+    INVENTORY_LOCKING,
     ErpBatch,
+    ErpInventory,
+    ErpInventoryWarehouse,
     ErpItem,
     ErpNumberRange,
     ErpProductionReservation,
     ErpStockBalance,
     ErpStockMovement,
     ErpStockMovementLine,
+    ErpWarehouse,
 )
 from app.models import User
 
@@ -154,6 +158,33 @@ def find_idempotent(db: Session, user: User, key: str | None) -> ErpStockMovemen
     ).scalar()
 
 
+def inventory_lock(
+    db: Session, warehouse_ids: set[uuid.UUID], own: uuid.UUID | None = None
+) -> str | None:
+    """Meldung, wenn eines der Lager in einer laufenden Inventur gesperrt ist (INV-004)."""
+    if not warehouse_ids:
+        return None
+    stmt = (
+        select(ErpInventory.number, ErpWarehouse.code)
+        .join(ErpInventoryWarehouse, ErpInventoryWarehouse.inventory_id == ErpInventory.id)
+        .join(ErpWarehouse, ErpWarehouse.id == ErpInventoryWarehouse.warehouse_id)
+        .where(
+            ErpInventory.status.in_(INVENTORY_LOCKING),
+            ErpInventoryWarehouse.warehouse_id.in_(warehouse_ids),
+        )
+        .order_by(ErpInventory.number, ErpWarehouse.code)
+    )
+    if own is not None:
+        stmt = stmt.where(ErpInventory.id != own)
+    row = db.execute(stmt).first()
+    if row is None:
+        return None
+    return (
+        f"Lager {row.code} ist wegen der laufenden Inventur {row.number} gesperrt. "
+        "Buchungen sind erst nach Abschluss oder Abbruch der Inventur möglich."
+    )
+
+
 def post(  # noqa: PLR0913
     db: Session,
     user: User,
@@ -168,13 +199,19 @@ def post(  # noqa: PLR0913
     reverses_id: uuid.UUID | None = None,
     describe: dict | None = None,
     reservation_owner: uuid.UUID | None = None,
+    inventory_id: uuid.UUID | None = None,
 ) -> ErpStockMovement:
     """Bucht einen Beleg. Prüfungen der Eingaben (Rechte, Artikel, Plätze) macht der Aufrufer.
 
     Reservierter Bestand (Fertigungsaufträge) darf durch Auslagern, Umlagern und Verbrauch
-    nicht unterschritten werden – außer durch den Auftrag `reservation_owner` selbst."""
+    nicht unterschritten werden – außer durch den Auftrag `reservation_owner` selbst.
+
+    Lager mit laufender Inventur sind für alle Buchungen gesperrt (INV-004) – außer für die
+    Buchung der Inventur `inventory_id` selbst."""
     if not lines:
         raise StockError("Keine Buchungszeilen.", 422)
+    if message := inventory_lock(db, {line.warehouse_id for line in lines}, inventory_id):
+        raise StockError(message, 409)
     batches = _check_batches(db, lines, movement_type)
     # Biolager (0.37.3, Nr. 68): Bio-Artikel nur ins Biolager, ins Biolager nur Bio-Artikel
     if message := organic.check_lines(db, lines, movement_type):

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ERP_ADMIN, LAGER, VERKAUF, navigiere, pruefeBarrierefreiheit } from "../hilfen";
+import { ERP_ADMIN, LAGER, LEITUNG, VERKAUF, inventurLager, navigiere, pruefeBarrierefreiheit } from "../hilfen";
 
 /*
  * Kurze Abläufe in VAMIREO.erp mit positiven und negativen Fällen. Nur synthetische Namen;
@@ -105,5 +105,72 @@ test.describe("Verkauf", () => {
     page.once("dialog", (d) => void d.accept());
     const loeschen = page.getByRole("button", { name: "Entwurf löschen" });
     if (await loeschen.count()) await loeschen.click();
+  });
+});
+
+test.describe("Lagerleitung", () => {
+  test.use({ storageState: LEITUNG });
+
+  // Inventur (0.4.0, Nr. 85): Erstinventur anlegen, zählen, Vier-Augen-Prinzip, buchen
+  test("Erstinventur: zählen, Vier-Augen-Prinzip, Freigabe durch eine zweite Person", async ({ page, browser }) => {
+    const { code, admin } = await inventurLager(browser, test.info().project.use.baseURL);
+
+    await page.goto("/");
+    await navigiere(page, "Inventur", "Lager & Buchungen");
+    await page.getByRole("button", { name: "Neue Inventur" }).click();
+    const formular = page.getByRole("form", { name: "Neue Inventur" });
+    await formular.getByLabel("Art").selectOption("initial");
+    await formular.getByLabel(`${code} Inventurtest`).check();
+    await formular.getByRole("button", { name: "Anlegen" }).click();
+    const kopf = page.getByRole("heading", { name: /^Inventur IV-/ });
+    await expect(kopf).toBeVisible();
+    const nummer = ((await kopf.textContent()) ?? "").replace("Inventur ", "").trim();
+
+    await page.getByRole("button", { name: "Zählung starten" }).click();
+    await expect(page.getByText("Zählung gestartet – die Lager sind gesperrt.")).toBeVisible();
+    await expect(page.getByRole("link", { name: code, exact: true })).toBeVisible(); // Inventurliste
+    await pruefeBarrierefreiheit(page, "Inventur in der Zählung");
+
+    // Erstinventur: jede bestandsgeführte Position bekommt eine Menge (Buchbestand wird nicht gezeigt)
+    const liste = page.getByRole("list", { name: "Positionen" });
+    const offen = liste.getByRole("button", { name: "Speichern" });
+    await expect(offen.first()).toBeVisible();
+    for (let n = await offen.count(); n > 0; n--) {
+      const zeile = liste.locator("form", { has: page.getByRole("button", { name: "Speichern" }) }).first();
+      await zeile.getByPlaceholder("gezählt").fill("12");
+      await zeile.getByRole("button", { name: "Speichern" }).click();
+      await expect(offen).toHaveCount(n - 1);
+    }
+    await expect(liste.getByRole("listitem").filter({ hasText: `INV-${code}` })).toContainText("Erfasst: 12");
+
+    await page.getByRole("button", { name: "Zur Prüfung übergeben" }).click();
+    await expect(page.getByText("Zur Prüfung übergeben.")).toBeVisible();
+    // Vier-Augen-Prinzip: wer gezählt hat, darf nicht freigeben – in der Oberfläche und auf dem Server
+    await expect(page.getByRole("button", { name: "Freigeben und buchen" })).toBeDisabled();
+    await expect(page.getByText(/Vier-Augen-Prinzip/)).toBeVisible();
+    await pruefeBarrierefreiheit(page, "Inventur in der Prüfung");
+    const offene = await (await admin.request.get("/api/erp/v1/inventories?state=open")).json();
+    const inventur = offene.find((i: { number: string }) => i.number === nummer);
+    const meins = await (await page.request.get("/api/auth/me")).json();
+    const selbst = await page.request.post(`/api/erp/v1/inventories/${inventur.id}/book`, {
+      headers: { "X-CSRF-Token": meins.csrf_token },
+    });
+    expect(selbst.status()).toBe(403);
+
+    // Freigabe durch die ERP-Administration
+    const zweite = await admin.newPage();
+    await zweite.goto("/");
+    await navigiere(zweite, "Inventur", "Lager & Buchungen");
+    await zweite.getByRole("button", { name: nummer, exact: true }).click();
+    await expect(zweite.getByRole("heading", { name: "Differenzliste" })).toBeVisible();
+    zweite.once("dialog", (d) => void d.accept());
+    await zweite.getByRole("button", { name: "Freigeben und buchen" }).click();
+    await expect(zweite.getByText("Inventur gebucht, Bericht festgeschrieben.")).toBeVisible();
+    await expect(zweite.getByRole("heading", { name: "Ergebnis" })).toBeVisible();
+    const bericht = await zweite.request.get((await zweite.getByRole("link", { name: "PDF", exact: true }).getAttribute("href"))!);
+    expect(bericht.status()).toBe(200);
+    expect(bericht.headers()["content-type"]).toContain("application/pdf");
+    await pruefeBarrierefreiheit(zweite, "Gebuchte Inventur");
+    await admin.close();
   });
 });
