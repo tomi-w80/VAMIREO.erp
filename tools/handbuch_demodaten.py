@@ -215,6 +215,7 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
         partner_number="10001",
         name="Weltladen Musterstadt",
         is_customer=True,
+        debtor_account="10001",  # Fibu-Export (0.5.0); das Café hat keins
         street="Markt",
         house_number="3",
         postal_code="06484",
@@ -808,6 +809,7 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
     )
     forms(erik)
     invoices(erik, sven, shop, cafe, blend, note, sales_order, save_delivery)
+    fibu(erik)
     public_invoice(sven, town, blend)
     # Entwurf mit vorgeschlagenen Entnahmen (FIFO/FEFO) für das Café
     cafe_order = sales_order(
@@ -1112,6 +1114,35 @@ def invoices(erik, sven, shop, cafe, blend, note, sales_order, save_delivery) ->
     # zwei gebuchte, noch nicht berechnete Lieferscheine des Cafés (Foto Sammelrechnung)
     posted(cafe, "8")
     posted(cafe, "6")
+
+
+def fibu(erik) -> None:  # noqa: ANN001
+    """Fibu-Export und E-Mail-Texte (0.5.0, Nr. 86): DATEV-Einstellungen, angepasste Vorlage."""
+    call(
+        erik,
+        "PUT",
+        f"{API}/sales/fibu/settings",
+        json={
+            "consultant_number": "1001",
+            "client_number": "1",
+            "account_length": 4,
+            "fiscal_year_start": 1,
+        },
+    )
+    call(
+        erik,
+        "PUT",
+        f"{API}/mail-texts/invoice",
+        json={
+            "subject": "Rechnung {{belegnummer}} – {{firma}}",
+            "body": (
+                "{{anrede}}\n\nanbei erhalten Sie unsere Rechnung {{belegnummer}} über "
+                "{{betrag}} als PDF mit E-Rechnung (ZUGFeRD).{{anlagen}}\n"
+                "Zahlungsbedingung: {{zahlungsbedingung}}\n\n"
+                "Mit freundlichen Grüßen\n{{firma}}"
+            ),
+        },
+    )
 
 
 def line_in(r) -> dict:  # noqa: ANN001

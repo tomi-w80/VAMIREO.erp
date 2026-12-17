@@ -170,6 +170,7 @@ describe("Stammkarte in Reitern", () => {
     expect(target).toHaveTextContent("abweichende Rechnungsanschrift");
     expect(target).toHaveTextContent("Stadtkasse Musterstadt");
     fireEvent.change(screen.getByLabelText(/Leitweg-ID/), { target: { value: "04011000-12345-03" } });
+    fireEvent.change(screen.getByLabelText(/Debitorenkonto/), { target: { value: "10001" } });
 
     // ungespeichert: Hinweis in den Listenreitern
     fireEvent.click(within(tablist).getByRole("tab", { name: /Ansprechpartner/ }));
@@ -188,6 +189,7 @@ describe("Stammkarte in Reitern", () => {
       billing_postal_code: "06480",
       billing_city: "Musterstadt",
       leitweg_id: "04011000-12345-03",
+      debtor_account: "10001",
     });
     expect(screen.queryByText("Ungespeicherte Änderungen")).not.toBeInTheDocument();
   });

@@ -1,6 +1,6 @@
 # Rollen und Rechte
 
-Stand: VAMIREO.erp 0.4.0 (16.12.2026). Quelle: `backend/app/models.py` (Rollen),
+Stand: VAMIREO.erp 0.5.0 (17.12.2026). Quelle: `backend/app/models.py` (Rollen),
 `backend/app/permissions.py` (Rechte-Katalog und Standardwerte), `backend/app/auth/deps.py`,
 `backend/app/erp/access.py` (Lagerzuordnung) und die Router unter `backend/app/api/` und
 `backend/app/api/erp/`. Grundlage: Pflichtenheft §4, ADR 0004, Entscheidungen Nr. 26, 41, 42 und 65
@@ -83,7 +83,7 @@ Spalten: **L** = Lager, **LL** = Lagerleitung, **EA** = ERP-Administration, **ER
 | Stammdaten | `erp.prices.edit` | Preise pflegen, auch Material- und Lohnanteil | – | ✔ | ✔ | – | ✔ |
 | Stammdaten | `erp.partners.read` | Kunden und Lieferanten ansehen | – | ✔ | ✔ | ✔ | ✔ |
 | Stammdaten | `erp.partners.edit` | Kunden und Lieferanten pflegen, auch Ansprechpartner | – | ✔ | ✔ | – | ✔ |
-| Stammdaten | `erp.catalogs.manage` | Einheiten, Artikel- und Preisgruppen pflegen | – | ✔ | ✔ | – | – |
+| Stammdaten | `erp.catalogs.manage` | Einheiten, Artikel- und Preisgruppen, Steuersätze (mit DATEV-BU-Schlüssel) und E-Mail-Texte der Belege pflegen | – | ✔ | ✔ | – | – |
 | Stammdaten | `erp.workgroups.manage` | Arbeitsgruppen mit Kostenstelle pflegen | – | – | ✔ | – | – |
 | Lager | `erp.warehouses.manage` | Standorte, Lager und Lagerplätze pflegen | – | – | ✔ | – | – |
 | Lager | `erp.warehouses.all` | Alle Lager sehen (ohne Lagerzuordnung) | – | ✔ | ✔ | ✔ | – |
@@ -128,6 +128,8 @@ Spalten: **L** = Lager, **LL** = Lagerleitung, **EA** = ERP-Administration, **ER
 | Rechnungen | `erp.invoices.read` | Rechnungen, Gutschriften und Stornorechnungen ansehen und drucken | – | ✔ | ✔ | ✔ | ✔ |
 | Rechnungen | `erp.invoices.edit` | Rechnungen und Gutschriften anlegen, ändern, ausgeben und versenden | – | – | – | – | ✔ |
 | Rechnungen | `erp.invoices.cancel` | Ausgegebene Rechnungen und Gutschriften stornieren (Stornorechnung) | – | – | – | – | ✔ |
+| Rechnungen | `erp.fibu.read` | Fibu-Exporte ansehen und Dateien herunterladen (Nr. 86) | – | ✔ | ✔ | ✔ | – |
+| Rechnungen | `erp.fibu.export` | Rechnungen an die Fibu exportieren (DATEV), Export einrichten und Läufe zurücknehmen (Nr. 86) | – | ✔ | ✔ | – | – |
 
 ¹ Wirkt nur in den sichtbaren Lagern (Abschnitt 5). ² Nur, wenn alle betroffenen Lager sichtbar sind. ³ Vier-Augen-Prinzip:
 Wer in der Inventur gezählt hat, darf sie nicht freigeben (Nr. 85).

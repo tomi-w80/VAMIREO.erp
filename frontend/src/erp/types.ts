@@ -174,6 +174,7 @@ export type Partner = {
   billing_district?: string | null;
   /** öffentliche Auftraggeber: XRechnung (Nr. 60 E2) */
   leitweg_id?: string | null;
+  debtor_account?: string | null;
   payment_terms_id: string | null;
   shipping_terms_id: string | null;
   payment_method_id: string | null;
@@ -733,6 +734,8 @@ export type TaxRate = {
   name: string;
   rate: string;
   code: string | null;
+  /** DATEV-BU-Schlüssel für den Fibu-Export (0.5.0, Nr. 86) */
+  datev_bu_key?: string | null;
   is_active: boolean;
   usage: number;
 };

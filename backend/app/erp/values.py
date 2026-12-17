@@ -49,3 +49,19 @@ def clean_leitweg_id(value: str | None) -> str | None:
     if int(digits) % 97 != 1:
         raise ValueError("Die Prüfziffer der Leitweg-ID stimmt nicht.")
     return value
+
+
+#: Debitorenkonto in der Fibu (Nr. 86): nur Ziffern, ohne führende Null, höchstens 9 Stellen
+DEBTOR_RE = re.compile(r"^[1-9][0-9]{3,8}$")
+
+
+def clean_debtor_account(value: str | None) -> str | None:
+    """Debitorenkonto als Text (führende Leerzeichen weg); leer bedeutet „nicht gesetzt“."""
+    if value is None:
+        return None
+    value = value.strip()
+    if not value:
+        return None
+    if not DEBTOR_RE.match(value):
+        raise ValueError("Debitorenkonto: nur Ziffern, 4 bis 9 Stellen, nicht mit 0 beginnend.")
+    return value

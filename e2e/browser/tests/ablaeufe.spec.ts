@@ -111,6 +111,20 @@ test.describe("Verkauf", () => {
 test.describe("Lagerleitung", () => {
   test.use({ storageState: LEITUNG });
 
+  // Fibu-Export (0.5.0, Nr. 86): einrichten und prüfen – ohne Lauf, damit keine Belege markiert werden
+  test("Fibu-Export: DATEV-Einstellungen speichern und Zeitraum prüfen", async ({ page }) => {
+    await page.goto("/");
+    await navigiere(page, "Fibu-Export", "Auftragsbearbeitung");
+    await expect(page.getByRole("heading", { name: "Fibu-Export (DATEV)" })).toBeVisible();
+    await page.getByLabel("Beraternummer").fill("1001");
+    await page.getByLabel("Mandantennummer").fill("4711");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("Einstellungen gespeichert.")).toBeVisible();
+    await page.getByRole("button", { name: "Prüfen" }).click();
+    await expect(page.getByText(/Beleg\(e\) mit \d+ Buchung\(en\) bereit/)).toBeVisible();
+    await pruefeBarrierefreiheit(page, "Fibu-Export mit Vorschau");
+  });
+
   // Inventur (0.4.0, Nr. 85): Erstinventur anlegen, zählen, Vier-Augen-Prinzip, buchen
   test("Erstinventur: zählen, Vier-Augen-Prinzip, Freigabe durch eine zweite Person", async ({ page, browser }) => {
     const { code, admin } = await inventurLager(browser, test.info().project.use.baseURL);

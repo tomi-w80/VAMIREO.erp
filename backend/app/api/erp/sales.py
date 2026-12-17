@@ -20,6 +20,7 @@ from app import audit
 from app.api.erp.common import Num, conflict, not_found, text_fields
 from app.auth.deps import DbSession
 from app.erp import forms as F
+from app.erp import mail_texts as MT
 from app.erp import sales as S
 from app.erp import sales_mail as M
 from app.erp import stock as core
@@ -1114,6 +1115,44 @@ def quote_pdf(quote_id: uuid.UUID, user: SalesRead, db: DbSession) -> Response:
 class SendIn(BaseModel):
     #: abweichende Empfängeradresse; leer = Ansprechpartner, sonst Kunde
     to: str | None = Field(default=None, max_length=254)
+    #: Betreff und Text für diesen Versand; leer = aus der Vorlage (Nr. 86)
+    subject: str | None = Field(default=None, max_length=MT.T.MAX_SUBJECT)
+    body: str | None = Field(default=None, max_length=MT.T.MAX_BODY)
+
+
+class MailDraftOut(BaseModel):
+    """Vorbelegung des Versanddialogs (Nr. 86)."""
+
+    to: str | None
+    subject: str
+    body: str
+
+
+def _quote_values(db: Session, quote: ErpQuote) -> MT.Values:
+    partner = db.get(ErpPartner, quote.partner_id)
+    return MT.Values(
+        number=quote.quote_number,
+        day=quote.quote_date,
+        partner=partner.name if partner else "",
+        contact=quote.contact_name,
+        firm=S.company(db).get("name"),
+    )
+
+
+@router.get(
+    "/quotes/{quote_id}/mail-draft",
+    response_model=MailDraftOut,
+    summary="Vorbelegung für den Versand eines Angebots",
+)
+def quote_mail_draft(quote_id: uuid.UUID, actor: QuotesEdit, db: DbSession) -> MailDraftOut:
+    quote = _quote(db, quote_id)
+    if quote.status == "draft":
+        raise conflict("Ein Entwurf wird nicht versendet – bitte zuerst ausgeben.")
+    partner = db.get(ErpPartner, quote.partner_id)
+    subject, text = MT.render(db, "quote", _quote_values(db, quote))
+    return MailDraftOut(
+        to=M.default_recipient(db, partner, quote.contact_id), subject=subject, body=text
+    )
 
 
 @router.post(
@@ -1126,6 +1165,7 @@ def send_quote(quote_id: uuid.UUID, body: SendIn, actor: QuotesEdit, db: DbSessi
         raise conflict("Ein Entwurf wird nicht versendet – bitte zuerst ausgeben.")
     partner = db.get(ErpPartner, quote.partner_id)
     to = body.to or M.default_recipient(db, partner, quote.contact_id)
+    subject, text = MT.compose(db, "quote", _quote_values(db, quote), body.subject, body.body)
     try:
         M.send(
             db,
@@ -1134,8 +1174,8 @@ def send_quote(quote_id: uuid.UUID, body: SendIn, actor: QuotesEdit, db: DbSessi
             document_id=quote.id,
             revision=None,
             to=to,
-            subject=f"Angebot {quote.quote_number}",
-            body=M.body_text(db, "unser Angebot", quote.quote_number, quote.contact_name),
+            subject=subject,
+            body=text,
             filename=f"Angebot-{quote.quote_number}.pdf",
             pdf=_quote_pdf(db, actor, quote),
         )

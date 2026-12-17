@@ -27,6 +27,7 @@ from app.api.erp.invoices import InvoiceRefOut, refs
 from app.api.erp.sales import (
     LineIn,
     LineOut,
+    MailDraftOut,
     MailOut,
     MoneyField,
     PercentField,
@@ -45,6 +46,7 @@ from app.erp import bom as BOM
 from app.erp import delivery as D
 from app.erp import forms as F
 from app.erp import invoices as I
+from app.erp import mail_texts as MT
 from app.erp import purchase as P
 from app.erp import returns as R
 from app.erp import sales as S
@@ -1519,6 +1521,42 @@ def order_pdf(
     )
 
 
+def _order_values(db: Session, order: ErpSalesOrder, shown: int) -> MT.Values:
+    partner = db.get(ErpPartner, order.partner_id)
+    return MT.Values(
+        number=order.order_number,
+        day=order.order_date,
+        partner=partner.name if partner else "",
+        contact=order.contact_name,
+        firm=S.company(db).get("name"),
+        revision=shown,
+    )
+
+
+def _sendable_order(order: ErpSalesOrder) -> None:
+    if order.status != "confirmed":
+        raise conflict(
+            "Versendet wird nur ein bestätigter Auftrag – bitte zuerst bestätigen."
+            if order.status == "draft"
+            else "Ein stornierter Auftrag wird nicht versendet."
+        )
+
+
+@router.get(
+    "/orders/{order_id}/mail-draft",
+    response_model=MailDraftOut,
+    summary="Vorbelegung für den Versand einer Auftragsbestätigung",
+)
+def order_mail_draft(order_id: uuid.UUID, actor: OrdersEdit, db: DbSession) -> MailDraftOut:
+    order = _order(db, order_id)
+    _sendable_order(order)
+    partner = db.get(ErpPartner, order.partner_id)
+    subject, text = MT.render(db, "order", _order_values(db, order, order.revision))
+    return MailDraftOut(
+        to=M.default_recipient(db, partner, order.contact_id), subject=subject, body=text
+    )
+
+
 @router.post(
     "/orders/{order_id}/send",
     response_model=OrderDetail,
@@ -1528,17 +1566,12 @@ def send_order(order_id: uuid.UUID, body: SendIn, actor: OrdersEdit, db: DbSessi
     """Nur bestätigte Aufträge; gesendet wird die gültige Fassung. Jeder Versuch wird
     protokolliert."""
     order = _order(db, order_id)
-    if order.status != "confirmed":
-        raise conflict(
-            "Versendet wird nur ein bestätigter Auftrag – bitte zuerst bestätigen."
-            if order.status == "draft"
-            else "Ein stornierter Auftrag wird nicht versendet."
-        )
+    _sendable_order(order)
     content, shown, _ = _pdf(db, actor, order, None)
     partner = db.get(ErpPartner, order.partner_id)
-    subject = f"Auftragsbestätigung {order.order_number}"
-    if shown > 1:
-        subject += f" ({shown}. Fassung)"
+    subject, text = MT.compose(
+        db, "order", _order_values(db, order, shown), body.subject, body.body
+    )
     try:
         M.send(
             db,
@@ -1548,12 +1581,7 @@ def send_order(order_id: uuid.UUID, body: SendIn, actor: OrdersEdit, db: DbSessi
             revision=shown,
             to=body.to or M.default_recipient(db, partner, order.contact_id),
             subject=subject,
-            body=M.body_text(
-                db,
-                "unsere Auftragsbestätigung" + (f" ({shown}. Fassung)" if shown > 1 else ""),
-                order.order_number,
-                order.contact_name,
-            ),
+            body=text,
             filename=f"Auftragsbestaetigung-{order.order_number}-{shown}.pdf",
             pdf=content,
         )

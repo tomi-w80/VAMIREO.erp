@@ -83,6 +83,7 @@ const ERP_SEITEN: [string, string, [string, string][]][] = [
       ["Bestellungen", "Einkauf"],
       ["Bestellvorschläge", "Einkauf"],
       ["Wareneingang", "Einkauf"],
+      ["Fibu-Export", "Auftragsbearbeitung"],
     ],
   ],
   [
@@ -111,6 +112,7 @@ const ERP_SEITEN: [string, string, [string, string][]][] = [
       ["Textbausteine", "Einstellungen"],
       ["Lagerzuordnung", "Einstellungen"],
       ["Inventurschwelle", "Einstellungen"],
+      ["E-Mail-Texte", "Einstellungen"],
     ],
   ],
 ];

@@ -248,7 +248,11 @@ def current(db: Session, key: str) -> tuple[str, str, bool]:
 
 
 def validate(key: str, subject: str, body: str) -> None:
-    template = TEMPLATES[key]
+    check(TEMPLATES[key], subject, body)
+
+
+def check(template: Template, subject: str, body: str) -> None:
+    """Betreff und Text einer Vorlage prüfen (auch für die Belegvorlagen in VAMIREO.erp)."""
     if not subject.strip() or len(subject) > MAX_SUBJECT:
         raise TemplateError(f"Der Betreff muss 1 bis {MAX_SUBJECT} Zeichen lang sein.")
     if "\n" in subject or "\r" in subject:
@@ -281,6 +285,16 @@ def reset(db: Session, key: str, actor) -> None:  # noqa: ANN001
 def _mask(value: str, *, single_line: bool) -> str:
     value = _CONTROL.sub("", value.replace("\r", ""))
     return " ".join(value.split()) if single_line else value
+
+
+def mask_line(value: str) -> str:
+    """Freitext für eine Kopfzeile (Betreff): ohne Steuerzeichen und Zeilenumbrüche."""
+    return _mask(value, single_line=True)
+
+
+def mask_text(value: str) -> str:
+    """Freitext für den Text einer E-Mail: ohne Steuerzeichen, Zeilenumbrüche bleiben."""
+    return _mask(value, single_line=False)
 
 
 def fill(subject: str, body: str, values: dict[str, str]) -> tuple[str, str]:

@@ -230,6 +230,7 @@ Seit der Grundmigration hinzugekommen:
 | 0002 | 0.3.0 | `erp_invoice_attachments`: Begleitpapiere zur Rechnung (Name, Typ, Größe, Prüfsumme, Reihenfolge; Datei im Volume `files`). |
 | 0003 | 0.3.2 | `erp_price_groups.is_default`; `contra_account` und `cost_center` an `erp_item_prices` und `erp_invoice_lines`. |
 | 0004 | 0.4.0 | Inventur: `erp_inventories` (Kopf mit Nummer, Art, Stichtag, Zustand, festgeschriebenem Bericht und Prüfsumme), `erp_inventory_warehouses` und `erp_inventory_item_groups` (Umfang), `erp_inventory_lines` (Buchbestand, gezählte Menge, Kommentar, Zähler, Nachzählung, Fund, Hinweiswert); Buchungsart `inventory` in `erp_stock_movements`; Rechte „Inventur durchführen“ und „Inventur freigeben“. |
+| 0005 | 0.5.0 | Fibu-Export: `erp_partners.debtor_account` (Debitorenkonto, Text), `erp_tax_rates.datev_bu_key`, Tabelle `erp_fibu_exports` (Exportlauf mit Zeitraum, Anzahlen, Saldo, Datei und Prüfsumme), `erp_invoices.fibu_export_id`; Rechte „Fibu-Exporte ansehen“ und „An die Fibu exportieren“. E-Mail-Texte und DATEV-Einstellungen liegen in `app_settings`. |
 
 
 Nur als neue Alembic-Migration mit Up und Down (`cd backend && alembic revision -m "…"`). Die

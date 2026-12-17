@@ -19,11 +19,11 @@ VAMIREO.erp startet mit leerer Datenbank.
 
 ## Status
 
-**Version 0.4.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.5.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Abnahme ([`docs/ABNAHME.md`](docs/ABNAHME.md)), geplant ab 01.01.2027
 ([`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md)).
 
-Vorhanden in 0.4.0:
+Vorhanden in 0.5.0:
 
 - Alle ERP-Funktionen wie in VAMIREO 0.37.5: Artikel, Lager und Lagerplätze, Buchen, Bestände,
   Bewegungen, Stücklisten, Kunden und Lieferanten, Preise, Bestellvorschläge, Bestellungen,
@@ -37,6 +37,10 @@ Vorhanden in 0.4.0:
 - Inventur als Voll-, Teil- oder Erstinventur: Inventurliste je Lager (PDF), blinde Erfassung auch
   auf Tablet und Telefon, Sperre der Lager während der Zählung, Prüfung mit Pflichtkommentar und
   Nachzählung, Freigabe nach dem Vier-Augen-Prinzip, Inventurbericht als PDF und CSV
+- E-Mail-Texte der Belege als Vorlagen je Belegart, beim Senden vorbelegt und für den einzelnen
+  Versand änderbar
+- Fibu-Export der Ausgangsrechnungen als DATEV-Buchungsstapel: Debitorenkonto am Kunden,
+  BU-Schlüssel am Steuersatz, Vorschau mit Problemen, Exportläufe ohne doppelten Export
 - Übergang in den Echtbetrieb ohne Neuinstallation: `scripts/fachdaten-entfernen` entfernt die
   Probedaten und Demokonten, Einstellungen, Konten und Kataloge bleiben
 - Nur mit Verbindung: Ohne Verbindung zum Server erscheint ein Hinweis; keine Offline-Funktion

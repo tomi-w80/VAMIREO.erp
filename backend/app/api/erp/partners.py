@@ -21,7 +21,7 @@ from app.erp.models import (
     ErpPartnerTerm,
     ErpPriceGroup,
 )
-from app.erp.values import NUMBER_RE, clean_leitweg_id
+from app.erp.values import NUMBER_RE, clean_debtor_account, clean_leitweg_id
 from app.permissions import Perm
 
 router = APIRouter(tags=["ERP – Geschäftspartner"])
@@ -68,6 +68,8 @@ class PartnerOut(BaseModel):
     billing_city: str | None = None
     billing_district: str | None = None
     leitweg_id: str | None = None
+    #: Debitorenkonto für den DATEV-Export (Nr. 86)
+    debtor_account: str | None = None
     payment_terms_id: uuid.UUID | None
     shipping_terms_id: uuid.UUID | None
     payment_method_id: uuid.UUID | None
@@ -103,6 +105,8 @@ class PartnerIn(BaseModel):
     billing_district: str | None = Field(default=None, max_length=100)
     #: öffentliche Auftraggeber: XRechnung (Nr. 60 E2)
     leitweg_id: str | None = Field(default=None, max_length=46)
+    #: Debitorenkonto in der Fibu (DATEV, Nr. 86) – Text, nur Ziffern
+    debtor_account: str | None = Field(default=None, max_length=20)
     #: nur Einträge aus dem Katalog „Konditionen“ (Nr. 45)
     payment_terms_id: uuid.UUID | None = None
     shipping_terms_id: uuid.UUID | None = None
@@ -131,6 +135,7 @@ class PartnerIn(BaseModel):
         *BILLING_FIELDS,
     )
     _leitweg = field_validator("leitweg_id")(clean_leitweg_id)
+    _debtor = field_validator("debtor_account")(clean_debtor_account)
 
     @model_validator(mode="after")
     def _check(self) -> "PartnerIn":

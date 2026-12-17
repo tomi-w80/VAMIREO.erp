@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api, formatDate, formatDateTime } from "../api";
 import { useSubmit } from "../components/admin/common";
 import { ItemPicker } from "./Boms";
+import { useMailText } from "./MailText";
 import {
   fmtMoney,
   fmtNum,
@@ -724,6 +725,7 @@ export function MailPanel<T>({
   sendUrl,
   onSent,
   note,
+  draftUrl,
 }: {
   id: string;
   /** z. B. „Angebot“ */
@@ -734,9 +736,12 @@ export function MailPanel<T>({
   sendUrl: string;
   onSent: (result: T) => void;
   note?: string;
+  /** Vorbelegung von Betreff und Text (Vorgabe: …/mail-draft statt …/send) */
+  draftUrl?: string;
 }) {
   const [to, setTo] = useState(defaultTo ?? "");
   const send = useSubmit();
+  const text = useMailText(id, draftUrl ?? sendUrl.replace(/\/send$/, "/mail-draft"));
   const log = mails ?? [];
   if (!canSend && log.length === 0) return null;
   return (
@@ -755,9 +760,11 @@ export function MailPanel<T>({
                   body: {
                     to:
                       trimmed && trimmed !== (defaultTo ?? "") ? trimmed : null,
+                    ...text.payload(),
                   },
                 }),
               );
+              text.reset();
             }, `${what} per E-Mail versendet.`);
           }}
         >
@@ -775,8 +782,9 @@ export function MailPanel<T>({
             onChange={(e) => setTo(e.target.value)}
           />
           {note && <p className="field-hint">{note}</p>}
+          {text.fields}
           <div>
-            <button type="submit" disabled={send.busy || !to.trim()}>
+            <button type="submit" disabled={send.busy || !to.trim() || text.invalid}>
               {log.some((m) => m.status === "ok")
                 ? "Erneut per E-Mail senden"
                 : "Per E-Mail senden"}

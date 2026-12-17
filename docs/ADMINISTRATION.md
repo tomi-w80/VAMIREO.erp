@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.4.0 · 16.12.2026
+Stand: Version 0.5.0 · 17.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -517,14 +517,15 @@ Damit geht die Probeinstallation in den Echtbetrieb, ohne alles neu einzurichten
 - **Entfernt:** Artikel mit Preisen und Stücklisten, Kunden und Lieferanten, Standorte, Lager,
   Lagerplätze und Lagerzuordnungen, Bestände und Buchungen, Bestellungen und Wareneingänge mit
   Lieferpapieren, Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen mit Begleitpapieren,
-  Chargen, Fertigungsaufträge, Inventuren mit Berichten, Formulare für Belege und die Firmendaten
-  für Belege. Die
+  Chargen, Fertigungsaufträge, Inventuren mit Berichten, Fibu-Exportläufe, Formulare für Belege und
+  die Firmendaten für Belege. Die
   Nummernkreise beginnen wieder bei 1. Dazu die Demokonten `demo.admin`, `erik.erp`,
   `leo.leitung`, `lisa.lager`, `sven.verkauf` und `rita.revision`.
 - **Bleibt:** alle Einstellungen in sys (Organisation, Logo, Links, Anbindungen, E-Mail), die
   eigenen Konten mit Rollen und Zwei-Faktor, die Rechte, die Fachbereiche, die ERP-Kataloge
   (Einheiten, Steuersätze, Zahlungsbedingungen, Textbausteine, Buchungsgründe, Chargentypen,
-  Preisgruppen, Arbeitsgruppen, Artikelgruppen, Maschinen) und das Audit-Protokoll.
+  Preisgruppen, Arbeitsgruppen, Artikelgruppen, Maschinen), die E-Mail-Texte für Belege, die
+  DATEV-Einstellungen und das Audit-Protokoll.
 - Ohne Bestätigung zeigt der Befehl nur an, was entfernt würde. Das Skript verlangt die Eingabe
   „LÖSCHEN“ und sichert vorher. Ein Eintrag `fachdaten.removed` im Audit-Protokoll hält fest,
   wer es wann ausgeführt hat und wie viele Datensätze entfernt wurden – ohne Namen.
@@ -554,6 +555,26 @@ Damit geht die Probeinstallation in den Echtbetrieb, ohne alles neu einzurichten
 - **Audit-Protokoll:** Anlegen, Start, Übergabe, Nachzählung, Buchung und Abbruch mit Nummer und
   Anzahlen – ohne Artikeltexte oder Kommentare.
 
+## B15. Fibu-Export und E-Mail-Texte (0.5.0, Nr. 86)
+
+- **Rechte:** „Fibu-Exporte ansehen“ (`erp.fibu.read`; vorbelegt Lagerleitung,
+  ERP-Administration, ERP-Revision) und „An die Fibu exportieren“ (`erp.fibu.export`; vorbelegt
+  Lagerleitung, ERP-Administration) – Einrichten, Exportlauf anlegen und zurücknehmen. Die
+  E-Mail-Texte pflegt, wer „Kataloge pflegen“ hat.
+- **Einrichtung:** erp → Auftragsbearbeitung → Fibu-Export → **DATEV-Einstellungen** (Berater- und
+  Mandantennummer, Sachkontenlänge, Beginn des Wirtschaftsjahres); dazu das Debitorenkonto je Kunde,
+  Gegenkonto (und Kostenstelle) am Verkaufspreis und gegebenenfalls BU-Schlüssel je Steuersatz
+  (Benutzerhandbuch Kapitel 18 und 21). Die Angaben gehören nicht ins Repository und nicht in die
+  `.env`; sie stehen nur in der Datenbank.
+- **Format:** DATEV-Buchungsstapel EXTF, Version 700, Formatversion 13; Semikolon, Windows-1252,
+  Zeilenende CRLF; Konto = Debitor, Gegenkonto = Erlöskonto, Umsatz brutto; ohne Festschreibung.
+  Lassen Sie die erste Datei von der Fibu bzw. Steuerberatung zur Probe einlesen (Abnahme M13).
+- **Speicherung:** Jede Exportdatei liegt mit SHA-256-Prüfsumme in der Datenbank und ist damit Teil
+  der Datensicherung (B12). Ein zurückgenommener Lauf löscht seine Datei.
+- **Audit-Protokoll:** `erp.fibu.settings_changed`, `erp.fibu.exported` (Nummer, Anzahl Belege und
+  Buchungen, übersprungene Belege, Saldo), `erp.fibu.downloaded`, `erp.fibu.reverted`,
+  `erp.mail_text.changed` und `erp.mail_text.reset` – ohne Kundennamen und ohne Mailtexte.
+
 # Anhang
 
 ## Hilfe
@@ -563,6 +584,9 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.0** – Neues Kapitel B15 „Fibu-Export und E-Mail-Texte“ (Rechte, Einrichtung,
+  Format, Speicherung, Audit); B13: Fibu-Exportläufe werden mit entfernt, E-Mail-Texte und
+  DATEV-Einstellungen bleiben.
 - **Version 0.4.0** – Neues Kapitel B14 „Inventur“ (Rechte, Inventurschwelle, Sperre,
   Erstinventur zum Start, Bericht, Audit); B13: Inventuren werden mit entfernt.
 - **Version 0.3.2** – Keine inhaltliche Änderung; das Update führt die Migration 0003 aus und

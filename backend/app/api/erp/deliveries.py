@@ -18,11 +18,12 @@ from sqlalchemy.orm import Session
 
 from app.api.erp.common import Num, conflict, not_found, text_fields
 from app.api.erp.invoices import InvoiceRefOut, refs
-from app.api.erp.sales import MailOut, SendIn, _names, _partner_label, mail_list
+from app.api.erp.sales import MailDraftOut, MailOut, SendIn, _names, _partner_label, mail_list
 from app.auth.deps import DbSession
 from app.erp import delivery as D
 from app.erp import forms as F
 from app.erp import invoices as I
+from app.erp import mail_texts as MT
 from app.erp import purchase as P
 from app.erp import returns as R
 from app.erp import sales as S
@@ -858,6 +859,41 @@ def delivery_pdf(
     )
 
 
+def _note_values(db: Session, note: ErpDeliveryNote) -> MT.Values:
+    partner = db.get(ErpPartner, note.partner_id)
+    return MT.Values(
+        number=note.delivery_number,
+        day=note.delivery_date,
+        partner=partner.name if partner else "",
+        contact=note.contact_name,
+        firm=S.company(db).get("name"),
+    )
+
+
+def _sendable_note(note: ErpDeliveryNote) -> None:
+    if note.status != "posted":
+        raise conflict(
+            "Versendet wird nur ein gebuchter Lieferschein."
+            if note.status == "draft"
+            else "Ein stornierter Lieferschein wird nicht versendet."
+        )
+
+
+@router.get(
+    "/deliveries/{delivery_id}/mail-draft",
+    response_model=MailDraftOut,
+    summary="Vorbelegung für den Versand eines Lieferscheins",
+)
+def delivery_mail_draft(delivery_id: uuid.UUID, actor: DeliveryEdit, db: DbSession) -> MailDraftOut:
+    note = _note(db, delivery_id)
+    _sendable_note(note)
+    partner = db.get(ErpPartner, note.partner_id)
+    subject, text = MT.render(db, "delivery", _note_values(db, note))
+    return MailDraftOut(
+        to=M.default_recipient(db, partner, note.contact_id), subject=subject, body=text
+    )
+
+
 @router.post(
     "/deliveries/{delivery_id}/send",
     response_model=DeliveryDetail,
@@ -867,14 +903,10 @@ def send_delivery(
     delivery_id: uuid.UUID, body: SendIn, actor: DeliveryEdit, db: DbSession
 ) -> DeliveryDetail:
     note = _note(db, delivery_id)
-    if note.status != "posted":
-        raise conflict(
-            "Versendet wird nur ein gebuchter Lieferschein."
-            if note.status == "draft"
-            else "Ein stornierter Lieferschein wird nicht versendet."
-        )
+    _sendable_note(note)
     content = _pdf(db, actor, note, packing=False)
     partner = db.get(ErpPartner, note.partner_id)
+    subject, text = MT.compose(db, "delivery", _note_values(db, note), body.subject, body.body)
     try:
         M.send(
             db,
@@ -883,8 +915,8 @@ def send_delivery(
             document_id=note.id,
             revision=None,
             to=body.to or M.default_recipient(db, partner, note.contact_id),
-            subject=f"Lieferschein {note.delivery_number}",
-            body=M.body_text(db, "unseren Lieferschein", note.delivery_number, note.contact_name),
+            subject=subject,
+            body=text,
             filename=f"Lieferschein-{note.delivery_number}.pdf",
             pdf=content,
         )

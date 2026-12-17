@@ -16,6 +16,7 @@ import {
   type Me,
 } from "../api";
 import { Section, useSubmit } from "../components/admin/common";
+import { useMailText } from "./MailText";
 import { qty, SourceList } from "./Planning";
 import {
   NewPurchaseOrder,
@@ -696,6 +697,7 @@ function OrderView({
   const [dates, setDates] = useState<Record<string, string>>({});
   const send = useSubmit();
   const other = useSubmit();
+  const mailText = useMailText("ord-mail", `${PURCHASE}/orders/${id}/mail-draft`);
 
   const load = useCallback(() => {
     api<OrderDetail>(`${PURCHASE}/orders/${id}`)
@@ -988,10 +990,14 @@ function OrderView({
                       `${PURCHASE}/orders/${order.id}/send`,
                       {
                         method: "POST",
-                        body: { to: otherAddress ? recipient : null },
+                        body: {
+                          to: otherAddress ? recipient : null,
+                          ...mailText.payload(),
+                        },
                       },
                     ),
                   );
+                  mailText.reset();
                 } finally {
                   load();
                 }
@@ -1011,11 +1017,12 @@ function OrderView({
               maxLength={254}
               onChange={(e) => setTo(e.target.value)}
             />
+            {mailText.fields}
             <div>
               <button
                 type="submit"
                 className="primary"
-                disabled={send.busy || !recipient}
+                disabled={send.busy || !recipient || mailText.invalid}
               >
                 {order.mail_status === "error"
                   ? "Versand erneut versuchen"

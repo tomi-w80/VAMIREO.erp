@@ -5,7 +5,8 @@ der übernommenen Tabellen, ausgelesen aus einer Datenbank mit allen Migrationen
 ``erp_*`` und die Kerntabellen). Zulässige Abweichungen sind nur die Warteschlange ``mail_jobs``
 (TA §8), die Wiederholungssperre der Windows-Anmeldung ``kerberos_replay`` (TA-SSO22) und die
 Spalten der Zwei-Faktor-Anmeldung (TA-P02) – alle aus VAMIREO.doku übernommen –, die Begleitpapiere
-(Nr. 82) sowie Standard-Preisgruppe, Gegenkonto und Kostenstelle (Nr. 84).
+(Nr. 82) sowie Standard-Preisgruppe, Gegenkonto und Kostenstelle (Nr. 84),
+die Inventur (Nr. 85) und der DATEV-Export (Nr. 86).
 """
 
 import json
@@ -30,6 +31,7 @@ NEW_TABLES = {
     "erp_inventory_warehouses": "Nr. 85",
     "erp_inventory_item_groups": "Nr. 85",
     "erp_inventory_lines": "Nr. 85",
+    "erp_fibu_exports": "Nr. 86",
 }
 #: Spalten, die es in der Quelle nicht gab: (Tabelle, Spalte) → (Datentyp, Länge, nullbar, Anf.)
 NEW_COLUMNS = {
@@ -44,6 +46,9 @@ NEW_COLUMNS = {
     ("erp_item_prices", "cost_center"): ("character varying", 20, "YES", "Nr. 84"),
     ("erp_invoice_lines", "contra_account"): ("character varying", 20, "YES", "Nr. 84"),
     ("erp_invoice_lines", "cost_center"): ("character varying", 20, "YES", "Nr. 84"),
+    ("erp_partners", "debtor_account"): ("character varying", 20, "YES", "Nr. 86"),
+    ("erp_tax_rates", "datev_bu_key"): ("character varying", 4, "YES", "Nr. 86"),
+    ("erp_invoices", "fibu_export_id"): ("uuid", None, "YES", "Nr. 86"),
 }
 
 

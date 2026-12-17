@@ -29,7 +29,7 @@ from app.erp.models import (
     ErpTaxRate,
     ErpUnit,
 )
-from app.erp.values import FORMULA_PREFIXES, NUMBER_RE, parse_decimal
+from app.erp.values import FORMULA_PREFIXES, NUMBER_RE, clean_debtor_account, parse_decimal
 from app.stammdaten.csv_parser import decode, detect_delimiter, normalize_header
 
 MAX_ROWS = 20000
@@ -365,6 +365,13 @@ PARTNER_COLUMNS = (
         aliases=("versandbedingungen", "lieferbedingung"),
     ),
     Column("payment_method_id", "Zahlungsart", "term:payment_method"),
+    Column(
+        "debtor_account",
+        "Debitorenkonto",
+        "text",
+        20,
+        ("debitor", "debitorennummer", "debitorennr", "personenkonto"),
+    ),
     Column("note", "Bemerkung", "text", 2000),
 )
 #: Für Dateien ohne Spalte „Kunde“/„Lieferant“: Art der Partner beim Import wählen (Nr. 45)
@@ -383,6 +390,12 @@ def _evaluate_partner(db: Session, row: Row, today: date) -> None:
     email = row.values.get("email")
     if email and ("@" not in email or " " in email):
         row.errors.append("E-Mail-Adresse ungültig.")
+    debtor = row.values.get("debtor_account")
+    if debtor:
+        try:
+            row.values["debtor_account"] = clean_debtor_account(debtor)
+        except ValueError as exc:
+            row.errors.append(str(exc))
     if row.errors:
         return
     row.target = partner
@@ -420,6 +433,7 @@ def _export_partners(db: Session) -> list[list[Any]]:
             terms.get(p.payment_terms_id),
             terms.get(p.shipping_terms_id),
             terms.get(p.payment_method_id),
+            p.debtor_account,
             p.note,
         ]
         for p in db.execute(select(ErpPartner).order_by(ErpPartner.partner_number)).scalars()

@@ -9,6 +9,46 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.5.0
+
+| | |
+|---|---|
+| Version | 0.5.0 |
+| Stand | Branch `claude/erp-0.5.0`, Commit `2f8134c` |
+| Datum | 17.12.2026 |
+| CI-Lauf | [Lauf 50005224453](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/50005224453) – alle 9 Jobs grün (backend, frontend, e2e, images, compose, probelauf, trivy, skripte, handbuch-hinweis) |
+| Geprüft von | Claude Code (lokal) |
+
+E-Mail-Texte für Belege und Fibu-Export als DATEV-Buchungsstapel (Nr. 86). Migration 0005.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Tests E-Mail-Texte (SQLite) | `pytest tests/test_erp_mailtexte.py` | bestanden: Vorlagen je Belegart mit Vorschau und Zurücksetzen, unbekannte und fehlende Pflicht-Platzhalter und Zeilenumbrüche im Betreff abgelehnt, Rechte, Versand mit Vorlage und eigenem Text nur für diesen Versand (Vorlage bleibt), Standardtext wie bisher, Vorbelegung nur mit Senderecht, kein Text im Audit-Protokoll | 6 / 0 / 0 |
+| Neue Tests Fibu-Export (SQLite) | `pytest tests/test_erp_fibu_export.py` | bestanden: DATEV-Einstellungen, Debitorenkonto und BU-Schlüssel mit Prüfung und Rechten; Exportlauf mit Aufteilung je Gegenkonto, Kostenstelle und Steuersatz bei Rabatt (28,89 / 42,84 / 10,71 €), Kopf, 125 Spalten, Windows-1252 und CRLF, kein doppelter Export, identische Datei beim erneuten Herunterladen, Gutschrift im Haben, Audit ohne Namen; Probleme (fehlendes Debitoren- oder Gegenkonto), Zeitraum in der Zukunft und über das Wirtschaftsjahr abgelehnt, Zurücknehmen, Nummern nicht wiederverwendet | 3 / 0 / 0 |
+| Migration 0005 (PostgreSQL 16, lokal) | `alembic upgrade head`, `downgrade 0004`, `upgrade head`; `alembic check` | bestanden, keine Unterschiede zwischen Modellen und Schema | – |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung) | 914 / 16 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 926 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `fibu-export.test.tsx` (Versand ohne Änderung, Vorbelegung und geänderter Text, leerer Text sperrt das Senden, Vorlagen der Belegarten; Zeitraum prüfen mit Problemen und Exportlauf, nur Lesen ohne Schaltflächen, Hinweis auf fehlende Einrichtung und Einstellungen speichern, DATEV-BU-Schlüssel) und Debitorenkonto in `kundenstamm.test.tsx`; „?“-Hilfe zeigt auf die neuen Abschnitte | 306 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: DATEV-Einstellungen speichern und Zeitraum prüfen, Barrierefreiheit von Fibu-Export und E-Mail-Texten | 121 / 0 / 0 |
+| CI (PostgreSQL 17, SQLite, Frontend, Browser) | GitHub Actions | bestanden; Backend SQLite 914 / 16 / 0, PostgreSQL 17 927 / 3 / 0 (auch der Schemavergleich), Frontend 306 / 0 / 0, Browser 121 / 0 / 0; Docker-Images, Compose, Probelauf mit Migration 0005, Trivy und ShellCheck bestanden | – |
+| Handbuchbilder | `tools/handbuch-bilder.cjs` | neu: Fibu-Export mit Vorschau, E-Mail-Texte für Belege; angesehen, nur Demodaten | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Die DATEV-Datei ist gegen das veröffentlichte Format EXTF 700 gebaut und mit Tests geprüft, aber
+  noch nicht von einer echten Fibu eingelesen. Das ist Abnahmepunkt M13 (Probeimport durch Fibu
+  oder Steuerberatung), bevor die erste echte Datei übergeben wird.
+- Festlegungen aus der Umsetzung (Nr. 86 (e)–(k)) stehen zur Bestätigung.
+- Der optionale BU-Schlüssel wird ungeprüft übernommen; welcher Schlüssel zu welchem Steuersatz
+  gehört, legt die Steuerberatung fest.
+- Unverändert offen: Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe eines
+  Bestellvorschlags.
+
+---
+
 ## Version 0.4.0
 
 | | |

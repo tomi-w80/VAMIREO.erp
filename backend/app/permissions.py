@@ -400,6 +400,22 @@ PERMISSIONS: tuple[Permission, ...] = (
         assignable=ERP_ALL,
     ),
     Permission(
+        "erp.fibu.read",
+        "ERP",
+        "Fibu-Exporte ansehen und herunterladen",
+        frozenset({E_LEAD, E_ADMIN, E_AUDIT}),
+        assignable=ERP_ALL,
+        hint="Nr. 86",
+    ),
+    Permission(
+        "erp.fibu.export",
+        "ERP",
+        "Rechnungen an die Fibu exportieren (DATEV) und den Export einrichten",
+        frozenset({E_LEAD, E_ADMIN}),
+        assignable=ERP_ALL,
+        hint="Nr. 86",
+    ),
+    Permission(
         "erp.sales.texts",
         "ERP",
         "Textbausteine für Belege pflegen",
