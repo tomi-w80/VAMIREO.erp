@@ -49,6 +49,15 @@ cd backend && pytest
   der Schwelle, Nachzählung, Abbruch, Hinweiswerte, Bericht PDF mit Prüfsumme und CSV, Lagerzuordnung.
   Oberfläche: `inventur.test.tsx`; Browser: Ablauf mit zwei Personen, Barrierefreiheit, Erfassung
   auf dem Telefon.
+- **E-Mail-Texte und Fibu-Export** (`test_erp_mailtexte.py`, `test_erp_fibu_export.py`, 0.5.0,
+  Nr. 86): Vorlagen je Belegart mit Platzhaltern, Vorschau, Zurücksetzen, unbekannte Platzhalter
+  abgelehnt; Vorbelegung im Versand und eigener Text nur für diesen Versand, Vorlage bleibt;
+  DATEV-Einstellungen, Debitorenkonto und BU-Schlüssel mit Prüfung; Exportlauf mit Aufteilung je
+  Gegenkonto, Kostenstelle und Steuersatz (Rabatt, Rundung), Kopf und 125 Spalten, Windows-1252
+  und CRLF, kein doppelter Export, identische Datei beim erneuten Herunterladen, Gutschrift mit
+  Haben, Probleme (fehlendes Debitoren- oder Gegenkonto), Zeitraum über das Wirtschaftsjahr und in
+  der Zukunft abgelehnt, Zurücknehmen, Rechte, Audit ohne Namen. Oberfläche: `fibu-export.test.tsx`;
+  Browser: DATEV-Einstellungen und Prüfen, Barrierefreiheit von Fibu-Export und E-Mail-Texten.
 - **Standard-Preisgruppe, Gegenkonto und Kostenstelle** (`test_erp_preisgruppe_fibu.py`, 0.3.2,
   Nr. 84): Kunde ohne Preisgruppe bekommt den Preis der Standard-Gruppe mit Lohnanteil und
   Hinweistext (auch brutto), Kunde mit eigener Gruppe nicht; Hinweis nennt die Gruppe; höchstens eine

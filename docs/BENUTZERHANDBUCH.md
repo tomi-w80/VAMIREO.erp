@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.4.0 · 16.12.2026
+Stand: Version 0.5.0 · 17.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -529,6 +529,11 @@ Unter **E-Rechnung** steht die **Leitweg-ID** – nur für öffentliche Auftragg
 Kommunen), die Rechnungen als XRechnung verlangen. VAMIREO prüft Aufbau und Prüfziffer (z. B.
 `04011000-12345-03`). Mit Leitweg-ID entsteht beim Ausgeben einer Rechnung zusätzlich eine XRechnung
 (Kapitel 18).
+
+Bei Kunden steht darunter unter **Finanzbuchhaltung** das **Debitorenkonto** – die Nummer des
+Kunden in der Fibu (nur Ziffern, eine Stelle mehr als die Sachkontenlänge, z. B. `10001`). Ohne
+Debitorenkonto werden Rechnungen dieses Kunden nicht an die Fibu exportiert (Kapitel 18,
+Fibu-Export). Im CSV-Import heißt die Spalte „Debitorenkonto“.
 
 ![Kunde mit abweichender Rechnungsanschrift und Leitweg-ID (Demodaten)](bilder/kunde-rechnungsanschrift.jpg)
 
@@ -1280,7 +1285,10 @@ sind die Lieferscheine wieder frei und lassen sich neu berechnen.
 
 **Per E-Mail senden** verschickt das archivierte PDF – und danach die Begleitpapiere als eigene
 Dateien – an den Ansprechpartner oder den Kunden (andere Adresse möglich); jeder Versand wird
-protokolliert. Die Liste lässt sich nach Belegart und Status
+protokolliert. Betreff und Text kommen aus der Vorlage der Belegart (Kapitel 21, E-Mail-Texte);
+mit **Betreff und Text ansehen oder ändern** sehen Sie sie vorher und können sie für diesen einen
+Versand anpassen. Das gilt genauso für Angebote, Auftragsbestätigungen, Lieferscheine und
+Bestellungen. Die Liste lässt sich nach Belegart und Status
 filtern und nach Nummer, Kunde oder Bestellung durchsuchen. Lieferschein, Auftrag und Retoure zeigen
 ihre Rechnungen und Gutschriften.
 
@@ -1320,6 +1328,54 @@ Rechte: **Rechnungen ansehen** und Begleitpapiere herunterladen (Auftragsbearbei
 Lagerleitung, ERP-Administration, ERP-Revision); **anlegen, ändern, Begleitpapiere hinzufügen und
 entfernen, ausgeben, Gutschriften erstellen und versenden** (Auftragsbearbeitung); **stornieren**
 (Auftragsbearbeitung).
+
+### Fibu-Export (DATEV)
+
+Menü erp → Auftragsbearbeitung → **Fibu-Export**. Hier geben Sie die ausgegebenen Rechnungen,
+Gutschriften und Stornorechnungen an die Finanzbuchhaltung weiter – als **DATEV-Buchungsstapel**
+(CSV-Datei im DATEV-Format, das viele Fibu-Programme einlesen).
+
+**Einmal einrichten** (unten auf der Seite, **DATEV-Einstellungen**): Beraternummer und
+Mandantennummer, **Sachkontenlänge** (meist 4; Debitorenkonten haben eine Stelle mehr) und der
+**Beginn des Wirtschaftsjahres**. Diese Angaben erhalten Sie von der Fibu bzw. der Steuerberatung.
+Außerdem brauchen
+
+- die Kunden ein **Debitorenkonto** (Kapitel 12),
+- die Rechnungspositionen ein **Gegenkonto** (Erlöskonto) und bei Bedarf eine **Kostenstelle** – beides
+  kommt aus dem Verkaufspreis (Kapitel 7) und lässt sich im Entwurf ändern,
+- die Steuersätze einen **DATEV-BU-Schlüssel**, wenn die Erlöskonten in der Fibu keine
+  Automatikkonten sind (Kapitel 21).
+
+**Exportieren:**
+
+1. Zeitraum wählen (**Von**, **Bis**) und **Prüfen**. Der Zeitraum muss in einem Wirtschaftsjahr
+   liegen und darf nicht in der Zukunft enden.
+2. Die Vorschau zeigt je Beleg die Buchungen – eine Zeile je Gegenkonto, Kostenstelle und
+   Steuersatz mit dem Bruttobetrag (ein Gesamtrabatt ist anteilig enthalten) – oder die
+   **Probleme**, z. B. „Beim Kunden fehlt das Debitorenkonto“ oder „Gegenkonto fehlt“. Belege mit
+   Problemen werden nicht exportiert; beheben Sie die Ursache und exportieren Sie sie später.
+3. **Exportlauf anlegen**: VAMIREO erzeugt die Datei (Nummer `FE-JJJJ-NNNNN`) und markiert die
+   Belege als exportiert. Unter **Exportläufe** laden Sie die Datei mit **Datei herunterladen**
+   herunter – auch später noch einmal, unverändert.
+
+Rechnungen buchen im **Soll** des Debitors, Gutschriften und Stornorechnungen im **Haben**. Belegfeld 1
+ist die Rechnungsnummer, im Buchungstext stehen Belegart, Nummer und Kunde. Eine Rechnung, die später
+storniert wurde, wird trotzdem exportiert – zusammen mit ihrer Stornorechnung. Jeder Beleg kommt nur
+einmal in einen Exportlauf; Entwürfe nie.
+
+**Zurücknehmen:** Konnte die Fibu eine Datei nicht einlesen, nehmen Sie den Lauf mit
+**Zurücknehmen** zurück. Die Belege werden wieder exportierbar, die Datei entfällt, die Nummer wird
+nicht wieder vergeben. Nehmen Sie nur Läufe zurück, die in der Fibu nicht gebucht sind.
+
+> **Vor dem ersten echten Export:** Lassen Sie eine erste Datei von der Fibu bzw. der Steuerberatung
+> zur Probe einlesen. DATEV-Importe scheitern gern an Kleinigkeiten wie der Kontenlänge oder einem
+> BU-Schlüssel.
+
+![Fibu-Export: Vorschau mit Buchungen und Belegen eines Kunden ohne Debitorenkonto (Demodaten)](bilder/fibu-export.jpg)
+
+Rechte: **Fibu-Exporte ansehen** und Dateien herunterladen (Lagerleitung, ERP-Administration,
+ERP-Revision); **an die Fibu exportieren**, einrichten und zurücknehmen (Lagerleitung,
+ERP-Administration).
 
 ## 19. Chargenverwaltung
 
@@ -1614,7 +1670,9 @@ Im Bereich erp unter **Einstellungen**:
   (siehe unten), Buchungsgründe, die Konditionen
   für Kunden und Lieferanten (vor dem Import anlegen) sowie die **Steuersätze** (vorbelegt: 19 %, 7 %,
   0 %). Eine Änderung des Prozentsatzes gilt nur für neue Bestellungen. Im Artikel-CSV-Import ordnet
-  die Spalte „Steuersatz“ über Kennung, Bezeichnung oder Prozentwert zu.
+  die Spalte „Steuersatz“ über Kennung, Bezeichnung oder Prozentwert zu. Die Spalte **DATEV-BU**
+  nimmt den BU-Schlüssel für den Fibu-Export auf (1 bis 4 Ziffern); leer lassen, wenn die
+  Erlöskonten in der Fibu Automatikkonten sind (Kapitel 18).
 - **Preisgruppen** (unter Einheiten & Gruppen) – Gruppen für Verkaufs- oder Einkaufspreise, die Spalte
   **Preise** zählt die Preise darin. Mit **Als Standard** wird eine aktive Verkaufsgruppe zur
   **Standard-Preisgruppe**: Ihre Preise gelten dann auch für alle Kunden ohne eigene Preisgruppe. Es
@@ -1655,8 +1713,27 @@ Im Bereich erp unter **Einstellungen**:
 - **Textbausteine** – Vorlagen für Kopftext, Schlusstext und Freitextzeilen sowie den **Hinweis
   Lohnanteil** auf Rechnungen (mit Platzhalter `{lohnanteil}`; eine Vorlage lässt sich als
   **Vorschlag für neue Rechnungen** markieren). Pflege: Auftragsbearbeitung und ERP-Administration.
+- **E-Mail-Texte** – Betreff und Text der E-Mails, mit denen Belege versendet werden (siehe unten).
+  Pflege: Recht „Kataloge pflegen“ (Lagerleitung, ERP-Administration).
 
 ![Arbeitsgruppen mit Kostenstelle und Verwendung in Artikeln und Fertigungsaufträgen (Demodaten)](bilder/arbeitsgruppen.jpg)
+
+### E-Mail-Texte für Belege
+
+Unter Einstellungen → **E-Mail-Texte** gibt es je Belegart eine Vorlage: Angebot,
+Auftragsbestätigung, Lieferschein, Rechnung, Gutschrift, Stornorechnung und Bestellung. Wählen Sie
+die **Vorlage**, ändern Sie **Betreff** und **Text** und **Speichern** Sie. Platzhalter in doppelten
+geschweiften Klammern setzt VAMIREO beim Versand ein, z. B. `{{anrede}}`, `{{belegnummer}}`,
+`{{belegdatum}}`, `{{firma}}`; bei Rechnungen auch `{{betrag}}`, `{{zahlungsbedingung}}` und
+`{{anlagen}}` (Liste der Begleitpapiere). Die Liste unter dem Text nennt alle Platzhalter der
+Vorlage; `{{belegnummer}}` ist Pflicht. **Vorschau** zeigt den Text mit Beispielwerten,
+**Standardtext verwenden** stellt den mitgelieferten Text wieder her.
+
+Beim Senden ist der Text aus der Vorlage vorbelegt. Mit **Betreff und Text ansehen oder ändern**
+lässt er sich für diesen einen Versand anpassen; die Vorlage bleibt dabei unverändert. Im
+Versandprotokoll und im Audit-Protokoll steht nicht, was geschrieben wurde.
+
+![E-Mail-Texte für Belege: Vorlage „Rechnung“ mit Platzhaltern (Demodaten)](bilder/mail-texte.jpg)
 
 ### Formulare für Belege
 
@@ -1736,8 +1813,8 @@ So arbeiten Sie mit dem Handbuch:
 | Rolle | Bereich | Wofür |
 | --- | --- | --- |
 | Lager | erp | Ein-, Aus- und Umlagern sowie Wareneingang in den zugeordneten Lagern, Chargen prüfen und freigeben, Fertigungsaufträge zurückmelden, Lieferscheine buchen, Retouren erfassen, Inventur zählen |
-| Lagerleitung | erp | zusätzlich Anfangsbestand, Korrektur, Storno, Preise, Stücklisten freigeben, Bestellvorschläge freigeben, Bestellungen versenden, Fertigungsaufträge anlegen, freigeben und abschließen, Retouren prüfen, Inventur prüfen, freigeben und buchen |
-| ERP-Administration | erp | Stammdaten, Lager, Fachbereiche, Zuordnungen, Kataloge, Arbeitsgruppen, Preise, Retouren prüfen |
+| Lagerleitung | erp | zusätzlich Anfangsbestand, Korrektur, Storno, Preise, Stücklisten freigeben, Bestellvorschläge freigeben, Bestellungen versenden, Fertigungsaufträge anlegen, freigeben und abschließen, Retouren prüfen, Inventur prüfen, freigeben und buchen, Fibu-Export, E-Mail-Texte |
+| ERP-Administration | erp | Stammdaten, Lager, Fachbereiche, Zuordnungen, Kataloge, Arbeitsgruppen, Preise, Retouren prüfen, Fibu-Export, E-Mail-Texte |
 | ERP-Revision | erp | Lesen und Prüfen im ERP |
 | Auftragsbearbeitung | erp | Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen, Gutschriften und Stornorechnungen, Ansprechpartner, Lieferanschriften, Textbausteine, Verkaufspreise mit Material- und Lohnanteil |
 | Systemadministration | sys | Benutzer, Rollen und Rechte, Organisation, Anbindungen, Einstellungen, Audit-Protokoll |
@@ -1754,6 +1831,10 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.0** – Kapitel 12: Debitorenkonto beim Kunden; Kapitel 18: Betreff und Text beim
+  Versand ansehen und ändern, neuer Abschnitt „Fibu-Export (DATEV)“ mit Bild; Kapitel 21:
+  DATEV-BU-Schlüssel bei den Steuersätzen, neuer Abschnitt „E-Mail-Texte für Belege“ mit Bild;
+  Rollen im Überblick ergänzt.
 - **Version 0.4.0** – Kapitel 10 heißt jetzt „Bewegungen und Inventur“: neuer Abschnitt
   „Inventur“ (Voll-, Teil- und Erstinventur, Sperre der Lager, Inventurliste, Mengen erfassen am
   Gerät, Funde, Kommentarpflicht, Prüfung mit Nachzählung, Vier-Augen-Prinzip, Inventurbericht,

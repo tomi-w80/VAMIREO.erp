@@ -980,7 +980,10 @@ Einstellungen neu eingetragen werden. Ablauf als Checkliste:
       Kunden und Lieferanten. Die **Anfangsbestände** am besten je Lager als **Erstinventur**
       zählen und buchen (Benutzerhandbuch Kapitel 10, ab 0.4.0): Sie geht nur bei leeren Lagern,
       bucht das Gezählte als Anfangsbestand und hinterlässt einen Inventurbericht. Belege zum
-      Ausprobieren ab jetzt **nicht** mehr ausgeben – sie bekommen endgültige Nummern.
+      Ausprobieren ab jetzt **nicht** mehr ausgeben – sie bekommen endgültige Nummern. Für den
+      Fibu-Export (ab 0.5.0): Debitorenkonten der Kunden, Gegenkonten in den Verkaufspreisen und die
+      DATEV-Einstellungen prüfen (Benutzerhandbuch Kapitel 18); E-Mail-Texte und
+      DATEV-Einstellungen bleiben beim Entfernen der Probedaten erhalten.
 - [ ] **6. Erste Sicherung:** `scripts/backup`; Ablage außerhalb der VM prüfen (Abschnitt 9).
 - [ ] **7. Anwender:** App unter der neuen Adresse installieren und anmelden
       (Benutzerhandbuch, Kapitel 5).

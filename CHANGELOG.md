@@ -9,6 +9,25 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.5.0] - 2026-12-17 – E-Mail-Texte und DATEV-Export
+
+### Hinzugefügt
+
+- E-Mail-Texte für Belege (Nr. 86) unter erp → Einstellungen → E-Mail-Texte: je Belegart (Angebot, Auftragsbestätigung, Lieferschein, Rechnung, Gutschrift, Stornorechnung, Bestellung) eine Vorlage für Betreff und Text mit Platzhaltern wie Belegnummer, Anrede, Firma und Betrag, mit Vorschau und „Standard wiederherstellen“. Gepflegt mit dem Recht „Kataloge pflegen“.
+- Beim Senden eines Belegs sind Betreff und Text aus der Vorlage vorbelegt und lassen sich für diesen einen Versand ändern („Betreff und Text ansehen oder ändern“); die Vorlage bleibt unverändert. Ins Audit-Protokoll kommt nur, ob der Text geändert wurde, nicht der Text selbst.
+- Fibu-Export (Nr. 86) unter erp → Auftragsbearbeitung → Fibu-Export: Ausgegebene Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als DATEV-Buchungsstapel (EXTF 700, Windows-1252, Semikolon). Je Rechnung eine Buchungszeile je Gegenkonto, Kostenstelle und Steuersatz (Bruttobetrag, Debitor an Erlöskonto, Kostenstelle als KOST1, Rechnungsnummer als Belegfeld 1); Gutschriften und Stornos im Haben.
+- Vorschau vor dem Export mit Summen und Problemen: Rechnungen ohne Debitorenkonto oder Gegenkonto werden genannt und nicht exportiert. Exportläufe mit Nummer `FE-JJJJ-NNNNN`, jederzeit wieder herunterladbar (gleiche Datei, SHA-256-Prüfsumme); exportierte Rechnungen kommen nicht doppelt in einen Lauf. Ein Lauf lässt sich zurücknehmen, wenn die Fibu die Datei nicht einlesen konnte; die Belege werden dann wieder exportierbar.
+- Neues Feld „Debitorenkonto“ am Kunden (Text, nur Ziffern), auch im CSV-Import und -Export der Kunden; neuer optionaler DATEV-BU-Schlüssel am Steuersatz; DATEV-Einstellungen (Berater- und Mandantennummer, Sachkontenlänge, Beginn des Wirtschaftsjahres).
+- Neue Rechte „Fibu-Exporte ansehen“ (Lagerleitung, ERP-Administration, Revision) und „An die Fibu exportieren“ (Lagerleitung, ERP-Administration); Audit-Protokoll für Einstellungen, Exportlauf, Herunterladen und Zurücknehmen (nur Nummer, Anzahlen und Saldo).
+- Datenbank: Migration 0005 (Tabelle `erp_fibu_exports`, Spalten `debtor_account`, `datev_bu_key`, `fibu_export_id`, neue Rechte).
+- Abnahme: neuer Punkt M13 (E-Mail-Text ändern, Probeimport der ersten DATEV-Datei durch Fibu oder Steuerberatung).
+
+### Geändert
+
+- Die festen E-Mail-Texte der Belege sind jetzt die Standardvorlagen; ohne eigene Vorlage bleibt der Text wie bisher.
+- `scripts/fachdaten-entfernen` entfernt auch Fibu-Exportläufe; E-Mail-Texte und DATEV-Einstellungen bleiben.
+- Benutzerhandbuch Kapitel 12, 18 und 21 und Administrationshandbuch B13 und B15 ergänzt; neue Bilder zu Fibu-Export und E-Mail-Texten (Demodaten).
+
 ## [0.4.0] - 2026-12-16 – Inventur
 
 ### Hinzugefügt

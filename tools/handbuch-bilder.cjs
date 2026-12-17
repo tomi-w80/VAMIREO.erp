@@ -629,8 +629,25 @@ async function step(label, fn) {
   });
   await p.context().close();
 
+  // Fibu-Export und E-Mail-Texte (0.5.0, Nr. 86)
+  p = await page(b);
+  await login(p, "leo.leitung");
+  await step("fibu-export", async () => {
+    await nav(p, "Fibu-Export", "Auftragsbearbeitung");
+    await p.getByRole("button", { name: "Prüfen", exact: true }).click();
+    await p.waitForTimeout(1200);
+    await shot(p, "fibu-export");
+  });
+  await p.context().close();
+
   p = await page(b);
   await login(p, "erik.erp");
+  await step("mail-texte", async () => {
+    await nav(p, "E-Mail-Texte", "Einstellungen");
+    await p.locator("#tpl-key").selectOption("invoice");
+    await p.waitForTimeout(900);
+    await shot(p, "mail-texte");
+  });
   await step("fachbereiche", async () => {
     await nav(p, "Fachbereiche", "Einstellungen");
     await p.getByRole("heading", { name: "Fachbereiche" }).first().waitFor();
