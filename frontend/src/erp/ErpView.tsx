@@ -12,6 +12,7 @@ import { Returns } from "./Returns";
 import { Invoices } from "./Invoices";
 import { ErpHome, type ErpPage } from "./ErpHome";
 import { ErpImport } from "./ErpImport";
+import { FibuExport, MailTexts } from "./Fibu";
 import { FormsAdmin } from "./Forms";
 import { Items } from "./Items";
 import { Partners } from "./Partners";
@@ -45,6 +46,8 @@ const NEEDS: Partial<Record<ErpPage, string[]>> = {
   deliveries: ["erp.delivery.read"],
   returns: ["erp.returns.read"],
   invoices: ["erp.invoices.read"],
+  fibu: ["erp.fibu.read"],
+  "mail-texts": ["erp.catalogs.manage"],
   batches: ["erp.batches.read"],
   production: ["erp.production.read"],
   "production-proposals": ["erp.production.read"],
@@ -127,6 +130,10 @@ export function ErpView({
       return <Returns key={extra ?? "list"} me={me} initial={extra} onOpen={onOpen} />;
     case "invoices":
       return <Invoices key={extra ?? "list"} me={me} initial={extra} onOpen={onOpen} />;
+    case "fibu":
+      return <FibuExport me={me} />;
+    case "mail-texts":
+      return <MailTexts />;
     case "company":
       return <CompanySettings me={me} />;
     case "forms":

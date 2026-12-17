@@ -15,25 +15,37 @@ export type MailTemplate = {
   placeholders: Placeholder[];
 };
 
-/** Sys → E-Mail → Vorlagen (TA-M05): Betreff und Text mit Platzhaltern, Vorschau, Standardtext. */
-export function MailTemplates() {
+/** Sys → E-Mail → Vorlagen (TA-M05): Betreff und Text mit Platzhaltern, Vorschau, Standardtext.
+ * Auch für die E-Mail-Texte der ERP-Belege (0.5.0, Nr. 86) mit eigener Adresse und Einleitung. */
+export function MailTemplates({
+  base = "/admin/mail/templates",
+  id = "adm-mail-templates",
+  title = "Vorlagen",
+  intro,
+}: {
+  base?: string;
+  id?: string;
+  title?: string;
+  intro?: string;
+} = {}) {
   const [list, setList] = useState<MailTemplate[] | null>(null);
   const [key, setKey] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    api<MailTemplate[]>("/admin/mail/templates")
+    api<MailTemplate[]>(base)
       .then((l) => {
         setList(l);
         setKey((k) => k || l[0]?.key || "");
       })
       .catch((e) => setError(e instanceof ApiError ? e.message : "Die Vorlagen konnten nicht geladen werden."));
-  }, []);
+  }, [base]);
   useEffect(load, [load]);
 
   const current = list?.find((t) => t.key === key);
   return (
-    <Section id="adm-mail-templates" title="Vorlagen">
+    <Section id={id} title={title}>
+      {intro && <p>{intro}</p>}
       <p>
         Betreff und Text der E-Mails lassen sich anpassen. Platzhalter in doppelten geschweiften Klammern, z. B.{" "}
         <code>{"{{name}}"}</code>, ersetzt VAMIREO.erp beim Versand. Pflichtplatzhalter müssen enthalten sein.
@@ -56,12 +68,12 @@ export function MailTemplates() {
           </select>
         </div>
       )}
-      {current && <TemplateEditor key={`${current.key}-${current.subject}-${current.body}`} template={current} onSaved={load} />}
+      {current && <TemplateEditor key={`${current.key}-${current.subject}-${current.body}`} base={base} template={current} onSaved={load} />}
     </Section>
   );
 }
 
-function TemplateEditor({ template, onSaved }: { template: MailTemplate; onSaved: () => void }) {
+function TemplateEditor({ base, template, onSaved }: { base: string; template: MailTemplate; onSaved: () => void }) {
   const [subject, setSubject] = useState(template.subject);
   const [body, setBody] = useState(template.body);
   const [preview, setPreview] = useState<{ subject: string; body: string } | null>(null);
@@ -72,7 +84,7 @@ function TemplateEditor({ template, onSaved }: { template: MailTemplate; onSaved
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void save.run(
-      () => api(`/admin/mail/templates/${template.key}`, { method: "PUT", body: { subject, body } }),
+      () => api(`${base}/${template.key}`, { method: "PUT", body: { subject, body } }),
       "Vorlage gespeichert.",
     );
   };
@@ -106,7 +118,7 @@ function TemplateEditor({ template, onSaved }: { template: MailTemplate; onSaved
             void show.run(async () => {
               setPreview(null);
               setPreview(
-                await api<{ subject: string; body: string }>(`/admin/mail/templates/${template.key}/preview`, {
+                await api<{ subject: string; body: string }>(`${base}/${template.key}/preview`, {
                   method: "POST",
                   body: { subject, body },
                 }),
@@ -122,7 +134,7 @@ function TemplateEditor({ template, onSaved }: { template: MailTemplate; onSaved
             disabled={save.busy}
             onClick={() =>
               window.confirm("Den Standardtext wiederherstellen? Die Anpassung geht verloren.") &&
-              void save.run(() => api(`/admin/mail/templates/${template.key}`, { method: "DELETE" }), "Standardtext wiederhergestellt.")
+              void save.run(() => api(`${base}/${template.key}`, { method: "DELETE" }), "Standardtext wiederhergestellt.")
             }
           >
             Standardtext verwenden

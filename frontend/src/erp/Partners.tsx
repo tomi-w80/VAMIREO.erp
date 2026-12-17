@@ -21,7 +21,8 @@ type TextKey =
   | "billing_postal_code"
   | "billing_city"
   | "billing_district"
-  | "leitweg_id";
+  | "leitweg_id"
+  | "debtor_account";
 type TermField = "payment_terms_id" | "shipping_terms_id" | "payment_method_id";
 const TERM_FIELDS: [TermField, TermKind][] = [
   ["payment_terms_id", "payment_terms"],
@@ -71,8 +72,14 @@ const E_INVOICE: Group = {
   hint: "Leitweg-ID nur bei öffentlichen Auftraggebern (z. B. 04011000-12345-03) – dann gibt es zur Rechnung zusätzlich die XRechnung.",
   fields: [["leitweg_id", "Leitweg-ID", 46]],
 };
+/** Fibu-Export (0.5.0, Nr. 86) */
+const FIBU: Group = {
+  legend: "Finanzbuchhaltung",
+  hint: "Debitorenkonto in der Fibu (nur Ziffern, Sachkontenlänge + 1, z. B. 10001) – ohne Debitorenkonto werden Rechnungen nicht an die Fibu exportiert.",
+  fields: [["debtor_account", "Debitorenkonto", 20]],
+};
 const NAME_KEYS: TextKey[] = ["name2", "name3"];
-const TEXT_KEYS: TextKey[] = [ADDRESS, CONTACT, BILLING, E_INVOICE].flatMap((g) => g.fields.map(([k]) => k)).concat(NAME_KEYS);
+const TEXT_KEYS: TextKey[] = [ADDRESS, CONTACT, BILLING, E_INVOICE, FIBU].flatMap((g) => g.fields.map(([k]) => k)).concat(NAME_KEYS);
 
 const blank = (): Partner => ({
   id: "",
@@ -98,6 +105,7 @@ const blank = (): Partner => ({
   billing_city: null,
   billing_district: null,
   leitweg_id: null,
+  debtor_account: null,
   payment_terms_id: null,
   shipping_terms_id: null,
   payment_method_id: null,
@@ -503,6 +511,7 @@ function PartnerEditor({ partner, editable, onClose }: { partner: Partner; edita
                   <div>
                     <BillingTarget form={form} />
                     {textGroup(E_INVOICE)}
+                    {form.is_customer && textGroup(FIBU)}
                   </div>
                 </div>
               )}

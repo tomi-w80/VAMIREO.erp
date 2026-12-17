@@ -123,6 +123,7 @@ export const NAV: NavItem[] = [
           { id: "erp:deliveries", label: "Lieferscheine", perms: ["erp.delivery.read"] },
           { id: "erp:returns", label: "Retouren", perms: ["erp.returns.read"] },
           { id: "erp:invoices", label: "Rechnungen", perms: ["erp.invoices.read"] },
+          { id: "erp:fibu", label: "Fibu-Export", perms: ["erp.fibu.read"] },
         ],
       },
       {
@@ -140,6 +141,7 @@ export const NAV: NavItem[] = [
           { id: "erp:company", label: "Firmendaten für Belege", perms: ["erp.company.manage"] },
           { id: "erp:forms", label: "Formulare für Belege", perms: ["erp.company.manage"] },
           { id: "erp:texts", label: "Textbausteine", perms: ["erp.sales.texts"] },
+          { id: "erp:mail-texts", label: "E-Mail-Texte", perms: ["erp.catalogs.manage"] },
           { id: "erp:assignments", label: "Lagerzuordnung", perms: ["erp.assignments.manage"] },
         ],
       },

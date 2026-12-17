@@ -35,7 +35,9 @@ export type ErpPage =
   | "work-groups"
   | "company"
   | "forms"
-  | "texts";
+  | "texts"
+  | "fibu"
+  | "mail-texts";
 
 function longDate(): string {
   return new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });

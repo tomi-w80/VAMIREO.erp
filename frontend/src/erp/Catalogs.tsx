@@ -487,11 +487,13 @@ function Terms({ kind, editable }: { kind: TermKind; editable: boolean }) {
 function TaxRates({ editable }: { editable: boolean }) {
   const [rows, setRows] = useState<TaxRate[]>([]);
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const [buEdits, setBuEdits] = useState<Record<string, string>>({});
   const reload = useCallback(() => {
     api<TaxRate[]>(`${ERP}/tax-rates`)
       .then((list) => {
         setRows(Array.isArray(list) ? list : []);
         setEdits({});
+        setBuEdits({});
       })
       .catch(() => {});
   }, []);
@@ -516,7 +518,8 @@ function TaxRates({ editable }: { editable: boolean }) {
     <Section id="erp-tax-rates" title="Steuersätze">
       <p className="muted">
         Umsatzsteuersatz je Artikel; er wird auf Bestellungen angedruckt. Eine Änderung des Prozentsatzes gilt für neue Bestellungen –
-        bestehende behalten ihren Satz. Die Kennung oder der Prozentwert ordnet beim CSV-Import zu.
+        bestehende behalten ihren Satz. Die Kennung oder der Prozentwert ordnet beim CSV-Import zu. Der DATEV-BU-Schlüssel gilt nur für den
+        Fibu-Export; leer lassen, wenn die Erlöskonten in der Fibu Automatikkonten sind.
       </p>
       <div className="table-wrap">
         <table>
@@ -525,6 +528,7 @@ function TaxRates({ editable }: { editable: boolean }) {
               <th scope="col">Bezeichnung</th>
               <th scope="col">Satz</th>
               <th scope="col">Kennung</th>
+              <th scope="col">DATEV-BU</th>
               <th scope="col">Artikel</th>
               <th scope="col">Status</th>
               {editable && (
@@ -567,6 +571,41 @@ function TaxRates({ editable }: { editable: boolean }) {
                     )}
                   </td>
                   <td>{r.code ?? "–"}</td>
+                  <td>
+                    {editable ? (
+                      <span className="inline-edit">
+                        <input
+                          className="qty-input"
+                          inputMode="numeric"
+                          maxLength={4}
+                          aria-label={`DATEV-BU-Schlüssel ${r.name}`}
+                          value={buEdits[r.id] ?? r.datev_bu_key ?? ""}
+                          onChange={(e) => setBuEdits({ ...buEdits, [r.id]: e.target.value })}
+                        />
+                        {buEdits[r.id] !== undefined && buEdits[r.id].trim() !== (r.datev_bu_key ?? "") && (
+                          <button
+                            type="button"
+                            className="small"
+                            disabled={form.busy}
+                            onClick={() =>
+                              void form.run(
+                                () =>
+                                  api(`${ERP}/tax-rates/${r.id}`, {
+                                    method: "PATCH",
+                                    body: { datev_bu_key: buEdits[r.id].trim() || null },
+                                  }),
+                                "BU-Schlüssel geändert.",
+                              )
+                            }
+                          >
+                            Übernehmen
+                          </button>
+                        )}
+                      </span>
+                    ) : (
+                      (r.datev_bu_key ?? "–")
+                    )}
+                  </td>
                   <td>{r.usage}</td>
                   <td>{r.is_active ? "aktiv" : "inaktiv"}</td>
                   {editable && (
