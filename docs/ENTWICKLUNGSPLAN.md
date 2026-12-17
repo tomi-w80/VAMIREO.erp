@@ -24,6 +24,7 @@ er gilt nur, solange der Umfang beim fachlichen Stand von VAMIREO 0.37.5 bleibt.
 | 0.3.2 | 16.12.2026 | **fertig** | Standard-Preisgruppe für Kunden ohne Preisgruppe; Gegenkonto und Kostenstelle am Verkaufspreis, in die Rechnungsposition übernommen | Nr. 84, DB-001 | 1 AT |
 | 0.4.0 | 16.12.2026 | **fertig, Abnahme offen** | Inventur (Voll-, Teil-, Erstinventur), Inventurliste, blinde Erfassung, Sperre, Prüfung mit Nachzählung, Vier-Augen-Freigabe, Bericht mit Hinweiswerten; neuer Abnahmepunkt M12 | Nr. 85, INV-001–010, AT-14–17, AT-21 | 3 AT |
 | 0.5.0 | 17.12.2026 | **fertig, Abnahme offen** | E-Mail-Texte der Belege als Vorlagen je Belegart, beim Senden änderbar; Export der Ausgangsrechnungen als DATEV-Buchungsstapel mit Debitorenkonto, BU-Schlüssel, Exportläufen und Zurücknehmen; neuer Abnahmepunkt M13 | Nr. 86, SEC-003 | 2,5 AT |
+| 0.5.1 | 17.12.2026 | **fertig** | Einheiten & Gruppen in Reitern, Bezeichnungen jederzeit korrigierbar; Rechnungsentwurf rechnet Preis, Steuersatz und Lohnanteil schon während der Eingabe | Nr. 87 | 1 AT |
 | 1.0.0 | bis 30.12.2026 | geplant | Freigabe, ERP-Daten der Probezeit entfernt (oder leer neu installiert), Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
 
 ## Nach 1.0.0

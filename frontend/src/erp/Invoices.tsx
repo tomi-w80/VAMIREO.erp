@@ -500,6 +500,8 @@ function InvoiceEditor({
   const [rates, setRates] = useState<TaxRate[]>([]);
   const [texts, setTexts] = useState<TextTemplate[]>([]);
   const [labor, setLabor] = useState<LaborTemplate[]>([]);
+  /** Live-Berechnung des Entwurfs (0.5.1): Preis, Steuersatz, Lohnanteil, Gegenkonto, Kostenstelle */
+  const [calc, setCalc] = useState<InvoiceDetail | null>(null);
   const action = useSubmit();
 
   const apply = useCallback((i: InvoiceDetail) => {
@@ -507,6 +509,7 @@ function InvoiceEditor({
     setHead(toHead(i));
     setLines(i.lines.map(toInvoiceLine));
     setDirty(false);
+    setCalc(null);
   }, []);
 
   useEffect(() => {
@@ -540,6 +543,29 @@ function InvoiceEditor({
       .then((list) => setContacts(Array.isArray(list) ? list : []))
       .catch(() => setContacts([]));
   }, [editable, partnerId]);
+
+  const invId = inv?.id;
+  const version = inv?.version;
+  const body = useMemo(
+    () => (head && version !== undefined ? toBody(head, lines, version) : null),
+    [head, lines, version],
+  );
+  // gleiche Regeln wie beim Speichern, aber ohne zu speichern – kurz nach der letzten Eingabe
+  useEffect(() => {
+    if (!editable || !dirty || !body || !invId) return;
+    let current = true;
+    const t = window.setTimeout(() => {
+      api<InvoiceDetail>(`${INVOICES}/${invId}/calculate`, { method: "POST", body })
+        .then((result) => {
+          if (current && Array.isArray(result?.lines)) setCalc(result);
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      current = false;
+      window.clearTimeout(t);
+    };
+  }, [body, editable, dirty, invId]);
 
   if (error)
     return (
@@ -832,7 +858,7 @@ function InvoiceEditor({
         editable={editable}
         withFibu
         lines={lines}
-        shown={inv.lines}
+        shown={(calc ?? inv).lines}
         rates={rates}
         lineTemplates={templates("line")}
         onChange={(fn) => {
@@ -843,11 +869,13 @@ function InvoiceEditor({
       />
       {dirty && (
         <p className="field-hint" role="status">
-          Beträge und Lohnanteil werden beim Speichern neu berechnet.
+          {calc
+            ? "Vorschau – Preise und Summen sind berechnet, aber noch nicht gespeichert."
+            : "Beträge und Lohnanteil werden berechnet …"}
         </p>
       )}
       <TotalsBlock
-        totals={{ ...inv.totals, problems: inv.problems }}
+        totals={{ ...(calc ?? inv).totals, problems: (calc ?? inv).problems }}
         mode={editable ? head.price_mode : inv.price_mode}
         editable={editable}
         discountPercent={head.discount_percent}
@@ -855,14 +883,14 @@ function InvoiceEditor({
         onDiscount={(patch) => setH(patch)}
         problemsTitle="Vor dem Ausgeben klären"
       />
-      {inv.totals.labor_total !== "0" && (
+      {(calc ?? inv).totals.labor_total !== "0" && (
         <dl className="totals labor-total">
           <dt>darin Arbeitsleistung (netto)</dt>
-          <dd>{money(inv.totals.labor_total)}</dd>
+          <dd>{money((calc ?? inv).totals.labor_total)}</dd>
         </dl>
       )}
-      {inv.labor_text && (
-        <p className="pre-line labor-text">{inv.labor_text}</p>
+      {(calc ?? inv).labor_text && (
+        <p className="pre-line labor-text">{(calc ?? inv).labor_text}</p>
       )}
       {draft && inv.hints.length > 0 && (
         <div className="changes" role="status">

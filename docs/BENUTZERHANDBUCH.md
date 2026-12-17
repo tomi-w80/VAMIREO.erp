@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.5.0 · 17.12.2026
+Stand: Version 0.5.1 · 17.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -1187,8 +1187,11 @@ hin).
 **Entwurf bearbeiten**
 
 Rechnungsdatum, Liefer- bzw. Leistungsdatum, Ansprechpartner, **Formular**, „Ihre Bestellung“, Kopf-
-und Schlusstext, Gesamtrabatt, Positionen und den **Hinweis Lohnanteil** ändern, dann **Speichern** –
-Beträge und Lohnanteil werden dabei neu berechnet. Ein Preis aus dem Auftrag steht fest; leeren Sie
+und Schlusstext, Gesamtrabatt, Positionen und den **Hinweis Lohnanteil** ändern, dann **Speichern**.
+Schon während der Eingabe rechnet VAMIREO Preis, Steuersatz, Lohnanteil, Gegenkonto, Kostenstelle und
+Summen aus – sobald Sie einen Artikel wählen oder eine Menge ändern, stehen sie in der Zeile. Der Hinweis
+„Vorschau – Preise und Summen sind berechnet, aber noch nicht gespeichert.“ erinnert daran, dass erst
+**Speichern** den Entwurf festhält. Ein Preis aus dem Auftrag steht fest; leeren Sie
 das Preisfeld, ermittelt VAMIREO den Preis aus der Preistabelle. Was unter „Vor dem Ausgeben
 klären“ steht (z. B. fehlende Steuernummer in den Firmendaten, Menge über der gelieferten Menge,
 fehlende Angaben für die E-Rechnung), muss vor dem Ausgeben behoben sein. Ein Entwurf hat noch keine Nummer und lässt sich löschen; die Lieferscheine sind dann wieder
@@ -1199,7 +1202,8 @@ frei.
 Unter jeder Artikelposition stehen **Gegenkonto** und **Kostenstelle** für den späteren Export an
 die Finanzbuchhaltung. VAMIREO übernimmt sie aus dem Verkaufspreis, der für den Kunden gilt
 (Kapitel 7) – auch wenn der Preis selbst aus dem Auftrag kommt. Im Entwurf können Sie beide ändern;
-ein leeres Feld heißt „aus dem Verkaufspreis“ und wird beim **Speichern** wieder gefüllt. Mit dem
+ein leeres Feld heißt „aus dem Verkaufspreis“; der Wert daraus steht grau als Vorschlag im Feld und
+wird beim **Speichern** übernommen. Mit dem
 **Ausgeben** werden sie festgeschrieben; die ausgegebene Rechnung zeigt sie unter der Position
 („Gegenkonto … · Kostenstelle …“). Auf dem PDF und in der E-Rechnung stehen sie nicht. Gutschriften
 und Stornorechnungen übernehmen die Angaben der Rechnung.
@@ -1665,7 +1669,18 @@ Im Bereich erp unter **Einstellungen**:
 
 - **CSV-Import** – Artikel, Preise sowie Kunden und Lieferanten mit Vorschau. Bei Kunden-/
   Lieferantendateien ohne Spalte „Kunde“ wählen Sie, ob die Datei Kunden oder Lieferanten enthält.
-- **Einheiten & Gruppen** – Einheiten (mit **UN/ECE-Code** für die E-Rechnung, z. B. H87 für Stück
+- **Einheiten & Gruppen** – in vier Reitern: **Artikel** (Einheiten, Artikelgruppen, Preisgruppen),
+  **Lager** (Buchungsgründe, Chargenarten), **Auftragsbearbeitung** (Zahlungs- und Versandbedingungen)
+  und **Fibu** (Zahlungsarten, Steuersätze). Bezeichnungen korrigieren Sie mit **Ändern** neben dem
+  Eintrag, dann **Übernehmen** (Escape bricht ab) – auch wenn der Eintrag schon verwendet wird.
+  Ausgegebene Belege behalten den Text von damals; Kunden, Artikel und Preise zeigen sofort die neue
+  Bezeichnung. Bei Konditionen und Steuersätzen lässt sich ebenso die **Kennung** ändern oder leeren.
+  Den Code einer Einheit, an der schon Artikel hängen, ändern Sie nicht; legen Sie bei Bedarf eine neue
+  an. Nicht mehr benötigte Einträge deaktivieren Sie.
+
+  ![Einheiten & Gruppen, Reiter Auftragsbearbeitung mit den Zahlungsbedingungen und „Ändern“ (Demodaten)](bilder/einheiten-gruppen.jpg)
+
+  Inhalt der Reiter: Einheiten (mit **UN/ECE-Code** für die E-Rechnung, z. B. H87 für Stück
   oder KGM für Kilogramm; für die mitgelieferten Einheiten vorbelegt), Artikel- und Preisgruppen
   (siehe unten), Buchungsgründe, die Konditionen
   für Kunden und Lieferanten (vor dem Import anlegen) sowie die **Steuersätze** (vorbelegt: 19 %, 7 %,
@@ -1831,6 +1846,9 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.1** – Kapitel 18: Der Rechnungsentwurf rechnet während der Eingabe, Gegenkonto und
+  Kostenstelle zeigen den Vorschlag; Kapitel 21: Einheiten & Gruppen in Reitern, Bezeichnungen mit
+  „Ändern“ korrigieren, neues Bild.
 - **Version 0.5.0** – Kapitel 12: Debitorenkonto beim Kunden; Kapitel 18: Betreff und Text beim
   Versand ansehen und ändern, neuer Abschnitt „Fibu-Export (DATEV)“ mit Bild; Kapitel 21:
   DATEV-BU-Schlüssel bei den Steuersätzen, neuer Abschnitt „E-Mail-Texte für Belege“ mit Bild;

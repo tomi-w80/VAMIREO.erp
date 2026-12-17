@@ -706,6 +706,34 @@ def update_invoice(
 ) -> InvoiceDetail:
     inv = _invoice(db, invoice_id, lock=True)
     _version(inv, body.version)
+    _save_invoice(db, actor, inv, body)
+    db.commit()
+    return _detail(db, actor, inv)
+
+
+@router.post(
+    "/invoices/{invoice_id}/calculate",
+    response_model=InvoiceDetail,
+    summary="Entwurf berechnen, ohne zu speichern",
+)
+def calculate_invoice(
+    invoice_id: uuid.UUID, body: InvoiceBody, actor: InvoiceEdit, db: DbSession
+) -> InvoiceDetail:
+    """Preise, Steuersätze, Lohnanteil, Gegenkonto und Kostenstelle wie beim Speichern –
+    danach wird alles verworfen (0.5.1)."""
+    inv = _invoice(db, invoice_id)
+    _version(inv, body.version)
+    try:
+        _save_invoice(db, actor, inv, body)
+        db.flush()
+        out = _detail(db, actor, inv)
+    finally:
+        db.rollback()
+    out.version = body.version  # gespeichert ist weiterhin die bisherige Fassung
+    return out
+
+
+def _save_invoice(db: Session, actor: User, inv: ErpInvoice, body: InvoiceBody) -> None:
     for line in body.lines:
         if line.tax_rate_id is not None and db.get(ErpTaxRate, line.tax_rate_id) is None:
             raise HTTPException(422, detail="Unbekannter Steuersatz.")
@@ -721,11 +749,9 @@ def update_invoice(
     )
     try:
         I.update(db, actor, inv, data)
-        db.commit()
     except I.InvoiceError as exc:
         db.rollback()
         raise _raise(exc) from None
-    return _detail(db, actor, inv)
 
 
 @router.post(

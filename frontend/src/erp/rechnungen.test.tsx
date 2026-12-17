@@ -339,6 +339,34 @@ describe("Rechnungen", () => {
     expect(screen.queryByLabelText("Gegenkonto 300010")).toBeNull();
   });
 
+  it("rechnet den Entwurf während der Eingabe, ohne zu speichern (0.5.1)", async () => {
+    const calls = mockApi((url, method) => {
+      if (url.endsWith(`/invoices/${INV}/calculate`) && method === "POST")
+        return json(
+          draft({
+            labor_text:
+              "Im Rechnungsbetrag ist ein Anteil für die Arbeitsleistung von 33,48 EUR (netto) enthalten.",
+          }),
+        );
+      if (url.endsWith(`/invoices/${INV}`)) return json(draft());
+      return json([]);
+    });
+    render(<Invoices me={SALES} initial={INV} onOpen={() => {}} />);
+    expect(await screen.findByText(/Arbeitsleistung von 37,20 EUR/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("in %"), { target: { value: "10" } });
+    expect(await screen.findByText(/Arbeitsleistung von 33,48 EUR/)).toBeInTheDocument();
+    expect(
+      screen.getByText("Vorschau – Preise und Summen sind berechnet, aber noch nicht gespeichert."),
+    ).toBeInTheDocument();
+    const calc = calls.find((c) => c.url.endsWith("/calculate"))?.body as {
+      version: number;
+      discount_percent: string;
+    };
+    expect([calc.version, calc.discount_percent]).toEqual([1, "10"]);
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
+    expect(screen.getByRole("button", { name: "Speichern" })).toBeEnabled();
+  });
+
   it("bearbeitet den Entwurf: Lohnanteil, Speichern mit Positions-IDs, Ausgeben", async () => {
     let state = draft();
     const calls = mockApi((url, method) => {
@@ -366,7 +394,7 @@ describe("Rechnungen", () => {
     const issue = screen.getByRole("button", { name: "Ausgeben" });
     expect(issue).toBeDisabled(); // erst speichern
     expect(
-      screen.getByText("Beträge und Lohnanteil werden beim Speichern neu berechnet."),
+      screen.getByText("Beträge und Lohnanteil werden berechnet …"),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(screen.getByText("Entwurf gespeichert.")).toBeInTheDocument());

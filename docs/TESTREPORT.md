@@ -9,6 +9,41 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.5.1
+
+| | |
+|---|---|
+| Version | 0.5.1 |
+| Stand | Branch `claude/erp-0.5.1` |
+| Datum | 17.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+Einheiten & Gruppen in Reitern, Bezeichnungen änderbar; Rechnungsentwurf rechnet während der
+Eingabe (Nr. 87). Keine Migration.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Backend-Tests (SQLite) | `pytest tests/test_erp_kataloge_rechnung_berechnen.py` | bestanden: Entwurf berechnen ohne Speichern (Preis 2,50, 7 %, Lohnanteil, Gegenkonto, Kostenstelle; nichts gespeichert, kein Audit, Fassung unverändert, Speichern liefert dieselben Summen); negativ: Lager und Revision 403, veraltete Fassung 409, unbekannter Steuersatz 422, fehlende Rechnung 404, ausgegebene Rechnung abgelehnt; Umbenennen einer verwendeten Zahlungsbedingung (ausgegebene Rechnung behält den alten Text), vorhandener Name 409, ohne Recht 403; Buchungsgrund mit doppeltem Namen 409 statt Serverfehler; Einheit umbenannt, Code bleibt | 3 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung) | 918 / 16 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 930 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `kataloge.test.tsx` (Reiter mit Tastatur, Umbenennen mit Übernehmen, Kennung leeren, ohne Recht kein „Ändern“, Fehlermeldung des Servers bleibt mit Eingabe stehen) und in `rechnungen.test.tsx` die Vorschau während der Eingabe ohne Speichern | 310 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Zahlungsbedingung umbenennen, vorhandener Name abgelehnt, Barrierefreiheit beim Ändern und in den Reitern Lager und Fibu | 122 / 0 / 0 |
+| Handbuchbilder | `tools/handbuch-bilder.cjs` | neu: Einheiten & Gruppen, Reiter Auftragsbearbeitung beim Ändern; Preisgruppen neu aufgenommen; angesehen, nur Demodaten | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Die Berechnung während der Eingabe ist eine Vorschau; gespeichert wird weiterhin erst mit
+  „Speichern“. Bei langsamer Verbindung erscheinen die Werte mit kurzer Verzögerung.
+- Unverändert offen: M13 (Probeimport der DATEV-Datei), Nr. 85 (e)–(k) und Nr. 86 (e)–(k) zur
+  Bestätigung, Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe eines
+  Bestellvorschlags.
+
+---
+
 ## Version 0.5.0
 
 | | |

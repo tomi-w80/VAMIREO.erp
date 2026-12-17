@@ -24,6 +24,42 @@ test.describe("ERP-Administration", () => {
     await expect(page.getByRole("cell", { name, exact: true })).toHaveCount(1);
     await pruefeBarrierefreiheit(page, "Fachbereiche mit Fehlermeldung");
   });
+
+  // Einheiten & Gruppen (0.5.1): Reiter, Bezeichnung einer Zahlungsbedingung korrigieren
+  test("Zahlungsbedingung umbenennen; vorhandener Name wird abgelehnt", async ({ page }) => {
+    const stamp = Date.now();
+    const falsch = `14 Tage netot ${stamp}`;
+    const richtig = `14 Tage netto ${stamp}`;
+    await page.goto("/");
+    await navigiere(page, "Einheiten & Gruppen", "Einstellungen");
+    await expect(page.getByRole("heading", { name: "Einheiten", exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Auftragsbearbeitung" }).click();
+    const bereich = page.locator("section", { has: page.locator("#erp-terms-payment_terms") });
+    await bereich.locator("#term-payment_terms-name").fill(falsch);
+    await bereich.getByRole("button", { name: "Anlegen" }).click();
+    await expect(bereich.getByRole("button", { name: `Bezeichnung ${falsch} ändern` })).toBeVisible();
+    await bereich.locator("#term-payment_terms-name").fill(`Zweite ${stamp}`);
+    await bereich.getByRole("button", { name: "Anlegen" }).click();
+    await expect(bereich.getByRole("button", { name: `Bezeichnung Zweite ${stamp} ändern` })).toBeVisible();
+
+    await bereich.getByRole("button", { name: `Bezeichnung ${falsch} ändern` }).click();
+    const feld = bereich.getByLabel(`Bezeichnung ${falsch}`, { exact: true });
+    await feld.fill(`Zweite ${stamp}`);
+    await bereich.getByRole("button", { name: "Übernehmen" }).click();
+    await expect(bereich.getByText("Diesen Namen gibt es schon.")).toBeVisible();
+    await pruefeBarrierefreiheit(page, "Einheiten & Gruppen beim Ändern");
+
+    await feld.fill(richtig);
+    await bereich.getByRole("button", { name: "Übernehmen" }).click();
+    await expect(bereich.getByText("Bezeichnung geändert.")).toBeVisible();
+    await expect(bereich.getByRole("button", { name: `Bezeichnung ${richtig} ändern` })).toBeVisible();
+    await expect(bereich.getByRole("button", { name: `Bezeichnung ${falsch} ändern` })).toHaveCount(0);
+
+    for (const reiter of ["Lager", "Fibu"]) {
+      await page.getByRole("tab", { name: reiter }).click();
+      await pruefeBarrierefreiheit(page, `Einheiten & Gruppen, Reiter ${reiter}`);
+    }
+  });
 });
 
 test.describe("Lager", () => {
