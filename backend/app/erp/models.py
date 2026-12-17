@@ -149,6 +149,8 @@ class ErpPartner(TimestampMixin, Base):
     billing_district: Mapped[str | None] = mapped_column(String(100))
     #: Leitweg-ID öffentlicher Auftraggeber (Nr. 60 E2) – dann zusätzlich XRechnung
     leitweg_id: Mapped[str | None] = mapped_column(String(46))
+    #: Debitorenkonto in der Fibu für den DATEV-Export (0.5.0, Nr. 86) – Text, führende Nullen
+    debtor_account: Mapped[str | None] = mapped_column(String(20))
     note: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
@@ -319,6 +321,8 @@ class ErpTaxRate(TimestampMixin, Base):
     #: Prozent, z. B. 19.00
     rate: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     code: Mapped[str | None] = mapped_column(String(30), unique=True)
+    #: BU-Schlüssel für den DATEV-Export (0.5.0, Nr. 86); leer = Erlöskonto ist Automatikkonto
+    datev_bu_key: Mapped[str | None] = mapped_column(String(4))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     __table_args__ = (CheckConstraint("rate >= 0 AND rate < 100", name="rate"),)
@@ -1915,6 +1919,10 @@ class ErpInvoice(TimestampMixin, Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     cancel_reason: Mapped[str | None] = mapped_column(String(300))
+    #: Exportlauf an die Fibu (0.5.0, Nr. 86); gesetzt = exportiert, kommt nicht erneut
+    fibu_export_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("erp_fibu_exports.id"), index=True
+    )
 
     __table_args__ = (
         CheckConstraint("kind IN ('invoice', 'credit', 'cancellation')", name="kind"),
@@ -2080,6 +2088,33 @@ class ErpInvoiceAttachment(Base):
         ),
         CheckConstraint("position >= 1", name="position"),
     )
+
+
+class ErpFibuExport(Base):
+    """Exportlauf an die Fibu als DATEV-Buchungsstapel (0.5.0, Nr. 86).
+
+    Ein Lauf umfasst die bis dahin nicht exportierten, ausgegebenen Rechnungen, Gutschriften und
+    Stornorechnungen eines Zeitraums. Die Datei wird beim Anlegen erzeugt und mit Prüfsumme
+    gespeichert; sie lässt sich jederzeit unverändert wieder herunterladen.
+    """
+
+    __tablename__ = "erp_fibu_exports"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    number: Mapped[str] = mapped_column(String(20), unique=True)
+    date_from: Mapped[date] = mapped_column(Date)
+    date_to: Mapped[date] = mapped_column(Date)
+    invoice_count: Mapped[int] = mapped_column(Integer)
+    row_count: Mapped[int] = mapped_column(Integer)
+    #: Summe Soll minus Haben auf den Debitoren (Rechnungen positiv, Gutschriften negativ)
+    balance: Mapped[Decimal] = mapped_column(MONEY)
+    filename: Mapped[str] = mapped_column(String(100))
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    sha256: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+    __table_args__ = (CheckConstraint("date_from <= date_to", name="period"),)
 
 
 # ===================================================================== Formulare (0.37.1, Nr. 66)

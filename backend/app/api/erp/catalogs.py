@@ -422,14 +422,21 @@ class TaxRateOut(BaseModel):
     name: str
     rate: Num
     code: str | None
+    #: BU-Schlüssel für den DATEV-Export (Nr. 86); leer = Erlöskonto ist Automatikkonto
+    datev_bu_key: str | None = None
     is_active: bool
     usage: int = 0
+
+
+#: DATEV-BU-Schlüssel: 1 bis 4 Ziffern (Nr. 86)
+BU_KEY = r"^([0-9]{1,4})?$"
 
 
 class TaxRateIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     rate: Decimal = Field(ge=0, lt=100, max_digits=5, decimal_places=2)
     code: str | None = Field(default=None, max_length=30)
+    datev_bu_key: str | None = Field(default=None, pattern=BU_KEY)
 
     _clean = text_fields("name", "code")
 
@@ -438,6 +445,7 @@ class TaxRatePatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     rate: Decimal | None = Field(default=None, ge=0, lt=100, max_digits=5, decimal_places=2)
     code: str | None = Field(default=None, max_length=30)
+    datev_bu_key: str | None = Field(default=None, pattern=BU_KEY)
     is_active: bool | None = None
 
     _clean = text_fields("name", "code")
@@ -472,7 +480,13 @@ def create_tax_rate(body: TaxRateIn, actor: CatalogsManage, db: DbSession) -> Ta
         raise conflict("Diesen Namen gibt es schon.")
     if _rate_clash(db, ErpTaxRate.code, body.code, None):
         raise conflict("Diese Kennung gibt es schon.")
-    rate = ErpTaxRate(name=body.name, rate=body.rate, code=body.code or None, is_active=True)
+    rate = ErpTaxRate(
+        name=body.name,
+        rate=body.rate,
+        code=body.code or None,
+        datev_bu_key=body.datev_bu_key or None,
+        is_active=True,
+    )
     db.add(rate)
     db.flush()
     audit.record(
@@ -492,10 +506,13 @@ def patch_tax_rate(
     if rate is None:
         raise not_found()
     sent = {
-        k: v for k, v in body.model_dump(exclude_unset=True).items() if k == "code" or v is not None
+        k: v
+        for k, v in body.model_dump(exclude_unset=True).items()
+        if k in ("code", "datev_bu_key") or v is not None
     }
-    if "code" in sent:
-        sent["code"] = sent["code"] or None
+    for key in ("code", "datev_bu_key"):
+        if key in sent:
+            sent[key] = sent[key] or None
     if _rate_clash(db, ErpTaxRate.name, sent.get("name"), rate.id):
         raise conflict("Diesen Namen gibt es schon.")
     if _rate_clash(db, ErpTaxRate.code, sent.get("code"), rate.id):
