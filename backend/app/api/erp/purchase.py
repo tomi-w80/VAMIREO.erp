@@ -24,6 +24,7 @@ from app.auth.deps import DbSession
 from app.core.config import get_settings
 from app.erp import batches, planning
 from app.erp import forms as F
+from app.erp import mail_texts as MT
 from app.erp import purchase as P
 from app.erp import sales as S
 from app.erp import stock as core
@@ -1406,20 +1407,46 @@ def order_pdf(order_id: uuid.UUID, user: Send, db: DbSession) -> Response:
 class SendIn(BaseModel):
     #: abweichende Empfängeradresse; leer = E-Mail-Adresse des Lieferanten
     to: str | None = Field(default=None, max_length=254)
+    #: Betreff und Text für diesen Versand; leer = aus der Vorlage (Nr. 86)
+    subject: str | None = Field(default=None, max_length=MT.T.MAX_SUBJECT)
+    body: str | None = Field(default=None, max_length=MT.T.MAX_BODY)
+
+
+class MailDraftOut(BaseModel):
+    to: str | None
+    subject: str
+    body: str
+
+
+def _mail_values(db: Session, order: ErpPurchaseOrder) -> MT.Values:
+    partner = db.get(ErpPartner, order.partner_id)
+    return MT.Values(
+        number=order.order_number or "",
+        day=order.order_date,
+        partner=partner.name if partner else "",
+        firm=ORG.get(db, ORG.ORG_NAME) or "VAMIREO",
+    )
 
 
 def mail_text(db: Session, order: ErpPurchaseOrder) -> tuple[str, str]:
-    org = ORG.get(db, ORG.ORG_NAME) or "VAMIREO"
-    subject = f"Bestellung {order.order_number}"
-    body = (
-        "Guten Tag,\n\n"
-        f"anbei erhalten Sie unsere Bestellung {order.order_number} vom "
-        f"{order.order_date:%d.%m.%Y} als PDF.\n"
-        "Bitte geben Sie die Bestellnummer auf Lieferschein und Rechnung an und bestätigen Sie "
-        "den Liefertermin.\n\n"
-        f"Mit freundlichen Grüßen\n{org}\n"
-    )
-    return subject, body
+    return MT.render(db, "purchase", _mail_values(db, order))
+
+
+def _recipient(db: Session, order: ErpPurchaseOrder) -> str | None:
+    partner = db.get(ErpPartner, order.partner_id)
+    return (partner.email if partner else None) or order.supplier_email
+
+
+@router.get(
+    "/orders/{order_id}/mail-draft",
+    response_model=MailDraftOut,
+    summary="Vorbelegung für den Versand einer Bestellung",
+)
+def order_mail_draft(order_id: uuid.UUID, user: Send, db: DbSession) -> MailDraftOut:
+    order = _order(db, order_id)
+    _not_draft(order)
+    subject, text = mail_text(db, order)
+    return MailDraftOut(to=_recipient(db, order), subject=subject, body=text)
 
 
 @router.post(
@@ -1438,7 +1465,7 @@ def send_order(order_id: uuid.UUID, body: SendIn, user: Send, db: DbSession) -> 
     if not to:
         error = "no_recipient"
     else:
-        subject, text = mail_text(db, order)
+        subject, text = MT.compose(db, "purchase", _mail_values(db, order), body.subject, body.body)
         pdf = _order_pdf(db, user, order)
         try:
             smtp.send(

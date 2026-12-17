@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app import audit
 from app.api.erp.common import FIBU_RE, Num, conflict, not_found, text_fields
 from app.api.erp.sales import (
+    MailDraftOut,
     MailOut,
     MoneyField,
     PercentField,
@@ -34,6 +35,7 @@ from app.core.config import get_settings
 from app.erp import forms as F
 from app.erp import invoice_attachments as A
 from app.erp import invoices as I
+from app.erp import mail_texts as MT
 from app.erp import sales as S
 from app.erp import sales_mail as M
 from app.erp.models import (
@@ -829,6 +831,38 @@ def invoice_xml(
     )
 
 
+def _invoice_values(db: Session, inv: ErpInvoice, attachments: int) -> MT.Values:
+    partner = db.get(ErpPartner, inv.partner_id)
+    return MT.Values(
+        number=inv.invoice_number or "",
+        day=inv.invoice_date,
+        partner=partner.name if partner else "",
+        contact=inv.contact_name,
+        firm=S.company(db).get("name"),
+        attachments=attachments,
+        gross=inv.gross_total,
+        currency=inv.currency,
+        terms=inv.payment_terms,
+    )
+
+
+@router.get(
+    "/invoices/{invoice_id}/mail-draft",
+    response_model=MailDraftOut,
+    summary="Vorbelegung für den Versand",
+)
+def invoice_mail_draft(invoice_id: uuid.UUID, actor: InvoiceEdit, db: DbSession) -> MailDraftOut:
+    inv = _invoice(db, invoice_id)
+    if inv.status == "draft":
+        raise conflict("Ein Entwurf wird nicht versendet – bitte zuerst ausgeben.")
+    partner = db.get(ErpPartner, inv.partner_id)
+    count = len(A.listing(db, inv.id))
+    subject, text = MT.render(db, inv.kind, _invoice_values(db, inv, count))
+    return MailDraftOut(
+        to=M.default_recipient(db, partner, inv.contact_id), subject=subject, body=text
+    )
+
+
 @router.post(
     "/invoices/{invoice_id}/send", response_model=InvoiceDetail, summary="Per E-Mail senden"
 )
@@ -847,7 +881,9 @@ def send_invoice(
     except A.AttachmentError as exc:
         raise HTTPException(exc.status, detail=str(exc)) from None
     partner = db.get(ErpPartner, inv.partner_id)
-    title = I.KIND_LABELS[inv.kind]
+    subject, text = MT.compose(
+        db, inv.kind, _invoice_values(db, inv, len(supporting)), body.subject, body.body
+    )
     try:
         M.send(
             db,
@@ -856,10 +892,8 @@ def send_invoice(
             document_id=inv.id,
             revision=None,
             to=body.to or M.default_recipient(db, partner, inv.contact_id),
-            subject=f"{title} {inv.invoice_number}",
-            body=M.body_text(
-                db, f"unsere {title}", inv.invoice_number, inv.contact_name, len(supporting)
-            ),
+            subject=subject,
+            body=text,
             filename=filename,
             pdf=content,
             extra=[
