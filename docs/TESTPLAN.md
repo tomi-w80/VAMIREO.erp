@@ -49,6 +49,15 @@ cd backend && pytest
   der Schwelle, Nachzählung, Abbruch, Hinweiswerte, Bericht PDF mit Prüfsumme und CSV, Lagerzuordnung.
   Oberfläche: `inventur.test.tsx`; Browser: Ablauf mit zwei Personen, Barrierefreiheit, Erfassung
   auf dem Telefon.
+- **Einheiten & Gruppen, Rechnung berechnen** (`test_erp_kataloge_rechnung_berechnen.py`, 0.5.1,
+  Nr. 87): Rechnungsentwurf berechnen ohne zu speichern (Preis, Steuersatz, Lohnanteil, Gegenkonto,
+  Kostenstelle, Summen; nichts gespeichert, kein Audit; Ergebnis gleich dem späteren Speichern);
+  negativ: ohne Recht, veraltete Fassung, unbekannter Steuersatz, ausgegebene Rechnung; Umbenennen
+  verwendeter Konditionen, Buchungsgründe und Einheiten (ausgegebener Beleg behält den Text,
+  vorhandener Name abgelehnt, ohne Recht abgelehnt). Oberfläche: `kataloge.test.tsx`
+  (Reiter, Tastatur, Ändern und Übernehmen, Kennung leeren, ohne Recht kein „Ändern“, Fehlermeldung),
+  `rechnungen.test.tsx` (Vorschau während der Eingabe ohne Speichern); Browser: Zahlungsbedingung
+  umbenennen mit Ablehnung eines vorhandenen Namens, Barrierefreiheit aller Reiter.
 - **E-Mail-Texte und Fibu-Export** (`test_erp_mailtexte.py`, `test_erp_fibu_export.py`, 0.5.0,
   Nr. 86): Vorlagen je Belegart mit Platzhaltern, Vorschau, Zurücksetzen, unbekannte Platzhalter
   abgelehnt; Vorbelegung im Versand und eigener Text nur für diesen Versand, Vorlage bleibt;

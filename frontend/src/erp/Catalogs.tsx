@@ -1,23 +1,147 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { api, can, type Me } from "../api";
 import { Section, useSubmit } from "../components/admin/common";
 import { DIMENSIONS, ERP, fmtNum, TERM_KINDS, toNum, type BatchType, type CatalogEntry, type PartnerTerm, type Reason, type TaxRate, type TermKind, type Unit } from "./types";
 
-/** Einheiten, Artikelgruppen, Preisgruppen, Buchungsgründe, Konditionen, Steuersätze und Chargenarten. */
+type CatalogTab = "items" | "stock" | "sales" | "fibu";
+const CATALOG_TABS: [CatalogTab, string][] = [
+  ["items", "Artikel"],
+  ["stock", "Lager"],
+  ["sales", "Auftragsbearbeitung"],
+  ["fibu", "Fibu"],
+];
+
+/**
+ * Einheiten & Gruppen in Reitern (0.5.1): Artikel (Einheiten, Artikel- und Preisgruppen), Lager
+ * (Buchungsgründe, Chargenarten), Auftragsbearbeitung (Zahlungs- und Versandbedingungen), Fibu
+ * (Zahlungsarten, Steuersätze).
+ */
 export function Catalogs({ me }: { me: Me }) {
   const editable = can(me, "erp.catalogs.manage");
+  const [tab, setTab] = useState<CatalogTab>("items");
+  const tabRefs = useRef<Partial<Record<CatalogTab, HTMLButtonElement | null>>>({});
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const i = CATALOG_TABS.findIndex(([key]) => key === tab);
+    const last = CATALOG_TABS.length - 1;
+    const next =
+      e.key === "ArrowRight" ? (i === last ? 0 : i + 1) : e.key === "ArrowLeft" ? (i === 0 ? last : i - 1) : e.key === "Home" ? 0 : e.key === "End" ? last : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    const key = CATALOG_TABS[next][0];
+    setTab(key);
+    tabRefs.current[key]?.focus();
+  };
   return (
     <>
-      <Units editable={editable} />
-      <Groups path="item-groups" title="Artikelgruppen" usage="Artikel" editable={editable} />
-      <Groups path="price-groups" title="Preisgruppen" usage="Preise" editable={editable} withKind />
-      <Reasons editable={editable} />
-      {(Object.keys(TERM_KINDS) as TermKind[]).map((kind) => (
-        <Terms key={kind} kind={kind} editable={editable} />
-      ))}
-      <TaxRates editable={editable} />
-      <BatchTypes editable={editable} />
+      <div className="akte-tabs" role="tablist" aria-label="Bereiche von Einheiten & Gruppen">
+        {CATALOG_TABS.map(([key, label]) => (
+          <button
+            key={key}
+            ref={(el) => {
+              tabRefs.current[key] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`cat-tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls={`cat-panel-${key}`}
+            tabIndex={tab === key ? 0 : -1}
+            className="akte-tab"
+            onClick={() => setTab(key)}
+            onKeyDown={onTabKey}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`cat-panel-${tab}`} aria-labelledby={`cat-tab-${tab}`} className="akte-panel item-panel">
+        {tab === "items" && (
+          <>
+            <Units editable={editable} />
+            <Groups path="item-groups" title="Artikelgruppen" usage="Artikel" editable={editable} />
+            <Groups path="price-groups" title="Preisgruppen" usage="Preise" editable={editable} withKind />
+          </>
+        )}
+        {tab === "stock" && (
+          <>
+            <Reasons editable={editable} />
+            <BatchTypes editable={editable} />
+          </>
+        )}
+        {tab === "sales" && (
+          <>
+            <Terms kind="payment_terms" editable={editable} />
+            <Terms kind="shipping_terms" editable={editable} />
+          </>
+        )}
+        {tab === "fibu" && (
+          <>
+            <Terms kind="payment_method" editable={editable} />
+            <TaxRates editable={editable} />
+          </>
+        )}
+      </div>
     </>
+  );
+}
+
+/**
+ * Bezeichnung oder Kennung direkt in der Tabelle ändern (0.5.1), auch wenn der Eintrag schon
+ * verwendet wird: Verweise hängen an der ID, ausgegebene Belege behalten den Text von damals.
+ */
+function EditableText({
+  value,
+  label,
+  editable,
+  busy,
+  allowEmpty = false,
+  maxLength = 100,
+  onSave,
+}: {
+  value: string | null;
+  label: string;
+  editable: boolean;
+  busy: boolean;
+  allowEmpty?: boolean;
+  maxLength?: number;
+  onSave: (value: string) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  if (!editable) return <>{value || "–"}</>;
+  if (draft === null)
+    return (
+      <span className="inline-edit">
+        {value || "–"}{" "}
+        <button type="button" className="small link" aria-label={`${label} ändern`} onClick={() => setDraft(value ?? "")}>
+          Ändern
+        </button>
+      </span>
+    );
+  const text = draft.trim();
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void onSave(text).then((ok) => ok && setDraft(null));
+  };
+  return (
+    <form className="inline-edit" onSubmit={submit}>
+      <input
+        aria-label={label}
+        value={draft}
+        maxLength={maxLength}
+        required={!allowEmpty}
+        autoFocus
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setDraft(null);
+        }}
+      />
+      <button type="submit" className="small" disabled={busy || (!allowEmpty && !text) || text === (value ?? "")}>
+        Übernehmen
+      </button>
+      <button type="button" className="small link" onClick={() => setDraft(null)}>
+        Abbrechen
+      </button>
+    </form>
   );
 }
 
@@ -92,7 +216,7 @@ function Units({ editable }: { editable: boolean }) {
                 <td>
                   <strong>{u.code}</strong>
                 </td>
-                <td>{u.name}</td>
+                <td><EditableText value={u.name} label={`Bezeichnung der Einheit ${u.code}`} editable={editable} busy={form.busy} onSave={(v) => form.run(() => api(`${ERP}/units/${u.id}`, { method: "PATCH", body: { name: v } }), "Bezeichnung geändert.")} /></td>
                 <td>{DIMENSIONS[u.dimension] ?? u.dimension}</td>
                 <td>{u.factor ? fmtNum(u.factor) : "–"}</td>
                 <td>
@@ -237,7 +361,13 @@ function Groups({
             {rows.map((r) => (
               <tr key={r.id} className={r.is_active ? "" : "row-muted"}>
                 <td>
-                  {r.name}
+                  <EditableText
+                    value={r.name}
+                    label={`Bezeichnung ${r.name}`}
+                    editable={editable}
+                    busy={form.busy}
+                    onSave={(v) => form.run(() => api(`${ERP}/${path}/${r.id}`, { method: "PATCH", body: { name: v } }), "Bezeichnung geändert.")}
+                  />
                   {r.is_default && <span className="badge badge--ok"> Standard</span>}
                 </td>
                 {withKind && <td>{r.kind === "purchase" ? "Einkauf" : "Verkauf"}</td>}
@@ -333,7 +463,7 @@ function Reasons({ editable }: { editable: boolean }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className={r.is_active ? "" : "row-muted"}>
-                <td>{r.name}</td>
+                <td><EditableText value={r.name} label={`Bezeichnung des Grundes ${r.name}`} editable={editable} busy={form.busy} onSave={(v) => form.run(() => api(`${ERP}/stock/reasons/${r.id}`, { method: "PATCH", body: { name: v } }), "Bezeichnung geändert.")} /></td>
                 <td>{DIRECTIONS[r.direction]}</td>
                 <td>{r.is_active ? "aktiv" : "inaktiv"}</td>
                 {editable && (
@@ -437,8 +567,8 @@ function Terms({ kind, editable }: { kind: TermKind; editable: boolean }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className={r.is_active ? "" : "row-muted"}>
-                <td>{r.name}</td>
-                <td>{r.code ?? "–"}</td>
+                <td><EditableText value={r.name} label={`Bezeichnung ${r.name}`} editable={editable} busy={form.busy} maxLength={200} onSave={(v) => form.run(() => api(`${ERP}/partner-terms/${r.id}`, { method: "PATCH", body: { name: v } }), "Bezeichnung geändert.")} /></td>
+                <td><EditableText value={r.code} label={`Kennung ${r.name}`} editable={editable} busy={form.busy} allowEmpty maxLength={30} onSave={(v) => form.run(() => api(`${ERP}/partner-terms/${r.id}`, { method: "PATCH", body: { code: v || null } }), "Kennung geändert.")} /></td>
                 <td>{r.usage}</td>
                 <td>{r.is_active ? "aktiv" : "inaktiv"}</td>
                 {editable && (
@@ -543,7 +673,7 @@ function TaxRates({ editable }: { editable: boolean }) {
               const edit = edits[r.id];
               return (
                 <tr key={r.id} className={r.is_active ? "" : "row-muted"}>
-                  <td>{r.name}</td>
+                  <td><EditableText value={r.name} label={`Bezeichnung des Steuersatzes ${r.name}`} editable={editable} busy={form.busy} onSave={(v) => form.run(() => api(`${ERP}/tax-rates/${r.id}`, { method: "PATCH", body: { name: v } }), "Bezeichnung geändert.")} /></td>
                   <td>
                     {editable ? (
                       <span className="inline-edit">
@@ -570,7 +700,7 @@ function TaxRates({ editable }: { editable: boolean }) {
                       `${fmtNum(r.rate)} %`
                     )}
                   </td>
-                  <td>{r.code ?? "–"}</td>
+                  <td><EditableText value={r.code} label={`Kennung ${r.name}`} editable={editable} busy={form.busy} allowEmpty maxLength={30} onSave={(v) => form.run(() => api(`${ERP}/tax-rates/${r.id}`, { method: "PATCH", body: { code: v || null } }), "Kennung geändert.")} /></td>
                   <td>
                     {editable ? (
                       <span className="inline-edit">
@@ -714,7 +844,7 @@ function BatchTypes({ editable }: { editable: boolean }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className={r.is_active ? "" : "row-muted"}>
-                <td>{r.name}</td>
+                <td><EditableText value={r.name} label={`Bezeichnung der Chargenart ${r.prefix}`} editable={editable} busy={form.busy} onSave={(v) => form.run(() => api(`${ERP}/batch-types/${r.id}`, { method: "PUT", body: { name: v, prefix: r.prefix, initial_status: r.initial_status, is_active: r.is_active } }), "Bezeichnung geändert.")} /></td>
                 <td>{r.prefix}</td>
                 <td>
                   {editable ? (

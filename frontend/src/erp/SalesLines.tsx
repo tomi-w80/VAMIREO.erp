@@ -57,6 +57,10 @@ export type LineState = {
   cost_center: string;
 };
 
+/** Gegenkonto und Kostenstelle einer berechneten Rechnungsposition (0.3.2, Nr. 84) */
+const fibuOf = (l: QuoteLine | undefined) =>
+  (l ?? {}) as { contra_account?: string | null; cost_center?: string | null };
+
 let lineSeq = 0;
 export const lineKey = () => `l${++lineSeq}`;
 
@@ -291,6 +295,7 @@ export function LinesTable({
                           <input
                             aria-label={`Gegenkonto ${label}`}
                             maxLength={20}
+                            placeholder={fibuOf(c).contra_account ?? ""}
                             value={l.contra_account}
                             onChange={(e) => setL(l.key, { contra_account: e.target.value })}
                           />
@@ -300,6 +305,7 @@ export function LinesTable({
                           <input
                             aria-label={`Kostenstelle ${label}`}
                             maxLength={20}
+                            placeholder={fibuOf(c).cost_center ?? ""}
                             value={l.cost_center}
                             onChange={(e) => setL(l.key, { cost_center: e.target.value })}
                           />

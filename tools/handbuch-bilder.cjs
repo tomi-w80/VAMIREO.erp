@@ -585,6 +585,16 @@ async function step(label, fn) {
     await p.evaluate(() => window.scrollBy(0, -90));
     await shot(p, "preisgruppen");
   });
+  // 0.5.1: Einheiten & Gruppen in Reitern, Bezeichnung ändern
+  await step("einheiten-gruppen", async () => {
+    await nav(p, "Einheiten & Gruppen", "Einstellungen");
+    await p.getByRole("tab", { name: "Auftragsbearbeitung" }).click();
+    await p.getByRole("heading", { name: "Zahlungsbedingungen" }).waitFor();
+    await p.getByRole("button", { name: /^Bezeichnung .* ändern$/ }).first().click();
+    await p.waitForTimeout(300);
+    await shot(p, "einheiten-gruppen");
+    await p.keyboard.press("Escape");
+  });
   await step("arbeitsgruppen", async () => {
     await nav(p, "Arbeitsgruppen", "Einstellungen");
     await p.waitForTimeout(700);

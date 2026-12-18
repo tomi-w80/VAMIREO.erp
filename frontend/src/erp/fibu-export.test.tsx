@@ -236,6 +236,7 @@ describe("BU-Schlüssel am Steuersatz", () => {
       return json([]);
     });
     render(<Catalogs me={me(["erp.catalogs.manage"])} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Fibu" }));
     const input = await screen.findByLabelText("DATEV-BU-Schlüssel Ermäßigt 7 %");
     expect(input).toHaveValue("2");
     fireEvent.change(input, { target: { value: "" } });

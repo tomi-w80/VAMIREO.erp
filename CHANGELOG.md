@@ -9,6 +9,22 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.5.1] - 2026-12-17 – Einheiten & Gruppen in Reitern, Rechnung rechnet sofort
+
+### Hinzugefügt
+
+- Rechnungsentwurf: Preis, Steuersatz, Lohnanteil, Gegenkonto, Kostenstelle und Summen werden während der Eingabe berechnet, wie schon bei Angebot und Auftrag; gespeichert wird erst mit „Speichern“ (neuer Endpunkt „Entwurf berechnen, ohne zu speichern“).
+- Einheiten & Gruppen: Bezeichnungen von Einheiten, Artikel- und Preisgruppen, Buchungsgründen, Chargenarten, Zahlungs- und Versandbedingungen, Zahlungsarten und Steuersätzen lassen sich mit „Ändern“ jederzeit korrigieren, auch wenn sie schon verwendet werden; Kennungen der Konditionen und Steuersätze ebenso. Ausgegebene Belege behalten den Text von damals.
+
+### Geändert
+
+- Einheiten & Gruppen ist in Reiter gegliedert: Artikel (Einheiten, Artikelgruppen, Preisgruppen), Lager (Buchungsgründe, Chargenarten), Auftragsbearbeitung (Zahlungs- und Versandbedingungen) und Fibu (Zahlungsarten, Steuersätze).
+- Gegenkonto und Kostenstelle einer Rechnungsposition zeigen den Wert aus dem Verkaufspreis als Vorschlag, solange das Feld leer ist.
+
+### Behoben
+
+- Ein Buchungsgrund, der umbenannt wird und dabei einen vorhandenen Namen bekäme, führte zu einem Serverfehler; jetzt kommt die Meldung „Diesen Grund gibt es schon.“
+
 ## [0.5.0] - 2026-12-17 – E-Mail-Texte und DATEV-Export
 
 ### Hinzugefügt

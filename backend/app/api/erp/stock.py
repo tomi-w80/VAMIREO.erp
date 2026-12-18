@@ -120,6 +120,16 @@ def patch_reason(
     if reason is None:
         raise not_found("Grund")
     sent = body.model_dump(exclude_unset=True, exclude_none=True)
+    if (
+        "name" in sent
+        and db.execute(
+            select(ErpStockReason.id).where(
+                func.lower(ErpStockReason.name) == sent["name"].lower(),
+                ErpStockReason.id != reason.id,
+            )
+        ).first()
+    ):
+        raise conflict("Diesen Grund gibt es schon.")
     for key, value in sent.items():
         setattr(reason, key, value)
     if sent:
