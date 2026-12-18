@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.5.1 |
-| Stand | Branch `claude/erp-0.5.1` |
+| Stand | Branch `claude/erp-0.5.1`, Commit `b9a8a7c` |
 | Datum | 17.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 50239894980](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/50239894980) – alle 9 Jobs grün (backend, frontend, e2e, images, compose, probelauf, trivy, skripte, handbuch-hinweis) |
 | Geprüft von | Claude Code (lokal) |
 
 Einheiten & Gruppen in Reitern, Bezeichnungen änderbar; Rechnungsentwurf rechnet während der
@@ -32,6 +32,7 @@ Eingabe (Nr. 87). Keine Migration.
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `kataloge.test.tsx` (Reiter mit Tastatur, Umbenennen mit Übernehmen, Kennung leeren, ohne Recht kein „Ändern“, Fehlermeldung des Servers bleibt mit Eingabe stehen) und in `rechnungen.test.tsx` die Vorschau während der Eingabe ohne Speichern | 310 / 0 / 0 |
 | Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Zahlungsbedingung umbenennen, vorhandener Name abgelehnt, Barrierefreiheit beim Ändern und in den Reitern Lager und Fibu | 122 / 0 / 0 |
+| CI (PostgreSQL 17, SQLite, Frontend, Browser) | GitHub Actions | bestanden; Backend SQLite 918 / 16 / 0, PostgreSQL 17 931 / 3 / 0 (auch der Schemavergleich), Frontend 310 / 0 / 0, Browser 122 / 0 / 0; Docker-Images, Compose, Probelauf, Trivy und ShellCheck bestanden | – |
 | Handbuchbilder | `tools/handbuch-bilder.cjs` | neu: Einheiten & Gruppen, Reiter Auftragsbearbeitung beim Ändern; Preisgruppen neu aufgenommen; angesehen, nur Demodaten | – |
 
 ### Bekannte Abweichungen und offene Punkte
