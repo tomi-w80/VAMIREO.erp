@@ -147,6 +147,39 @@ test.describe("Verkauf", () => {
 test.describe("Lagerleitung", () => {
   test.use({ storageState: LEITUNG });
 
+  // Beistellung (0.6.0, Nr. 64): Artikelart mit Kunde als Eigentümer, Lagerführung wählbar
+  test("Beistellung anlegen: Kunde ist Pflicht, Lieferanten stehen nicht zur Wahl", async ({ page }) => {
+    const stamp = Date.now().toString().slice(-7);
+    const ich = await (await page.request.get("/api/auth/me")).json();
+    const kunde = await page.request.post("/api/erp/v1/partners", {
+      headers: { "X-CSRF-Token": ich.csrf_token },
+      data: { partner_number: `K${stamp}`, name: "Lohnkunde Muster", is_customer: true },
+    });
+    expect(kunde.status()).toBe(201);
+    await page.goto("/");
+    await navigiere(page, "Artikel", "Stammdaten");
+    await page.getByRole("button", { name: "+ Neuer Artikel" }).click();
+    await page.getByLabel("Artikelnummer").fill(`B-${stamp}`);
+    await page.getByLabel("Bezeichnung 1").fill("Gehäuse des Kunden");
+    await page.getByLabel("Artikelart").selectOption("supplied");
+    const eigentuemer = page.getByLabel("Eigentümer (Kunde)");
+    await expect(eigentuemer).toBeVisible();
+    await expect(page.getByLabel("Lagerführung")).toBeChecked();
+    // ohne Kunden kein Anlegen
+    await page.getByRole("tab", { name: "Einheit und Verpackung" }).click();
+    await page.getByLabel("Einheit", { exact: true }).selectOption({ label: "Stk – Stück" });
+    await page.getByRole("button", { name: "Artikel anlegen" }).click();
+    await expect(page.getByRole("alert")).toContainText("bei einer Beistellung der Kunde");
+    await expect(eigentuemer).toBeVisible(); // zurück im Reiter Stammdaten
+    await eigentuemer.selectOption({ label: `K${stamp} Lohnkunde Muster` });
+    await page.getByLabel("Lagerführung").uncheck();
+    await page.getByRole("button", { name: "Artikel anlegen" }).click();
+    await expect(page.getByRole("heading", { name: `Artikel B-${stamp}` })).toBeVisible();
+    await page.getByRole("tab", { name: "Preise" }).click();
+    await expect(page.getByText(/Eine Beistellung gehört dem Kunden und hat keine Preise/)).toBeVisible();
+    await pruefeBarrierefreiheit(page, "Artikel Beistellung, Reiter Preise");
+  });
+
   // Fibu-Export (0.5.0, Nr. 86): einrichten und prüfen – ohne Lauf, damit keine Belege markiert werden
   test("Fibu-Export: DATEV-Einstellungen speichern und Zeitraum prüfen", async ({ page }) => {
     await page.goto("/");
