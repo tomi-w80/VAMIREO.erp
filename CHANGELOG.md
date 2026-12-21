@@ -9,6 +9,21 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.7.0] - 2026-12-21 – Lohnfertigung in der Praxis: Auftrag ohne Stückliste, Kundenartikelnummern, Sammellieferschein
+
+### Hinzugefügt
+
+- Fertigungsauftrag wahlweise „ohne Stückliste fertigen“ (Nr. 88): keine Materialliste, keine Reservierung und kein Materialverbrauch; die Rückmeldung bucht nur die Fertigware ins Lager. Auftragsansicht und Ausdruck zeigen „ohne Stückliste“; ein Fertigungsvorschlag ohne freigegebene Stückliste wird als Auftrag ohne Stückliste freigegeben.
+- Kundenartikelnummern am Artikel (Reiter Preise): je Kunde eine Nummer (Text, führende Nullen bleiben). Die Artikelsuche in Angebot, Auftrag und Rechnung findet den Artikel auch über die Nummer des Kunden; sie wird mit der Position festgeschrieben und steht als „Ihre Art.-Nr.“ auf Angebot, Auftragsbestätigung, Lieferschein und Rechnung sowie in der E-Rechnung (Artikelkennung des Käufers, BT-156).
+- Sammellieferschein (Lieferscheine → „+ Sammellieferschein“): über alle offenen Positionen aller bestätigten Aufträge eines Kunden mit derselben Lieferanschrift, je Auftrag eine Textzeile; Buchen, Storno, PDF („Unsere Aufträge“), Versand, Rechnung („zu Aufträgen …“, Preise je Auftrag) und Retouren wie beim Lieferschein aus einem Auftrag.
+- Datenbank: Migration 0007 (Auftrag ohne Stückliste, Tabelle der Kundenartikelnummern, Kundenartikelnummer an den Belegpositionen, Auftragsbezug je Lieferscheinposition, Kennzeichen Sammellieferschein).
+- Abnahme: neuer Punkt M15 (Lohnfertigung in der Praxis).
+
+### Geändert
+
+- Lieferscheine aus Aufträgen schlagen je Position höchstens den freien Bestand der lieferbaren Lager vor (ohne Sperr- und Ausschusslager, nur freigegebene Chargen, abzüglich Reservierungen); Positionen ohne Bestand entfallen, der Rest bleibt im Auftrag offen. Ohne jeden freien Bestand wird kein Lieferschein angelegt. Der Lieferschein ohne Auftrag bleibt unverändert.
+- Eine Retoure mit Ersatzlieferung zu einem Sammellieferschein ist nur für Positionen eines Auftrags möglich.
+
 ## [0.6.0] - 2026-12-21 – Beistellung für die Lohnfertigung
 
 ### Hinzugefügt

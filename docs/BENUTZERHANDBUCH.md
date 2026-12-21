@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.6.0 · 21.12.2026
+Stand: Version 0.7.0 · 21.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -1942,6 +1942,10 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.7.0** – Kapitel 7: Ablauf der Lohnfertigung ohne Stückliste, neuer Abschnitt
+  „Kundenartikelnummern“ mit Bild; Kapitel 18: Lieferscheine aus Aufträgen schlagen höchstens den
+  freien Bestand vor, neuer Sammellieferschein mit Bild, Rechnung aus einem Sammellieferschein;
+  Kapitel 20: Fertigungsauftrag ohne Stückliste.
 - **Version 0.6.0** – Kapitel 7: neue Artikelart „Beistellung“ mit Eigentümer (Kunde) und
   Lagerführung, neuer Abschnitt „Beistellung für die Lohnfertigung“ mit Bild.
 - **Version 0.5.1** – Kapitel 18: Der Rechnungsentwurf rechnet während der Eingabe, Gegenkonto und

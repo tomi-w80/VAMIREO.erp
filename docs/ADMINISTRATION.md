@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.6.0 · 21.12.2026
+Stand: Version 0.7.0 · 21.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -584,6 +584,11 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.7.0** – Nur Stand angepasst; die Änderungen betreffen die Bedienung
+  (Benutzerhandbuch Kapitel 7, 18 und 20). Migration 0007 übernimmt beim Update den Auftragsbezug
+  vorhandener Lieferscheine in die Positionen. Eine Rücknahme der Migration ist nicht möglich,
+  solange es Sammellieferscheine gibt. `scripts/fachdaten-entfernen` entfernt auch die
+  Kundenartikelnummern.
 - **Version 0.6.0** – Nur Stand angepasst; die Beistellung betrifft die Bedienung
   (Benutzerhandbuch Kapitel 7). Das Update legt mit Migration 0006 den Buchungsgrund „Zugang
   Beistellung“ an, falls es ihn noch nicht gibt; `scripts/fachdaten-entfernen` entfernt auch
