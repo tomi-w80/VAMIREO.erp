@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.7.0 |
-| Stand | Branch `claude/erp-0.7.0`, Commit `c9ae265` |
+| Stand | Branch `claude/erp-0.7.0`, Commit `435c00a` |
 | Datum | 21.12.2026 |
-| CI-Lauf | noch nicht gelaufen (läuft mit dem Pull Request) |
+| CI-Lauf | [Lauf 50782208805](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/50782208805) – alle 9 Jobs grün (backend, frontend, e2e, images, compose, probelauf, trivy, skripte, handbuch-hinweis) |
 | Geprüft von | Claude Code (lokal) |
 
 Lohnfertigung in der Praxis (Nr. 88): Fertigungsauftrag ohne Stückliste, Kundenartikelnummern,
@@ -34,6 +34,7 @@ Lieferscheine in die Positionen); `alembic check` ohne Abweichung.
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `lohnfertigung.test.tsx` (Kundenartikelnummern pflegen und nur lesen, Sammellieferschein anlegen, Listenanzeige) und ein Test in `fertigung.test.tsx` (Auftrag ohne Stückliste) | 317 / 0 / 0 |
 | Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Sammellieferschein über zwei Aufträge mit Menge höchstens Bestand, Barrierefreiheit | 124 / 0 / 0 |
+| CI (PostgreSQL 17, SQLite, Frontend, Browser) | GitHub Actions | bestanden; Backend SQLite 948 / 16 / 0, PostgreSQL 17 961 / 3 / 0 (auch der Schemavergleich mit Migration 0007), Frontend 317 / 0 / 0, Browser 124 / 0 / 0; Docker-Images, Compose, Probelauf, Trivy und ShellCheck bestanden | – |
 | Handbuchbilder | `tools/handbuch-bilder.cjs` | neu: Kundenartikelnummern am Artikel, Sammellieferschein anlegen; Lieferscheinliste und Entnahmen neu aufgenommen; angesehen, nur Demodaten | – |
 
 ### Bekannte Abweichungen und offene Punkte
