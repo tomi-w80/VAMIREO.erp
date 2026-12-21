@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.erp.models import (
     ErpBatchType,
     ErpItem,
+    ErpItemCustomerNumber,
     ErpItemGroup,
     ErpItemPrice,
     ErpPartner,
@@ -351,3 +352,91 @@ def shares(kind: str, price: Decimal, basis: str | None, value: Decimal | None) 
         "labor_amount": labor_amount,
         "material_amount": price - labor_amount,
     }
+
+
+# ------------------------------------------------------------ Kundenartikelnummern (0.7.0)
+
+CUSTOMER_NUMBER_MAX = 60
+
+
+def customer_numbers(
+    db: Session, partner_id: uuid.UUID | None, item_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Kundenartikelnummern eines Kunden für die genannten Artikel (Nr. 88)."""
+    if partner_id is None or not item_ids:
+        return {}
+    rows = db.execute(
+        select(ErpItemCustomerNumber.item_id, ErpItemCustomerNumber.customer_item_number).where(
+            ErpItemCustomerNumber.partner_id == partner_id,
+            ErpItemCustomerNumber.item_id.in_(item_ids),
+        )
+    ).all()
+    return dict(rows)
+
+
+def stamp_customer_numbers(db: Session, partner_id: uuid.UUID | None, rows: list) -> None:
+    """Belegzeilen eines Entwurfs: Kundenartikelnummer aus dem Artikel übernehmen."""
+    found = customer_numbers(db, partner_id, {r.item_id for r in rows if r.item_id})
+    for row in rows:
+        row.customer_item_number = found.get(row.item_id) if row.item_id else None
+
+
+def set_customer_numbers(
+    db: Session, item: ErpItem, entries: list[tuple[uuid.UUID, str]]
+) -> list[ErpItemCustomerNumber]:
+    """Kundenartikelnummern eines Artikels ersetzen (je Kunde eine, beim Kunden eindeutig)."""
+    wanted: dict[uuid.UUID, str] = {}
+    for partner_id, raw in entries:
+        number = (raw or "").strip()
+        if not number:
+            raise ItemError("Bitte die Kundenartikelnummer eintragen.")
+        if len(number) > CUSTOMER_NUMBER_MAX or any(ord(c) < 32 for c in number):
+            raise ItemError(
+                f"Die Kundenartikelnummer darf höchstens {CUSTOMER_NUMBER_MAX} Zeichen haben."
+            )
+        partner = db.get(ErpPartner, partner_id)
+        if partner is None or not partner.is_customer:
+            raise ItemError("Bitte einen Kunden wählen.")
+        if partner_id in wanted:
+            raise ItemError(f"Für {partner.name} ist nur eine Kundenartikelnummer möglich.")
+        other = db.execute(
+            select(ErpItem.item_number)
+            .join(ErpItemCustomerNumber, ErpItemCustomerNumber.item_id == ErpItem.id)
+            .where(
+                ErpItemCustomerNumber.partner_id == partner_id,
+                func.lower(ErpItemCustomerNumber.customer_item_number) == number.lower(),
+                ErpItemCustomerNumber.item_id != item.id,
+            )
+        ).scalar()
+        if other is not None:
+            raise ItemError(
+                f"Die Kundenartikelnummer „{number}“ hat {partner.name} schon für Artikel {other}.",
+                conflict=True,
+            )
+        wanted[partner_id] = number
+    existing = {
+        r.partner_id: r
+        for r in db.execute(
+            select(ErpItemCustomerNumber).where(ErpItemCustomerNumber.item_id == item.id)
+        ).scalars()
+    }
+    for partner_id, row in existing.items():
+        if partner_id not in wanted:
+            db.delete(row)
+    db.flush()
+    for partner_id, number in wanted.items():
+        row = existing.get(partner_id)
+        if row is None:
+            db.add(
+                ErpItemCustomerNumber(
+                    item_id=item.id, partner_id=partner_id, customer_item_number=number
+                )
+            )
+        else:
+            row.customer_item_number = number
+    db.flush()
+    return list(
+        db.execute(
+            select(ErpItemCustomerNumber).where(ErpItemCustomerNumber.item_id == item.id)
+        ).scalars()
+    )

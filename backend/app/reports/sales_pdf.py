@@ -49,6 +49,8 @@ class DocLine:
     line_total: Decimal | None = None
     #: Zusatzzeile unter der Beschreibung (z. B. Liefertermin)
     note: str | None = None
+    #: Artikelnummer des Kunden (0.7.0, Nr. 88)
+    customer_item_number: str | None = None
     #: Währung der Position, wenn sie von der des Belegs abweicht (Bestellung, 0.37.5)
     currency: str | None = None
 
@@ -293,6 +295,8 @@ def _quantities(doc: SalesDoc, st: dict) -> Table:
             continue
         number += 1
         name = f"{line.item_number}  {line.description}" if line.item_number else line.description
+        if line.customer_item_number:
+            name += f"\nIhre Art.-Nr. {line.customer_item_number}"
         if line.note:
             name += f"\n{line.note}"
         rows.append(
@@ -349,6 +353,8 @@ def _positions(doc: SalesDoc, st: dict) -> Table:
         number += 1
         currency = line.currency or doc.currency
         name = f"{line.item_number}  {line.description}" if line.item_number else line.description
+        if line.customer_item_number:
+            name += f"\nIhre Art.-Nr. {line.customer_item_number}"
         if line.note:
             name += f"\n{line.note}"
         price = money(line.unit_price, currency)

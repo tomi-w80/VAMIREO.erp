@@ -463,6 +463,7 @@ function NewOrder({
   const warehouses = useWarehouses();
   const [item, setItem] = useState<ItemSummary | null>(null);
   const [form, setForm] = useState<HeadForm>(EMPTY_HEAD);
+  const [withoutBom, setWithoutBom] = useState(false);
   const action = useSubmit();
   const set = (p: Partial<HeadForm>) => setForm((f) => ({ ...f, ...p }));
   const submit = () =>
@@ -472,7 +473,7 @@ function NewOrder({
         throw new ApiError(422, "Bitte eine Menge größer als 0 eintragen.");
       const created = await api<ProductionDetail>(BASE, {
         method: "POST",
-        body: { item_id: item.id, ...headBody(form) },
+        body: { item_id: item.id, without_bom: withoutBom, ...headBody(form) },
       });
       onCreated(created.id);
     }, "Angelegt.");
@@ -519,10 +520,22 @@ function NewOrder({
             unit={item.unit}
             warehouses={warehouses}
           />
+          <span>Stückliste</span>
+          <label className="checkbox" htmlFor="pf-without-bom">
+            <input
+              id="pf-without-bom"
+              type="checkbox"
+              checked={withoutBom}
+              onChange={(e) => setWithoutBom(e.target.checked)}
+            />{" "}
+            ohne Stückliste fertigen
+          </label>
           <p className="field-hint">
-            Die Materialliste wird aus der freigegebenen Stückliste übernommen
-            und im Auftrag festgeschrieben. Die Arbeitsgruppe wird aus dem
-            Artikel vorgeschlagen und ist bis zur Freigabe änderbar.
+            {withoutBom
+              ? "Der Auftrag hat keine Materialliste; gebucht wird nur die Fertigmeldung (z. B. Lohnfertigung mit Material des Kunden)."
+              : "Die Materialliste wird aus der freigegebenen Stückliste übernommen und im Auftrag festgeschrieben."}{" "}
+            Die Arbeitsgruppe wird aus dem Artikel vorgeschlagen und ist bis
+            zur Freigabe änderbar.
           </p>
           {action.feedback}
           <div className="button-row">
@@ -865,14 +878,20 @@ function ProductionView({
           </dd>
           <dt>Stückliste</dt>
           <dd>
-            Version {order.bom_version}{" "}
-            <button
-              type="button"
-              className="link"
-              onClick={() => onOpen("boms", order.bom_id)}
-            >
-              öffnen
-            </button>
+            {order.bom_id ? (
+              <>
+                Version {order.bom_version}{" "}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => onOpen("boms", order.bom_id ?? undefined)}
+                >
+                  öffnen
+                </button>
+              </>
+            ) : (
+              "ohne Stückliste"
+            )}
           </dd>
           {(order.origin ?? []).length > 0 && (
             <>

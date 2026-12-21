@@ -76,6 +76,8 @@ class OrderIn(BaseModel):
     note: str | None = Field(default=None, max_length=5000)
     #: Arbeitsgruppe (Nr. 65): weggelassen = Vorschlag aus dem Artikel bzw. unverändert
     work_group_id: uuid.UUID | None = None
+    #: ohne Stückliste anlegen (0.7.0, Nr. 88): keine Materialliste
+    without_bom: bool = False
 
     _clean = text_fields("note")
 
@@ -260,8 +262,8 @@ class OrderPage(BaseModel):
 
 class OrderDetail(OrderSummary):
     version: int
-    bom_id: uuid.UUID
-    bom_version: int
+    bom_id: uuid.UUID | None
+    bom_version: int | None
     scrap_quantity: Num
     lot_managed: bool
     target_bin_id: uuid.UUID | None
@@ -698,6 +700,7 @@ def _data(body: OrderIn | OrderUpdate) -> P.OrderData:
         note=body.note,
         work_group_id=body.work_group_id,
         work_group_given="work_group_id" in body.model_fields_set,
+        without_bom=getattr(body, "without_bom", False),
     )
 
 

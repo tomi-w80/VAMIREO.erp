@@ -210,17 +210,12 @@ def create(
         raise ReturnError("Das Rücksendedatum darf nicht in der Zukunft liegen.", 422)
     if data.return_date < note.delivery_date:
         raise ReturnError("Das Rücksendedatum liegt vor dem Lieferdatum.", 422)
-    if data.replacement and note.sales_order_id is None:
+    if data.replacement and not D.order_bound(note):
         raise ReturnError(
             "„Ersatz liefern“ gibt es nur bei einem Lieferschein zu einem Auftrag – sonst bitte "
             "einen neuen Lieferschein anlegen.",
             422,
         )
-    if data.replacement:
-        try:
-            D._check_order(D._lock_order(db, note.sales_order_id))  # noqa: SLF001
-        except D.DeliveryError as exc:
-            raise ReturnError(f"Ersatz liefern nicht möglich: {exc}", exc.status) from None
     wanted = [entry for entry in data.lines if entry.quantity > 0]
     if not wanted:
         raise ReturnError("Bitte mindestens eine Menge eintragen.", 422)
@@ -251,6 +246,21 @@ def create(
             )
         )
         rows.append((line, pick, entry.quantity))
+    # Auftrag der Retoure: der des Lieferscheins bzw. beim Sammellieferschein der gemeinsame
+    # Auftrag der zurückgegebenen Positionen (Nr. 88)
+    line_orders = {line.sales_order_id for line, _, _ in rows if line.sales_order_id}
+    order_id = note.sales_order_id or (line_orders.pop() if len(line_orders) == 1 else None)
+    if data.replacement:
+        if order_id is None:
+            raise ReturnError(
+                "„Ersatz liefern“ gibt es beim Sammellieferschein nur für Positionen eines "
+                "Auftrags – bitte die Retoure je Auftrag erfassen.",
+                422,
+            )
+        try:
+            D._check_order(D._lock_order(db, order_id))  # noqa: SLF001
+        except D.DeliveryError as exc:
+            raise ReturnError(f"Ersatz liefern nicht möglich: {exc}", exc.status) from None
 
     number = core.next_number(db, NUMBER_CODE, core.today_berlin().year)
     try:
@@ -271,7 +281,7 @@ def create(
         status="open",
         delivery_id=note.id,
         partner_id=note.partner_id,
-        sales_order_id=note.sales_order_id,
+        sales_order_id=order_id,
         return_date=data.return_date,
         reason=data.reason,
         replacement=data.replacement,

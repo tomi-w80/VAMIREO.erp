@@ -20,6 +20,7 @@ from app.erp import items as rules
 from app.erp.models import (
     ErpBatchType,
     ErpItem,
+    ErpItemCustomerNumber,
     ErpItemGroup,
     ErpItemPrice,
     ErpPartner,
@@ -82,6 +83,24 @@ class ItemSummary(BaseModel):
     #: Beistellung (0.6.0, Nr. 64): Kunde, dem die Teile gehören
     owner_partner_id: uuid.UUID | None = None
     owner: str | None = None
+    #: nur bei der Suche für einen Kunden (`partner_id`): seine Artikelnummer (0.7.0, Nr. 88)
+    customer_item_number: str | None = None
+
+
+class CustomerNumberOut(BaseModel):
+    id: uuid.UUID
+    partner_id: uuid.UUID
+    partner: str
+    customer_item_number: str
+
+
+class CustomerNumberIn(BaseModel):
+    partner_id: uuid.UUID
+    customer_item_number: str = Field(min_length=1, max_length=60)
+
+
+class CustomerNumbersIn(BaseModel):
+    entries: list[CustomerNumberIn] = Field(default_factory=list, max_length=500)
 
 
 class PriceOut(BaseModel):
@@ -146,6 +165,8 @@ class ItemDetail(ItemSummary):
     prices: list[PriceOut] | None = None
     #: nur nach dem Ändern von „Bio“: Bestand liegt in unpassenden Lagern (Nr. 68 B4)
     organic_hint: str | None = None
+    #: Kundenartikelnummern (0.7.0, Nr. 88)
+    customer_numbers: list[CustomerNumberOut] = []
 
 
 class ItemPage(BaseModel):
@@ -287,7 +308,26 @@ def _detail(db: Session, user: User, item: ErpItem) -> ItemDetail:
         out.work_group = work_group_label(work)
     if has_permission(db, user, "erp.prices.read"):
         out.prices = _prices(db, item.id)
+    out.customer_numbers = _customer_numbers(db, item.id)
     return out
+
+
+def _customer_numbers(db: Session, item_id: uuid.UUID) -> list[CustomerNumberOut]:
+    rows = db.execute(
+        select(ErpItemCustomerNumber, ErpPartner)
+        .join(ErpPartner, ErpPartner.id == ErpItemCustomerNumber.partner_id)
+        .where(ErpItemCustomerNumber.item_id == item_id)
+        .order_by(ErpPartner.partner_number)
+    ).all()
+    return [
+        CustomerNumberOut(
+            id=row.id,
+            partner_id=partner.id,
+            partner=f"{partner.partner_number} {partner.name}",
+            customer_item_number=row.customer_item_number,
+        )
+        for row, partner in rows
+    ]
 
 
 def _get(db: Session, item_id: uuid.UUID) -> ErpItem:
@@ -316,20 +356,32 @@ def list_items(
     #: nur Artikel ohne Artikelgruppe
     no_group: bool = False,
     passive: Literal["active", "passive", "all"] = "active",
+    #: Kunde (0.7.0, Nr. 88): findet auch seine Kundenartikelnummern und nennt sie
+    partner_id: uuid.UUID | None = None,
     limit: int = Query(default=50, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
 ) -> ItemPage:
     stmt = select(ErpItem)
     if q and q.strip():
         like = f"%{_escape_like(q.strip().lower())}%"
-        stmt = stmt.where(
-            or_(
-                func.lower(ErpItem.item_number).like(like, escape="\\"),
-                func.lower(ErpItem.name1).like(like, escape="\\"),
-                func.lower(ErpItem.name2).like(like, escape="\\"),
-                ErpItem.barcode == q.strip(),
+        conditions = [
+            func.lower(ErpItem.item_number).like(like, escape="\\"),
+            func.lower(ErpItem.name1).like(like, escape="\\"),
+            func.lower(ErpItem.name2).like(like, escape="\\"),
+            ErpItem.barcode == q.strip(),
+        ]
+        if partner_id:
+            conditions.append(
+                ErpItem.id.in_(
+                    select(ErpItemCustomerNumber.item_id).where(
+                        ErpItemCustomerNumber.partner_id == partner_id,
+                        func.lower(ErpItemCustomerNumber.customer_item_number).like(
+                            like, escape="\\"
+                        ),
+                    )
+                )
             )
-        )
+        stmt = stmt.where(or_(*conditions))
     if item_type:
         stmt = stmt.where(ErpItem.item_type == item_type)
     if group_id:
@@ -347,7 +399,11 @@ def list_items(
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
     rows = db.execute(stmt.order_by(ErpItem.item_number).limit(limit).offset(offset)).scalars()
     codes = _codes(db)
-    return ItemPage(total=total, items=[_summary(db, r, codes) for r in rows])
+    items = [_summary(db, r, codes) for r in rows]
+    found = rules.customer_numbers(db, partner_id, {i.id for i in items})
+    for entry in items:
+        entry.customer_item_number = found.get(entry.id)
+    return ItemPage(total=total, items=items)
 
 
 @router.get("/items/export", summary="Artikel als CSV")
@@ -441,6 +497,37 @@ def patch_item(item_id: uuid.UUID, body: ItemPatch, actor: ItemsEdit, db: DbSess
     if "is_organic" in changes:
         out.organic_hint = organic.item_hint(db, item)
     return out
+
+
+# --------------------------------------------------------- Kundenartikelnummern
+
+
+@router.put(
+    "/items/{item_id}/customer-numbers",
+    response_model=list[CustomerNumberOut],
+    summary="Kundenartikelnummern ersetzen",
+)
+def put_customer_numbers(
+    item_id: uuid.UUID, body: CustomerNumbersIn, actor: ItemsEdit, db: DbSession
+) -> list[CustomerNumberOut]:
+    item = _get(db, item_id)
+    try:
+        rules.set_customer_numbers(
+            db, item, [(e.partner_id, e.customer_item_number) for e in body.entries]
+        )
+    except rules.ItemError as exc:
+        db.rollback()
+        raise _raise(exc) from None
+    audit.record(
+        db,
+        "erp.item.customer_numbers_updated",
+        actor_id=actor.id,
+        entity="erp_item",
+        entity_id=item.id,
+        details={"count": len(body.entries)},
+    )
+    db.commit()
+    return _customer_numbers(db, item.id)
 
 
 # ----------------------------------------------------------------------- Preise

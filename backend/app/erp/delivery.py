@@ -9,6 +9,11 @@ das Storno bucht auf dieselben Plätze und Chargen zurück (L7).
 Offene Menge einer Auftragsposition = bestellt − gebucht geliefert + zurückgegeben mit „Ersatz
 liefern“ (Retoure, 0.36.1) − gestrichen („Rest streichen“, L2). Diese Menge ist zugleich der
 Bedarf in der Planung.
+
+Seit 0.7.0 (Nr. 88) trägt jede Artikelposition ihren Auftrag selbst (``sales_order_id``), damit
+ein Sammellieferschein Positionen mehrerer Aufträge eines Kunden enthalten kann. Lieferscheine
+aus Aufträgen schlagen je Position höchstens den freien Bestand in den sichtbaren Lagern vor;
+der Rest bleibt offen.
 """
 
 import uuid
@@ -22,6 +27,7 @@ from sqlalchemy.orm import Session
 from app import audit
 from app.erp import batches as B
 from app.erp import forms as F
+from app.erp import items as IT
 from app.erp import production as PR
 from app.erp import sales as S
 from app.erp import stock as core
@@ -99,14 +105,46 @@ def note_for_movement(db: Session, movement_id: uuid.UUID) -> ErpDeliveryNote | 
     ).scalar()
 
 
+def notes_with_order(order_ids: list[uuid.UUID]):  # noqa: ANN201
+    """Unterabfrage: Lieferscheine, die (über den Kopf oder eine Position) zu den Aufträgen
+    gehören – auch Sammellieferscheine."""
+    by_line = select(ErpDeliveryNoteLine.delivery_id).where(
+        ErpDeliveryNoteLine.sales_order_id.in_(order_ids)
+    )
+    return select(ErpDeliveryNote.id).where(
+        ErpDeliveryNote.sales_order_id.in_(order_ids) | ErpDeliveryNote.id.in_(by_line)
+    )
+
+
 def notes_of_order(db: Session, order_id: uuid.UUID) -> list[ErpDeliveryNote]:
     return list(
         db.execute(
             select(ErpDeliveryNote)
-            .where(ErpDeliveryNote.sales_order_id == order_id)
+            .where(ErpDeliveryNote.id.in_(notes_with_order([order_id])))
             .order_by(ErpDeliveryNote.delivery_number)
         ).scalars()
     )
+
+
+def note_orders(db: Session, note: ErpDeliveryNote) -> list[uuid.UUID]:
+    """Aufträge eines Lieferscheins: der Auftrag im Kopf bzw. die der Positionen
+    (Sammellieferschein), sortiert (feste Sperrreihenfolge)."""
+    ids = set(
+        db.execute(
+            select(ErpDeliveryNoteLine.sales_order_id).where(
+                ErpDeliveryNoteLine.delivery_id == note.id,
+                ErpDeliveryNoteLine.sales_order_id.is_not(None),
+            )
+        ).scalars()
+    )
+    if note.sales_order_id:
+        ids.add(note.sales_order_id)
+    return sorted(ids, key=str)
+
+
+def order_bound(note: ErpDeliveryNote) -> bool:
+    """Lieferschein zu einem Auftrag oder Sammellieferschein (Artikel nur aus Aufträgen)."""
+    return note.sales_order_id is not None or note.collective
 
 
 # ===================================================================== Auftrag: offene Mengen
@@ -158,17 +196,17 @@ def shipped(db: Session, order_ids: list[uuid.UUID]) -> dict[tuple[uuid.UUID, uu
         return {}
     rows = db.execute(
         select(
-            ErpDeliveryNote.sales_order_id,
+            ErpDeliveryNoteLine.sales_order_id,
             ErpDeliveryNoteLine.order_line_key,
             func.sum(ErpDeliveryNoteLine.quantity),
         )
         .join(ErpDeliveryNote, ErpDeliveryNote.id == ErpDeliveryNoteLine.delivery_id)
         .where(
-            ErpDeliveryNote.sales_order_id.in_(order_ids),
+            ErpDeliveryNoteLine.sales_order_id.in_(order_ids),
             ErpDeliveryNote.status == "posted",
             ErpDeliveryNoteLine.order_line_key.is_not(None),
         )
-        .group_by(ErpDeliveryNote.sales_order_id, ErpDeliveryNoteLine.order_line_key)
+        .group_by(ErpDeliveryNoteLine.sales_order_id, ErpDeliveryNoteLine.order_line_key)
     ).all()
     return {(o, k): Decimal(q or 0) for o, k, q in rows}
 
@@ -256,7 +294,8 @@ def has_posted(db: Session, order_id: uuid.UUID) -> bool:
     return (
         db.execute(
             select(ErpDeliveryNote.id).where(
-                ErpDeliveryNote.sales_order_id == order_id, ErpDeliveryNote.status == "posted"
+                ErpDeliveryNote.id.in_(notes_with_order([order_id])),
+                ErpDeliveryNote.status == "posted",
             )
         ).first()
         is not None
@@ -383,6 +422,35 @@ def suggest(
     return out
 
 
+class Allocator:
+    """Entnahmevorschläge für mehrere Positionen eines Lieferscheins: was eine Position nimmt,
+    steht der nächsten nicht mehr zur Verfügung (auch bei gleichem Artikel)."""
+
+    def __init__(self, db: Session, allowed: set[uuid.UUID] | None) -> None:
+        self.db = db
+        self.allowed = allowed
+        self._places: dict[uuid.UUID, list[Place]] = {}
+
+    def free(self, item: ErpItem) -> Decimal:
+        if item.id not in self._places:
+            self._places[item.id] = places(self.db, item, self.allowed)
+        return sum((p.free for p in self._places[item.id]), ZERO)
+
+    def take(self, item: ErpItem, quantity: Decimal) -> list[Place]:
+        self.free(item)
+        rest, out = quantity, []
+        for place in self._places[item.id]:
+            if rest <= 0:
+                break
+            take = min(rest, place.free)
+            if take <= 0:
+                continue
+            out.append(Place(place.warehouse_id, place.bin_id, place.batch_id, take))
+            place.free -= take
+            rest -= take
+        return out
+
+
 # ===================================================================== Anlegen und Ändern
 
 
@@ -439,11 +507,66 @@ def _default(db: Session, model, partner_id: uuid.UUID, flag: str):  # noqa: ANN
     ).scalar()
 
 
+def _order_line(
+    db: Session,
+    note: ErpDeliveryNote,
+    position: int,
+    state: "LineState",
+    stock: Allocator,
+    alloc: Allocator,
+) -> ErpDeliveryNoteLine | None:
+    """Lieferscheinposition aus einer offenen Auftragsposition: höchstens der freie Bestand in
+    allen lieferbaren Lagern (Nr. 88) – auch wenn die Person (z. B. die Auftragsbearbeitung)
+    diese Lager nicht sieht; ohne Bestand keine Position (der Rest bleibt offen). Entnahmen
+    werden nur in den sichtbaren Lagern vorgeschlagen."""
+    row = state.line
+    item = db.get(ErpItem, row.item_id)
+    if item.stock_managed:
+        quantity = sum((p.free for p in stock.take(item, state.open)), ZERO)
+        if quantity <= 0:
+            return None
+        taken = alloc.take(item, quantity)
+    else:
+        taken, quantity = [], state.open
+    line = ErpDeliveryNoteLine(
+        delivery_id=note.id,
+        position=position,
+        kind="item",
+        item_id=item.id,
+        item_number=item.item_number,
+        customer_item_number=row.customer_item_number,
+        description=row.description or _item_name(item),
+        quantity=quantity,
+        unit_id=item.unit_id,
+        unit_code=_unit_code(db, item.unit_id),
+        order_line_key=row.line_key,
+        order_position=row.position,
+        sales_order_id=row.order_id,
+    )
+    db.add(line)
+    db.flush()
+    for place in taken:
+        db.add(
+            ErpDeliveryNotePick(
+                line_id=line.id,
+                warehouse_id=place.warehouse_id,
+                bin_id=place.bin_id,
+                batch_id=place.batch_id,
+                quantity=place.free,
+            )
+        )
+    return line
+
+
+NO_STOCK = "Für die offenen Positionen ist kein freier Bestand in den lieferbaren Lagern."
+
+
 def create_from_order(
     db: Session, user: User, order: ErpSalesOrder, allowed: set[uuid.UUID] | None
 ) -> ErpDeliveryNote:
-    """Neuer Entwurf mit allen offenen Artikelpositionen; Entnahmen nach FIFO/FEFO aus den für
-    die Person sichtbaren Lagern vorgeschlagen (von Hand änderbar)."""
+    """Neuer Entwurf mit den offenen Artikelpositionen – je Position höchstens der freie Bestand
+    in den lieferbaren Lagern (Nr. 88); Entnahmen nach FIFO/FEFO aus den für die Person
+    sichtbaren Lagern vorgeschlagen (von Hand änderbar). Positionen ohne Bestand bleiben offen."""
     _check_order(order)
     open_lines = [s for s in order_state(db, order) if s.open > 0]
     if not open_lines:
@@ -464,27 +587,134 @@ def create_from_order(
     )
     db.add(note)
     db.flush()
-    for position, state in enumerate(open_lines, start=1):
-        row = state.line
-        item = db.get(ErpItem, row.item_id)
-        line = ErpDeliveryNoteLine(
-            delivery_id=note.id,
-            position=position,
-            kind="item",
-            item_id=item.id,
-            item_number=item.item_number,
-            description=row.description or _item_name(item),
-            quantity=state.open,
-            unit_id=item.unit_id,
-            unit_code=_unit_code(db, item.unit_id),
-            order_line_key=row.line_key,
-            order_position=row.position,
-        )
-        db.add(line)
-        db.flush()
-        _fill_picks(db, line, item, allowed)
+    stock, alloc = Allocator(db, None), Allocator(db, allowed)
+    position = 0
+    for state in open_lines:
+        if _order_line(db, note, position + 1, state, stock, alloc) is not None:
+            position += 1
+    if not position:
+        raise DeliveryError(NO_STOCK, 422)
     _audit(db, user, note, "erp.delivery.created", order_number=order.order_number)
     return note
+
+
+@dataclass
+class CollectiveGroup:
+    """Offene Aufträge eines Kunden mit derselben Lieferanschrift."""
+
+    delivery_address_id: uuid.UUID | None
+    orders: list[ErpSalesOrder]
+
+
+def collective_groups(db: Session, partner_id: uuid.UUID) -> list[CollectiveGroup]:
+    """Bestätigte Aufträge des Kunden mit offenen Mengen, nach Lieferanschrift gruppiert."""
+    orders = db.execute(
+        select(ErpSalesOrder)
+        .where(
+            ErpSalesOrder.partner_id == partner_id,
+            ErpSalesOrder.status == "confirmed",
+            ErpSalesOrder.delivered_on.is_(None),
+        )
+        .order_by(ErpSalesOrder.order_number)
+    ).scalars()
+    groups: dict[uuid.UUID | None, CollectiveGroup] = {}
+    for order in orders:
+        if not any(s.open > 0 for s in order_state(db, order)):
+            continue
+        key = order.delivery_address_id
+        groups.setdefault(key, CollectiveGroup(key, [])).orders.append(order)
+    return list(groups.values())
+
+
+def create_collective(
+    db: Session,
+    user: User,
+    partner_id: uuid.UUID,
+    order_ids: list[uuid.UUID],
+    allowed: set[uuid.UUID] | None,
+) -> ErpDeliveryNote:
+    """Sammellieferschein (Nr. 88): offene Positionen mehrerer bestätigter Aufträge eines Kunden
+    mit derselben Lieferanschrift, je Auftrag eine Textzeile, je Position höchstens der freie
+    Bestand. Positionen ohne Bestand und Aufträge ohne lieferbare Position entfallen."""
+    partner = _customer(db, partner_id)
+    if not partner.is_active:
+        raise DeliveryError("Der Kunde ist nicht aktiv.", 422)
+    if not order_ids:
+        raise DeliveryError("Bitte mindestens einen Auftrag wählen.", 422)
+    if len(set(order_ids)) != len(order_ids):
+        raise DeliveryError("Ein Auftrag ist doppelt gewählt.", 422)
+    orders = []
+    for order_id in sorted(set(order_ids), key=str):
+        order = db.execute(
+            select(ErpSalesOrder).where(ErpSalesOrder.id == order_id)
+        ).scalar_one_or_none()
+        if order is None or order.partner_id != partner.id:
+            raise DeliveryError("Der Auftrag gehört nicht zu diesem Kunden.", 422)
+        _check_order(order)
+        orders.append(order)
+    orders.sort(key=lambda o: o.order_number)
+    if len({o.delivery_address_id for o in orders}) > 1:
+        raise DeliveryError(
+            "Die Aufträge haben verschiedene Lieferanschriften – ein Sammellieferschein gilt "
+            "nur für eine Lieferanschrift.",
+            422,
+        )
+    contacts = {o.contact_id for o in orders}
+    refs = {o.customer_order_ref for o in orders}
+    note = ErpDeliveryNote(
+        delivery_number=_number(db),
+        status="draft",
+        partner_id=partner.id,
+        collective=True,
+        contact_id=(
+            contacts.pop()
+            if len(contacts) == 1
+            else _default(db, ErpPartnerContact, partner.id, "is_primary")
+        ),
+        form_id=F.default_for(db, user, "delivery"),
+        delivery_address_id=orders[0].delivery_address_id,
+        delivery_date=core.today_berlin(),
+        customer_order_ref=refs.pop() if len(refs) == 1 else None,
+        version=1,
+        created_by=user.id,
+        updated_by=user.id,
+    )
+    db.add(note)
+    db.flush()
+    stock, alloc = Allocator(db, None), Allocator(db, allowed)
+    position, items, used = 0, 0, []
+    for order in orders:
+        states = [s for s in order_state(db, order) if s.open > 0]
+        title = ErpDeliveryNoteLine(
+            delivery_id=note.id,
+            position=position + 1,
+            kind="text",
+            description=_order_title(order),
+        )
+        db.add(title)
+        db.flush()
+        count = 0
+        for state in states:
+            if _order_line(db, note, position + 2 + count, state, stock, alloc) is not None:
+                count += 1
+        if count:
+            position += 1 + count
+            items += count
+            used.append(order.order_number)
+        else:
+            db.delete(title)
+            db.flush()
+    if not items:
+        raise DeliveryError(NO_STOCK, 422)
+    _audit(db, user, note, "erp.delivery.created", collective=True, orders=len(used))
+    return note
+
+
+def _order_title(order: ErpSalesOrder) -> str:
+    text = f"Auftrag {order.order_number} vom {order.order_date.strftime('%d.%m.%Y')}"
+    if order.customer_order_ref:
+        text += f" · Ihre Bestellung {order.customer_order_ref}"
+    return text
 
 
 def create_free(db: Session, user: User, partner_id: uuid.UUID) -> ErpDeliveryNote:
@@ -590,8 +820,12 @@ def update(
     if note.status != "draft":
         raise DeliveryError("Ein gebuchter Lieferschein ist unveränderlich.")
     _check_head(db, note, data)
-    order = db.get(ErpSalesOrder, note.sales_order_id) if note.sales_order_id else None
-    states = {s.line.line_key: s for s in order_state(db, order)} if order else {}
+    bound = order_bound(note)
+    states = {
+        s.line.line_key: s
+        for order_id in note_orders(db, note)
+        for s in order_state(db, db.get(ErpSalesOrder, order_id))
+    }
     old = {row.id: row for row in lines(db, note.id)}
     old_picks = picks(db, list(old))
     keys: set[uuid.UUID] = set()
@@ -602,11 +836,13 @@ def update(
                 raise DeliveryError("Eine Textposition braucht einen Text.", 422)
             prepared.append((raw, None, None))
             continue
-        if order is not None:
+        if bound:
             if raw.order_line_key is None or raw.order_line_key not in states:
                 raise DeliveryError(
-                    "Bei einem Lieferschein zum Auftrag stammen alle Artikelpositionen aus dem "
-                    "Auftrag.",
+                    "Bei einem Sammellieferschein stammen alle Artikelpositionen aus den Aufträgen."
+                    if note.collective
+                    else "Bei einem Lieferschein zum Auftrag stammen alle Artikelpositionen aus "
+                    "dem Auftrag.",
                     422,
                 )
             if raw.order_line_key in keys:
@@ -659,6 +895,12 @@ def update(
             unit_code=_unit_code(db, item.unit_id),
             order_line_key=state.line.line_key if state else None,
             order_position=state.line.position if state else None,
+            sales_order_id=state.line.order_id if state else None,
+            customer_item_number=(
+                state.line.customer_item_number
+                if state
+                else IT.customer_numbers(db, note.partner_id, {item.id}).get(item.id)
+            ),
         )
         db.add(line)
         db.flush()
@@ -837,15 +1079,15 @@ def post(db: Session, user: User, note: ErpDeliveryNote, allowed: set[uuid.UUID]
     partner = db.get(ErpPartner, note.partner_id)
     if not partner.is_active:
         raise DeliveryError("Der Kunde ist nicht aktiv.", 422)
-    order = _lock_order(db, note.sales_order_id) if note.sales_order_id else None
-    if order is not None:
+    orders = [_lock_order(db, order_id) for order_id in note_orders(db, note)]
+    for order in orders:
         _check_order(order)
     rows = [r for r in lines(db, note.id) if r.kind == "item"]
     if not rows:
         raise DeliveryError("Der Lieferschein enthält keine Artikelposition.", 422)
     taken = picks(db, [r.id for r in rows])
-    if order is not None:
-        states = {s.line.line_key: s for s in order_state(db, order)}
+    if order_bound(note):
+        states = {s.line.line_key: s for order in orders for s in order_state(db, order)}
         for row in rows:
             state = states.get(row.order_line_key)
             if state is None:
@@ -919,7 +1161,8 @@ def post(db: Session, user: User, note: ErpDeliveryNote, allowed: set[uuid.UUID]
         user,
         note,
         "erp.delivery.posted",
-        order_number=order.order_number if order else None,
+        order_number=orders[0].order_number if len(orders) == 1 else None,
+        orders=len(orders) if note.collective else None,
         doc=movement.doc_number,
     )
 
@@ -952,8 +1195,8 @@ def cancel(
             "Der Lieferschein ist berechnet – bitte zuerst die Rechnung stornieren bzw. den "
             "Rechnungsentwurf löschen."
         )
-    if note.sales_order_id:
-        _lock_order(db, note.sales_order_id)
+    for order_id in note_orders(db, note):
+        _lock_order(db, order_id)
     movement = db.get(ErpStockMovement, note.movement_id)
     if allowed is not None:
         warehouses = {

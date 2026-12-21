@@ -460,6 +460,25 @@ class ErpItem(TimestampMixin, Base):
         return self.is_passive and (self.passive_since is None or self.passive_since <= day)
 
 
+class ErpItemCustomerNumber(TimestampMixin, Base):
+    """Kundenartikelnummer (0.7.0, Nr. 88): die Bestellnummer eines Kunden für einen Artikel.
+    Je Artikel und Kunde höchstens eine; beim Kunden eindeutig. Text, führende Nullen bleiben."""
+
+    __tablename__ = "erp_item_customer_numbers"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_items.id", ondelete="CASCADE"))
+    partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_partners.id"))
+    customer_item_number: Mapped[str] = mapped_column(String(60))
+
+    __table_args__ = (
+        UniqueConstraint("item_id", "partner_id", name="uq_erp_item_customer_numbers_item"),
+        UniqueConstraint(
+            "partner_id", "customer_item_number", name="uq_erp_item_customer_numbers_number"
+        ),
+    )
+
+
 class ErpItemPrice(TimestampMixin, Base):
     """Preistabelle (Nr. 41): Einkaufspreise (je Lieferant) und Verkaufspreise (je Preisgruppe,
     z. B. intern/Kunde, oder je Kunde), mit Gültigkeit und Staffel."""
@@ -1095,6 +1114,8 @@ class ErpQuoteLine(Base):
     kind: Mapped[str] = mapped_column(String(5))  # item | text
     item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_items.id"))
     item_number: Mapped[str | None] = mapped_column(String(50))
+    #: Kundenartikelnummer zum Zeitpunkt des Belegs (0.7.0, Nr. 88)
+    customer_item_number: Mapped[str | None] = mapped_column(String(60))
     description: Mapped[str] = mapped_column(Text)
     quantity: Mapped[Decimal | None] = mapped_column(QTY)
     unit_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_units.id"))
@@ -1224,6 +1245,8 @@ class ErpSalesOrderLine(Base):
     kind: Mapped[str] = mapped_column(String(5))
     item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_items.id"))
     item_number: Mapped[str | None] = mapped_column(String(50))
+    #: Kundenartikelnummer zum Zeitpunkt des Belegs (0.7.0, Nr. 88)
+    customer_item_number: Mapped[str | None] = mapped_column(String(60))
     description: Mapped[str] = mapped_column(Text)
     quantity: Mapped[Decimal | None] = mapped_column(QTY)
     unit_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_units.id"))
@@ -1405,15 +1428,16 @@ PRODUCTION_STATUSES = (
 
 class ErpProductionOrder(TimestampMixin, Base):
     """Fertigungsauftrag (PROD-001/002, CH-FA-001 … 003). Die Stückliste wird bei der Anlage
-    als Materialliste festgeschrieben (Snapshot); spätere Stücklistenänderungen wirken nicht."""
+    als Materialliste festgeschrieben (Snapshot); spätere Stücklistenänderungen wirken nicht.
+    Ohne Stückliste (0.7.0, Nr. 88): `bom_id` leer, keine Materialliste."""
 
     __tablename__ = "erp_production_orders"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     order_number: Mapped[str] = mapped_column(String(20), unique=True)
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_items.id"))
-    bom_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_boms.id"))
-    bom_version: Mapped[int] = mapped_column(Integer)
+    bom_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_boms.id"))
+    bom_version: Mapped[int | None] = mapped_column(Integer)
     #: Sollmenge in der Artikeleinheit
     quantity: Mapped[Decimal] = mapped_column(QTY)
     #: gebuchte Gutmenge und Ausschuss (kumuliert über alle nicht stornierten Rückmeldungen)
@@ -1456,6 +1480,7 @@ class ErpProductionOrder(TimestampMixin, Base):
         CheckConstraint("produced_quantity >= 0", name="produced_quantity"),
         CheckConstraint("scrap_quantity >= 0", name="scrap_quantity"),
         CheckConstraint("priority BETWEEN 1 AND 3", name="priority"),
+        CheckConstraint("(bom_id IS NULL) = (bom_version IS NULL)", name="bom_pair"),
         Index("ix_erp_production_orders_item", "item_id"),
         Index("ix_erp_production_orders_status", "status"),
         Index("ix_erp_production_orders_parent", "parent_order_id"),
@@ -1668,7 +1693,11 @@ class ErpDeliveryNote(TimestampMixin, Base):
     delivery_number: Mapped[str] = mapped_column(String(20), unique=True)
     status: Mapped[str] = mapped_column(String(10), default="draft")
     partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_partners.id"))
+    #: Auftrag des Lieferscheins; beim Sammellieferschein (0.7.0, Nr. 88) leer – dort trägt
+    #: jede Position ihren Auftrag
     sales_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_sales_orders.id"))
+    #: Sammellieferschein über offene Aufträge eines Kunden (0.7.0, Nr. 88)
+    collective: Mapped[bool] = mapped_column(Boolean, default=False)
     contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_partner_contacts.id"))
     #: eigenes Formular (Briefpapier, Nr. 66 F7) – Version nach Belegdatum
     form_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_forms.id"))
@@ -1724,6 +1753,8 @@ class ErpDeliveryNoteLine(Base):
     kind: Mapped[str] = mapped_column(String(5))
     item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_items.id"))
     item_number: Mapped[str | None] = mapped_column(String(50))
+    #: Kundenartikelnummer zum Zeitpunkt des Belegs (0.7.0, Nr. 88)
+    customer_item_number: Mapped[str | None] = mapped_column(String(60))
     description: Mapped[str] = mapped_column(Text)
     quantity: Mapped[Decimal | None] = mapped_column(QTY)
     unit_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_units.id"))
@@ -1731,15 +1762,19 @@ class ErpDeliveryNoteLine(Base):
     #: Bezug zur Auftragsposition (ErpSalesOrderLine.line_key), leer ohne Auftrag
     order_line_key: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     order_position: Mapped[int | None] = mapped_column(Integer)
+    #: Auftrag der Position (0.7.0, Nr. 88): gesetzt genau dann, wenn order_line_key gesetzt ist
+    sales_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_sales_orders.id"))
 
     __table_args__ = (
         CheckConstraint("kind IN ('item', 'text')", name="kind"),
+        CheckConstraint("(order_line_key IS NULL) = (sales_order_id IS NULL)", name="order_pair"),
         CheckConstraint(
             "kind = 'text' OR (item_id IS NOT NULL AND quantity IS NOT NULL AND quantity >= 0)",
             name="item_values",
         ),
         UniqueConstraint("delivery_id", "position", name="uq_erp_delivery_note_lines_position"),
         Index("ix_erp_delivery_note_lines_order_line", "order_line_key"),
+        Index("ix_erp_delivery_note_lines_order", "sales_order_id"),
         Index("ix_erp_delivery_note_lines_item", "item_id"),
     )
 
@@ -1976,6 +2011,8 @@ class ErpInvoiceLine(Base):
     kind: Mapped[str] = mapped_column(String(5))
     item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_items.id"))
     item_number: Mapped[str | None] = mapped_column(String(50))
+    #: Kundenartikelnummer zum Zeitpunkt des Belegs (0.7.0, Nr. 88)
+    customer_item_number: Mapped[str | None] = mapped_column(String(60))
     description: Mapped[str] = mapped_column(Text)
     quantity: Mapped[Decimal | None] = mapped_column(QTY)
     unit_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_units.id"))

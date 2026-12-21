@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.6.0 · 21.12.2026
+Stand: Version 0.7.0 · 21.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -321,11 +321,44 @@ verarbeitet sie und liefert ein fertiges Erzeugnis zurück. Dafür gibt es die A
 5. Den gefertigten Artikel mit einem **Lieferschein** ausliefern und mit einer **Sammelrechnung**
    über die Lieferscheine berechnen (Kapitel 18).
 
+**Ohne Stückliste (übliche Praxis, solange keine Stücklisten gepflegt sind):** Der Kunde stellt
+Material bei, das nicht eingebucht wird, und bestellt danach den gefertigten Artikel mit **seiner
+Bestellartikelnummer**. Dann:
+
+1. Den bestellten Artikel als **Fertigungsteil** mit Verkaufspreis und Lohnanteil anlegen und unter
+   **Preise** → **Kundenartikelnummern** die Nummer des Kunden eintragen (siehe unten).
+2. Die Bestellung des Kunden als **Auftrag** erfassen; die Artikelsuche findet den Artikel auch über
+   die Nummer des Kunden.
+3. Einen **Fertigungsauftrag ohne Stückliste** anlegen und fertigmelden (Kapitel 20): Der Artikel
+   kommt ins Lager, Material wird nicht gebucht.
+4. Aus dem Lager liefern – mit dem Lieferschein aus dem Auftrag oder einem **Sammellieferschein**
+   über alle offenen Aufträge des Kunden (Kapitel 18). Vorgeschlagen wird höchstens der freie
+   Bestand; der Rest bleibt offen.
+5. Mit einer Rechnung bzw. Sammelrechnung über die Lieferscheine berechnen.
+
 Noch nicht vorhanden: die Rücklieferung nicht verbrauchter Teile mit eigenem Lieferschein und eine
 Auswertung von Schwund und Ausschuss je Kunde. Nicht verbrauchte Teile buchen Sie bis dahin mit
 einer Abgabe aus.
 
 ![Artikelkarte einer Beistellung, Reiter Stammdaten mit Eigentümer (Kunde) und Lagerführung (Demodaten)](bilder/artikel-beistellung.jpg)
+
+### Kundenartikelnummern
+
+Viele Kunden bestellen mit **ihrer eigenen Artikelnummer**. Im Reiter **Preise** des Artikels steht
+unter den Preisen der Abschnitt **Kundenartikelnummern**: je Kunde eine Nummer (Text, führende
+Nullen bleiben erhalten). **Kundenartikelnummer hinzufügen**, Kunde wählen, Nummer eintragen,
+**Speichern**. Je Kunde gibt es eine Nummer; dieselbe Nummer darf bei einem Kunden nur einmal
+vorkommen, bei verschiedenen Kunden schon.
+
+- **Suche:** In Angebot, Auftrag und Rechnung findet die Artikelsuche den Artikel auch über die
+  Nummer des Kunden und zeigt sie als „Ihre Nr.“ an.
+- **Belege:** Die Position zeigt unter der Artikelnummer „Ihre Art.-Nr. …“. Auf Angebot,
+  Auftragsbestätigung, Lieferschein und Rechnung steht sie als „Ihre Art.-Nr.“, in der E-Rechnung
+  als Artikelkennung des Käufers. Die Nummer wird beim Anlegen der Position übernommen; spätere
+  Änderungen am Artikel ändern ausgegebene Belege nicht.
+- Pflegen darf, wer Artikel bearbeiten darf; die übrigen Rollen sehen die Nummern nur.
+
+![Artikel, Reiter Preise: Kundenartikelnummern zweier Kunden, eine mit führender Null (Demodaten)](bilder/artikel-kundennummern.jpg)
 
 ### Preise mit Material- und Lohnanteil
 
@@ -1096,12 +1129,28 @@ VAMIREO vergibt die Nummer (z. B. LS-2026-00001). Lieferscheine enthalten **kein
 
 - **Aus einem Auftrag:** im bestätigten Auftrag **Lieferschein erstellen**. Übernommen werden alle
   Positionen mit ihrer **offenen Menge**, Lieferanschrift, Ansprechpartner und „Ihre Bestellung“.
+  Bei lagergeführten Artikeln schlägt VAMIREO **höchstens den freien Bestand** vor – gezählt über
+  alle lieferbaren Lager (ohne Sperr- und Ausschusslager, nur freigegebene Chargen, abzüglich
+  Reservierungen der Fertigung). Positionen ohne Bestand entfallen, der Rest bleibt im Auftrag offen
+  für den nächsten Lieferschein. Gibt es für keine Position Bestand, wird kein Lieferschein angelegt.
   Teillieferungen sind möglich: Verringern Sie die Menge oder entfernen Sie
   Positionen; mehr als die offene Menge lässt sich nicht liefern. Weitere offene Positionen fügen
   Sie über **Auftragsposition hinzufügen** wieder hinzu.
+- **Sammellieferschein:** unter Lieferscheine **+ Sammellieferschein**, Kunden wählen. VAMIREO zeigt
+  die bestätigten Aufträge des Kunden mit offenen Positionen, gruppiert nach Lieferanschrift; wählen
+  Sie eine Gruppe und **Sammellieferschein anlegen**. Der Lieferschein enthält je Auftrag eine
+  Textzeile („Auftrag … vom … · Ihre Bestellung …“) und darunter dessen offene Positionen – wieder
+  höchstens mit dem freien Bestand, in der Reihenfolge der Aufträge. Aufträge ohne lieferbare
+  Position fallen weg. Ansprechpartner und „Ihre Bestellung“ stehen im Kopf nur, wenn sie bei allen
+  Aufträgen gleich sind. In der Liste steht „Sammellieferschein: AU-…, AU-…“; die Suche nach einer
+  Auftragsnummer findet ihn ebenso. Buchen, Stornieren, PDF („Unsere Aufträge“) und Versand
+  funktionieren wie beim Lieferschein aus einem Auftrag; die gelieferten Mengen zählen beim
+  jeweiligen Auftrag. Freie Artikelpositionen sind im Sammellieferschein nicht möglich.
 - **Ohne Auftrag:** unter Lieferscheine Kunden wählen und **Lieferschein ohne Auftrag anlegen**.
   Positionen sind Artikel (**Artikel hinzufügen**) und **Freitextzeilen**. Ein solcher Lieferschein
   erzeugt keinen Bedarf in der Planung.
+
+![Sammellieferschein anlegen: Kunde gewählt, zwei offene Aufträge mit derselben Lieferanschrift (Demodaten)](bilder/sammellieferschein.jpg)
 
 Im Entwurf lassen sich Ansprechpartner, Lieferanschrift, Lieferdatum, „Ihre Bestellung“,
 Packstücke, Gewicht (beides optional), Kopf- und Schlusstext sowie eine **interne Notiz** (wird nicht
@@ -1207,7 +1256,8 @@ Menü erp → Auftragsbearbeitung → **Rechnungen**. Eine Rechnung entsteht
 - **aus einem gebuchten Lieferschein:** im Lieferschein **Rechnung erstellen**, oder unter
   Rechnungen **+ Rechnung aus Lieferscheinen**, Kunden wählen und die Lieferscheine ankreuzen.
   Mehrere Lieferscheine eines Kunden ergeben eine **Sammelrechnung** – je Lieferschein steht eine
-  Zeile „Lieferschein … vom …“ über seinen Positionen.
+  Zeile „Lieferschein … vom …“ über seinen Positionen. Bei einem **Sammellieferschein** lautet die
+  Zeile „… zu Aufträgen AU-…, AU-…“; die Preise kommen aus dem jeweiligen Auftrag.
 - **ohne Lieferschein** (z. B. für eine Dienstleistung): **+ Rechnung ohne Lieferschein**, Kunden
   wählen, Positionen wie im Angebot erfassen. Dabei wird **nichts vom Lager gebucht**.
 
@@ -1495,7 +1545,8 @@ zeigt offene Aufträge (Filter: Entwürfe, geplant, freigegeben, in Produktion/t
 abgeschlossen, storniert, alle) mit gefertigter Menge, Status, Priorität und Termin.
 
 **Anlegen** (Recht „Fertigungsaufträge verwalten“, standardmäßig Lagerleitung): **+ Neuer
-Fertigungsauftrag**, Artikel suchen, dann **Sollmenge**, **Priorität** (hoch, normal, niedrig),
+Fertigungsauftrag**, Artikel suchen, gegebenenfalls **ohne Stückliste fertigen** (siehe unten), dann
+**Sollmenge**, **Priorität** (hoch, normal, niedrig),
 **Start-** und **Endtermin**, **Lagerplatz für die Fertigware** und optional ein **Materiallager**
 (dann wird nur von dort reserviert) und eine Bemerkung. Die **Arbeitsgruppe** übernimmt VAMIREO als
 Vorschlag aus dem Artikel (Kapitel 7); unter **Bearbeiten** wählen Sie bis zur Freigabe eine andere
@@ -1504,6 +1555,13 @@ Ausdruck (Kapitel 20, Drucken). Die Materialliste wird aus der
 freigegebenen Stückliste übernommen und **festgeschrieben** – je Material der Bedarf mit
 Ausschusszuschlag. Spätere Stücklistenänderungen ändern den Auftrag nicht; im Entwurf übernimmt
 **Bearbeiten** → **Stückliste neu übernehmen** die aktuelle Version.
+
+**Ohne Stückliste:** Gibt es (noch) keine freigegebene Stückliste – etwa bei der Lohnfertigung mit
+beigestelltem Material, Kapitel 7 –, kreuzen Sie beim Anlegen **ohne Stückliste fertigen** an. Der
+Auftrag hat dann **keine Materialliste**, reserviert und verbraucht kein Material; die Rückmeldung
+bucht nur die Fertigware auf den Lagerplatz. Die Auftragsansicht und der Ausdruck zeigen
+„ohne Stückliste“. Das geht auch, wenn eine Stückliste vorhanden ist. Ein Fertigungsvorschlag für
+einen Artikel ohne freigegebene Stückliste wird als Auftrag ohne Stückliste freigegeben.
 
 ![Fertigungsauftrag im Entwurf bearbeiten: Arbeitsgruppe als Vorschlag aus dem Artikel (Demodaten)](bilder/fertigungsauftrag-arbeitsgruppe.jpg)
 
@@ -1884,6 +1942,10 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.7.0** – Kapitel 7: Ablauf der Lohnfertigung ohne Stückliste, neuer Abschnitt
+  „Kundenartikelnummern“ mit Bild; Kapitel 18: Lieferscheine aus Aufträgen schlagen höchstens den
+  freien Bestand vor, neuer Sammellieferschein mit Bild, Rechnung aus einem Sammellieferschein;
+  Kapitel 20: Fertigungsauftrag ohne Stückliste.
 - **Version 0.6.0** – Kapitel 7: neue Artikelart „Beistellung“ mit Eigentümer (Kunde) und
   Lagerführung, neuer Abschnitt „Beistellung für die Lohnfertigung“ mit Bild.
 - **Version 0.5.1** – Kapitel 18: Der Rechnungsentwurf rechnet während der Eingabe, Gegenkonto und

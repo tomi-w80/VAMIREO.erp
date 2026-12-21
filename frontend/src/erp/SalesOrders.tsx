@@ -725,6 +725,7 @@ function OrderEditor({
           setDirty(true);
         }}
         onOpen={onOpen}
+        partnerId={head.partner_id}
         withDelivery
         minDate={head.order_date}
       />

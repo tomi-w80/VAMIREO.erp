@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { api, ApiError, can, formatDate, type Me } from "../api";
 import { Section, useSubmit } from "../components/admin/common";
+import { CustomerNumbers } from "./CustomerNumbers";
 import { ItemSuppliers } from "./ItemSuppliers";
 import { NO_SHARE, ShareCell, ShareFields, shareBody, shareFromPrice, type ShareInput } from "./PriceShares";
 import { Journal } from "./Journal";
@@ -917,7 +918,10 @@ function ItemEditor({
                 Artikel, der verkauft wird.
               </p>
             ) : (
-              <Prices me={me} item={item} unitCode={unitCode} onChange={(prices) => setItem({ ...item, prices })} />
+              <>
+                <Prices me={me} item={item} unitCode={unitCode} onChange={(prices) => setItem({ ...item, prices })} />
+                <CustomerNumbers me={me} item={item} onChange={(customer_numbers) => setItem({ ...item, customer_numbers })} />
+              </>
             ))}
           {(tab === "stock" || tab === "journal") && !item && (
             <p className="muted">Legen Sie den Artikel zuerst an – Bestand und Bewegungen entstehen mit den Buchungen.</p>

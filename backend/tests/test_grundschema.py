@@ -32,6 +32,7 @@ NEW_TABLES = {
     "erp_inventory_item_groups": "Nr. 85",
     "erp_inventory_lines": "Nr. 85",
     "erp_fibu_exports": "Nr. 86",
+    "erp_item_customer_numbers": "Nr. 88",
 }
 #: Spalten, die es in der Quelle nicht gab: (Tabelle, Spalte) → (Datentyp, Länge, nullbar, Anf.)
 NEW_COLUMNS = {
@@ -50,12 +51,32 @@ NEW_COLUMNS = {
     ("erp_tax_rates", "datev_bu_key"): ("character varying", 4, "YES", "Nr. 86"),
     ("erp_invoices", "fibu_export_id"): ("uuid", None, "YES", "Nr. 86"),
     ("erp_items", "owner_partner_id"): ("uuid", None, "YES", "Nr. 64"),
+    ("erp_quote_lines", "customer_item_number"): ("character varying", 60, "YES", "Nr. 88"),
+    ("erp_sales_order_lines", "customer_item_number"): ("character varying", 60, "YES", "Nr. 88"),
+    ("erp_delivery_note_lines", "customer_item_number"): (
+        "character varying",
+        60,
+        "YES",
+        "Nr. 88",
+    ),
+    ("erp_invoice_lines", "customer_item_number"): ("character varying", 60, "YES", "Nr. 88"),
+    ("erp_delivery_notes", "collective"): ("boolean", None, "NO", "Nr. 88"),
+    ("erp_delivery_note_lines", "sales_order_id"): ("uuid", None, "YES", "Nr. 88"),
+}
+#: Spalten der Quelle, die sich geändert haben: (Tabelle, Spalte) → (Typ, Länge, nullbar, Anf.)
+CHANGED_COLUMNS = {
+    # Fertigungsauftrag ohne Stückliste (0.7.0)
+    ("erp_production_orders", "bom_id"): ("uuid", None, "YES", "Nr. 88"),
+    ("erp_production_orders", "bom_version"): ("integer", None, "YES", "Nr. 88"),
 }
 
 
 def expected_columns(table: str) -> list[list]:
     """Spalten der Quelle plus die neuen Spalten dieser Anwendung."""
     columns = [list(c) for c in TABLES[table]]
+    for (t, name), (type_, length, nullable, _req) in CHANGED_COLUMNS.items():
+        if t == table:
+            columns = [c for c in columns if c[0] != name] + [[name, type_, length, nullable]]
     for (t, name), (type_, length, nullable, _req) in NEW_COLUMNS.items():
         if t == table:
             columns.append([name, type_, length, nullable])

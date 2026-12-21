@@ -866,6 +866,7 @@ function InvoiceEditor({
           setDirty(true);
         }}
         onOpen={onOpen}
+        partnerId={inv.partner_id}
       />
       {dirty && (
         <p className="field-hint" role="status">

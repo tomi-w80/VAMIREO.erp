@@ -134,6 +134,8 @@ class OrderData:
     #: beim Ändern: unverändert
     work_group_id: uuid.UUID | None = None
     work_group_given: bool = False
+    #: Fertigungsauftrag ohne Stückliste (0.7.0, Nr. 88): keine Materialliste, z. B. Lohnarbeit
+    without_bom: bool = False
 
 
 def _check_work_group(db: Session, group_id: uuid.UUID | None, current: uuid.UUID | None) -> None:
@@ -179,9 +181,13 @@ def create(db: Session, user: User, item: ErpItem, data: OrderData) -> ErpProduc
         raise ProductionError("Der Artikel ist passiv – keine neuen Fertigungsaufträge.", 422)
     if not item.stock_managed:
         raise ProductionError("Der Artikel wird nicht im Lager geführt.", 422)
-    bom = BOM.released_bom(db, item.id)
-    if bom is None:
-        raise ProductionError(f"Für {item.item_number} gibt es keine freigegebene Stückliste.", 422)
+    bom = None if data.without_bom else BOM.released_bom(db, item.id)
+    if bom is None and not data.without_bom:
+        raise ProductionError(
+            f"Für {item.item_number} gibt es keine freigegebene Stückliste. Den Auftrag „ohne "
+            "Stückliste“ anlegen oder zuerst eine Stückliste freigeben.",
+            422,
+        )
     _check_data(db, data)
     if data.work_group_given:
         _check_work_group(db, data.work_group_id, None)
@@ -191,8 +197,8 @@ def create(db: Session, user: User, item: ErpItem, data: OrderData) -> ErpProduc
     order = ErpProductionOrder(
         order_number=next_number(db),
         item_id=item.id,
-        bom_id=bom.id,
-        bom_version=bom.version,
+        bom_id=bom.id if bom else None,
+        bom_version=bom.version if bom else None,
         quantity=data.quantity.quantize(SIX),
         produced_quantity=ZERO,
         scrap_quantity=ZERO,
@@ -210,9 +216,13 @@ def create(db: Session, user: User, item: ErpItem, data: OrderData) -> ErpProduc
     )
     db.add(order)
     db.flush()
-    _snapshot(db, order, bom)
-    db.flush()
-    _audit(db, user, order, "erp.production.created", {"quantity": str(order.quantity)})
+    if bom is not None:
+        _snapshot(db, order, bom)
+        db.flush()
+    details = {"quantity": str(order.quantity)}
+    if bom is None:
+        details["without_bom"] = True
+    _audit(db, user, order, "erp.production.created", details)
     return order
 
 
@@ -565,7 +575,7 @@ def release_reservations(db: Session, order: ErpProductionOrder) -> Decimal:
 def plan(db: Session, user: User, order: ErpProductionOrder) -> None:
     if order.status != "draft":
         raise ProductionError("Nur ein Entwurf lässt sich planen.")
-    if not components(db, order.id):
+    if order.bom_id is not None and not components(db, order.id):
         raise ProductionError("Die Materialliste ist leer.", 422)
     order.status = "planned"
     _touch(order, user)
@@ -583,7 +593,7 @@ def release(
     """Freigabe mit Reservierung (PROD-003): bei Fehlmengen nur ausdrücklich."""
     if order.status not in ("draft", "planned"):
         raise ProductionError("Der Auftrag ist bereits freigegeben oder abgeschlossen.")
-    if not components(db, order.id):
+    if order.bom_id is not None and not components(db, order.id):
         raise ProductionError("Die Materialliste ist leer.", 422)
     if order.target_bin_id is None:
         raise ProductionError("Bitte zuerst den Lagerplatz für die Fertigware wählen.", 422)
@@ -1076,7 +1086,8 @@ def from_proposal(
     """Freigabe eines Fertigungsvorschlags (Nr. 54 e, Nr. 57 (5)): Auftrag im Status „Geplant“
     mit der Herkunft des Bedarfs; Lagerplatz und Termine ergänzt die Leitung."""
     item = db.get(ErpItem, proposal.item_id)
-    order = create(db, user, item, OrderData(quantity=quantity))
+    without = BOM.released_bom(db, item.id) is None
+    order = create(db, user, item, OrderData(quantity=quantity, without_bom=without))
     order.origin = json.dumps(sources, ensure_ascii=False)
     plan(db, user, order)
     return order

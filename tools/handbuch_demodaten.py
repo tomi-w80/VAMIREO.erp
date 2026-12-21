@@ -844,6 +844,24 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
     call(leo, "POST", f"{API}/production-proposals/check")
     call(leo, "POST", f"{P}/proposals/check")
     inventories(erik, leo, lisa, site, groups, bag, label, box)
+    # Kundenartikelnummern (0.7.0, Nr. 88): Bestellnummern der Kunden, führende Nullen bleiben
+    call(
+        erik,
+        "PUT",
+        f"{API}/items/{gift['id']}/customer-numbers",
+        json={
+            "entries": [
+                {"partner_id": shop["id"], "customer_item_number": "WL-0815"},
+                {"partner_id": cafe["id"], "customer_item_number": "00731"},
+            ]
+        },
+    )
+    call(
+        erik,
+        "PUT",
+        f"{API}/items/{blend['id']}/customer-numbers",
+        json={"entries": [{"partner_id": shop["id"], "customer_item_number": "WL-0230"}]},
+    )
 
 
 def returns(sven, leo, note, bins) -> None:  # noqa: ANN001

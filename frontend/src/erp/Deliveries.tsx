@@ -17,6 +17,7 @@ import {
   ERP,
   numInput,
   toNum,
+  type CollectiveGroup,
   type DeliveryDetail,
   type DeliveryLine,
   type DeliveryPlace,
@@ -59,7 +60,7 @@ export function Deliveries({
   const [state, setState] = useState("all");
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<DeliverySummary[] | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<"free" | "collective" | null>(null);
   const mayEdit = can(me, "erp.delivery.edit");
 
   const load = useCallback(() => {
@@ -90,26 +91,47 @@ export function Deliveries({
       title="Lieferscheine"
       actions={
         mayEdit ? (
-          <button
-            type="button"
-            className="primary"
-            onClick={() => setCreating(!creating)}
-            aria-expanded={creating}
-          >
-            + Lieferschein ohne Auftrag
-          </button>
+          <span className="button-row">
+            <button
+              type="button"
+              className="secondary"
+              onClick={() =>
+                setCreating(creating === "collective" ? null : "collective")
+              }
+              aria-expanded={creating === "collective"}
+            >
+              + Sammellieferschein
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => setCreating(creating === "free" ? null : "free")}
+              aria-expanded={creating === "free"}
+            >
+              + Lieferschein ohne Auftrag
+            </button>
+          </span>
         ) : undefined
       }
     >
-      {creating && (
+      {creating === "free" && (
         <NewDelivery
           onCreated={(id) => setSelected(id)}
-          onCancel={() => setCreating(false)}
+          onCancel={() => setCreating(null)}
+        />
+      )}
+      {creating === "collective" && (
+        <NewCollective
+          onCreated={(id) => setSelected(id)}
+          onCancel={() => setCreating(null)}
         />
       )}
       <p className="muted">
         Lieferscheine zu einem Kundenauftrag erstellen Sie im Auftrag mit
-        „Lieferschein erstellen“.
+        „Lieferschein erstellen“. Ein Sammellieferschein fasst die offenen
+        Aufträge eines Kunden mit derselben Lieferanschrift zusammen. Vorgeschlagen
+        wird je Position höchstens der freie Bestand; der Rest bleibt im Auftrag
+        offen.
       </p>
       <form
         className="filter-bar"
@@ -170,7 +192,7 @@ export function Deliveries({
                   </td>
                   <td>{formatDate(r.delivery_date)}</td>
                   <td>{r.partner}</td>
-                  <td>{r.order_number ?? "ohne Auftrag"}</td>
+                  <td>{orderLabel(r)}</td>
                   <td>{r.customer_order_ref ?? "–"}</td>
                   <td>
                     <span
@@ -186,6 +208,136 @@ export function Deliveries({
         </div>
       )}
     </Section>
+  );
+}
+
+/** Auftrag in Liste und Kopf: einer, Sammellieferschein mit mehreren oder ohne Auftrag */
+function orderLabel(r: DeliverySummary): string {
+  if (r.collective)
+    return `Sammellieferschein: ${(r.order_numbers ?? []).join(", ") || "–"}`;
+  return r.order_number ?? "ohne Auftrag";
+}
+
+/** Sammellieferschein (0.7.0, Nr. 88): Kunde wählen, dann eine Lieferanschrift mit ihren
+ *  offenen Aufträgen. */
+function NewCollective({
+  onCreated,
+  onCancel,
+}: {
+  onCreated: (id: string) => void;
+  onCancel: () => void;
+}) {
+  const [customers, setCustomers] = useState<Partner[]>([]);
+  const [partner, setPartner] = useState("");
+  const [groups, setGroups] = useState<CollectiveGroup[] | null>(null);
+  const [group, setGroup] = useState(0);
+  const create = useSubmit();
+  useEffect(() => {
+    api<Partner[]>(`${ERP}/partners?kind=customer`)
+      .then((list) => setCustomers(Array.isArray(list) ? list : []))
+      .catch(() => setCustomers([]));
+  }, []);
+  useEffect(() => {
+    setGroups(null);
+    setGroup(0);
+    if (!partner) return;
+    api<CollectiveGroup[]>(
+      `${DELIVERIES}/collective?partner_id=${encodeURIComponent(partner)}`,
+    )
+      .then((list) => setGroups(Array.isArray(list) ? list : []))
+      .catch(() => setGroups([]));
+  }, [partner]);
+  const chosen = groups?.[group];
+  return (
+    <form
+      className="form-grid new-quote"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!chosen) return;
+        void create.run(async () => {
+          const note = await api<DeliveryDetail>(`${DELIVERIES}/collective`, {
+            method: "POST",
+            body: {
+              partner_id: partner,
+              order_ids: chosen.orders.map((o) => o.id),
+            },
+          });
+          onCreated(note.id);
+        }, "Sammellieferschein angelegt.");
+      }}
+    >
+      <label htmlFor="nc-partner">Kunde</label>
+      <select
+        id="nc-partner"
+        required
+        value={partner}
+        onChange={(e) => setPartner(e.target.value)}
+      >
+        <option value="">– bitte wählen –</option>
+        {customers.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.partner_number} {c.name}
+            {c.city ? ` · ${c.city}` : ""}
+          </option>
+        ))}
+      </select>
+      {groups && groups.length === 0 && (
+        <p className="muted">
+          Der Kunde hat keine bestätigten Aufträge mit offenen Mengen.
+        </p>
+      )}
+      {groups && groups.length > 0 && (
+        <fieldset>
+          <legend>Lieferanschrift und offene Aufträge</legend>
+          {groups.map((g, i) => (
+            <label
+              key={g.delivery_address_id ?? "main"}
+              className="checkbox"
+              htmlFor={`nc-group-${i}`}
+            >
+              <input
+                id={`nc-group-${i}`}
+                type="radio"
+                name="nc-group"
+                checked={group === i}
+                onChange={() => setGroup(i)}
+              />{" "}
+              <strong>
+                {g.delivery_address
+                  ? g.delivery_address.split("\n").join(", ")
+                  : "Anschrift des Kunden"}
+              </strong>
+              <span className="muted">
+                {" "}
+                ·{" "}
+                {g.orders
+                  .map(
+                    (o) =>
+                      `${o.order_number}${o.customer_order_ref ? ` (Ihre Bestellung ${o.customer_order_ref})` : ""}`,
+                  )
+                  .join(", ")}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <div className="button-row">
+        <button
+          type="submit"
+          className="primary"
+          disabled={create.busy || !chosen}
+        >
+          Sammellieferschein anlegen
+          {chosen
+            ? ` (${chosen.orders.length} ${chosen.orders.length === 1 ? "Auftrag" : "Aufträge"})`
+            : ""}
+        </button>
+        <button type="button" onClick={onCancel}>
+          Abbrechen
+        </button>
+      </div>
+      {create.feedback}
+    </form>
   );
 }
 
@@ -584,6 +736,8 @@ function DeliveryEditor({
                 note.order_number
               )}
             </>
+          ) : note.collective ? (
+            ` · Sammellieferschein zu ${(note.order_numbers ?? []).length === 1 ? "Auftrag" : "Aufträgen"} ${(note.order_numbers ?? []).join(", ")}`
           ) : (
             " · ohne Auftrag"
           )}
@@ -854,7 +1008,7 @@ function DeliveryEditor({
       </div>
       {editable && (
         <div className="add-lines">
-          {note.sales_order_id ? (
+          {note.sales_order_id || note.collective ? (
             note.order_lines.length > 0 && (
               <>
                 <label htmlFor="de-order-line">
@@ -868,6 +1022,7 @@ function DeliveryEditor({
                   <option value="">– offene Position wählen –</option>
                   {note.order_lines.map((o) => (
                     <option key={o.line_key} value={o.line_key}>
+                      {o.order_number ? `${o.order_number} · ` : ""}
                       {o.position}. {o.item_number} {o.description} · offen{" "}
                       {o.open_quantity} {o.unit_code ?? ""}
                     </option>

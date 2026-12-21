@@ -35,6 +35,7 @@ from app.erp.models import (
     ErpDeliveryNote,
     ErpItem,
     ErpPartner,
+    ErpPartnerAddress,
     ErpSalesOrder,
     ErpStockMovement,
     ErpWarehouse,
@@ -102,6 +103,27 @@ class DeliveryCreate(BaseModel):
     partner_id: uuid.UUID
 
 
+class CollectiveCreate(BaseModel):
+    """Sammellieferschein (0.7.0, Nr. 88): Aufträge eines Kunden mit derselben Lieferanschrift."""
+
+    partner_id: uuid.UUID
+    order_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+class CollectiveOrderOut(BaseModel):
+    id: uuid.UUID
+    order_number: str
+    order_date: date
+    customer_order_ref: str | None
+    open_lines: int
+
+
+class CollectiveGroupOut(BaseModel):
+    delivery_address_id: uuid.UUID | None
+    delivery_address: str | None
+    orders: list[CollectiveOrderOut]
+
+
 class LinePicksIn(BaseModel):
     line_id: uuid.UUID
     picks: list[PickIn] = Field(default_factory=list, max_length=50)
@@ -144,6 +166,8 @@ class LineOut(BaseModel):
     kind: str
     item_id: uuid.UUID | None
     item_number: str | None
+    #: Kundenartikelnummer (0.7.0, Nr. 88)
+    customer_item_number: str | None = None
     description: str
     quantity: Num | None
     unit_code: str | None
@@ -159,6 +183,7 @@ class LineOut(BaseModel):
 
 class OrderLineOption(BaseModel):
     line_key: uuid.UUID
+    order_number: str | None = None
     position: int
     item_id: uuid.UUID
     item_number: str | None
@@ -185,6 +210,9 @@ class DeliverySummary(BaseModel):
     partner: str
     sales_order_id: uuid.UUID | None
     order_number: str | None
+    #: Sammellieferschein (0.7.0, Nr. 88) mit den Aufträgen seiner Positionen
+    collective: bool = False
+    order_numbers: list[str] = []
     delivery_date: date
     customer_order_ref: str | None
     posted_at: datetime | None
@@ -260,6 +288,11 @@ def _version(note: ErpDeliveryNote, version: int) -> None:
 
 def _summary(db: Session, dn: ErpDeliveryNote, cls=DeliverySummary, **extra):  # noqa: ANN001, ANN202
     order = db.get(ErpSalesOrder, dn.sales_order_id) if dn.sales_order_id else None
+    numbers = (
+        sorted(db.get(ErpSalesOrder, i).order_number for i in D.note_orders(db, dn))
+        if dn.collective
+        else ([order.order_number] if order else [])
+    )
     return cls(
         id=dn.id,
         delivery_number=dn.delivery_number,
@@ -269,6 +302,8 @@ def _summary(db: Session, dn: ErpDeliveryNote, cls=DeliverySummary, **extra):  #
         partner=_partner_label(db.get(ErpPartner, dn.partner_id)),
         sales_order_id=dn.sales_order_id,
         order_number=order.order_number if order else None,
+        collective=dn.collective,
+        order_numbers=numbers,
         delivery_date=dn.delivery_date,
         customer_order_ref=dn.customer_order_ref,
         posted_at=dn.posted_at,
@@ -331,9 +366,11 @@ def _detail(db: Session, user: User, note: ErpDeliveryNote) -> DeliveryDetail:  
     rows = D.lines(db, note.id)
     invoice = I.invoice_of_delivery(db, note.id)
     taken = D.picks(db, [r.id for r in rows])
-    order = db.get(ErpSalesOrder, note.sales_order_id) if note.sales_order_id else None
+    orders = [db.get(ErpSalesOrder, i) for i in D.note_orders(db, note)]
+    numbers = {o.id: o.order_number for o in orders}
+    bound = D.order_bound(note)
     draft = note.status == "draft"
-    states = {s.line.line_key: s for s in D.order_state(db, order)} if order and draft else {}
+    states = {s.line.line_key: s for o in orders for s in D.order_state(db, o)} if draft else {}
     cache = _Places(db)
     problems: list[str] = []
     out_lines = []
@@ -349,7 +386,7 @@ def _detail(db: Session, user: User, note: ErpDeliveryNote) -> DeliveryDetail:  
                     f"{_qty(picked)} von {_qty(row.quantity)} {row.unit_code or ''}".rstrip()
                     + " zugeordnet."
                 )
-            if order is not None and state is None:
+            if bound and state is None:
                 problems.append(f"Position {row.position}: nicht mehr im Auftrag enthalten.")
             elif state is not None and row.quantity > state.open:
                 problems.append(
@@ -363,6 +400,7 @@ def _detail(db: Session, user: User, note: ErpDeliveryNote) -> DeliveryDetail:  
                 kind=row.kind,
                 item_id=row.item_id,
                 item_number=row.item_number,
+                customer_item_number=row.customer_item_number,
                 description=row.description,
                 quantity=row.quantity,
                 unit_code=row.unit_code,
@@ -377,11 +415,11 @@ def _detail(db: Session, user: User, note: ErpDeliveryNote) -> DeliveryDetail:  
         )
     if draft and not any(r.kind == "item" for r in rows):
         problems.append("Der Lieferschein enthält keine Artikelposition.")
-    if draft and order is not None:
+    for order in orders if draft else []:
         try:
             D._check_order(order)  # noqa: SLF001
         except D.DeliveryError as exc:
-            problems.append(str(exc))
+            problems.append(f"Auftrag {order.order_number}: {exc}" if note.collective else str(exc))
     head = (
         D.live_head(db, note)
         if draft
@@ -396,11 +434,12 @@ def _detail(db: Session, user: User, note: ErpDeliveryNote) -> DeliveryDetail:  
     )
     names = _names(db, note.created_by, note.posted_by, note.cancelled_by)
     options = []
-    if order is not None and draft:
+    if bound and draft:
         used = {r.order_line_key for r in rows}
         options = [
             OrderLineOption(
                 line_key=s.line.line_key,
+                order_number=numbers.get(s.line.order_id) if note.collective else None,
                 position=s.line.position,
                 item_id=s.line.item_id,
                 item_number=s.line.item_number,
@@ -498,7 +537,7 @@ def list_deliveries(
     if partner_id:
         stmt = stmt.where(ErpDeliveryNote.partner_id == partner_id)
     if order_id:
-        stmt = stmt.where(ErpDeliveryNote.sales_order_id == order_id)
+        stmt = stmt.where(ErpDeliveryNote.id.in_(D.notes_with_order([order_id])))
     if q and q.strip():
         term = q.strip().lower()
         partners = select(ErpPartner.id).where(
@@ -513,7 +552,7 @@ def list_deliveries(
                 func.lower(ErpDeliveryNote.delivery_number).contains(term, autoescape=True),
                 func.lower(ErpDeliveryNote.customer_order_ref).contains(term, autoescape=True),
                 ErpDeliveryNote.partner_id.in_(partners),
-                ErpDeliveryNote.sales_order_id.in_(orders),
+                ErpDeliveryNote.id.in_(D.notes_with_order(orders)),
             )
         )
     rows = db.execute(
@@ -552,6 +591,61 @@ def delivery_from_order(order_id: uuid.UUID, actor: DeliveryEdit, db: DbSession)
         raise not_found("Auftrag")
     try:
         note = D.create_from_order(db, actor, order, visible_warehouses(db, actor))
+    except D.DeliveryError as exc:
+        db.rollback()
+        raise _raise(exc) from None
+    db.commit()
+    return _detail(db, actor, note)
+
+
+@router.get(
+    "/deliveries/collective",
+    response_model=list[CollectiveGroupOut],
+    summary="Offene Aufträge eines Kunden für den Sammellieferschein",
+)
+def collective_options(
+    partner_id: uuid.UUID, actor: DeliveryEdit, db: DbSession
+) -> list[CollectiveGroupOut]:
+    partner = db.get(ErpPartner, partner_id)
+    if partner is None or not partner.is_customer:
+        raise not_found("Kunde")
+    out = []
+    for group in D.collective_groups(db, partner.id):
+        address = (
+            db.get(ErpPartnerAddress, group.delivery_address_id)
+            if group.delivery_address_id
+            else None
+        )
+        out.append(
+            CollectiveGroupOut(
+                delivery_address_id=group.delivery_address_id,
+                delivery_address=S.address_text(address) if address else None,
+                orders=[
+                    CollectiveOrderOut(
+                        id=o.id,
+                        order_number=o.order_number,
+                        order_date=o.order_date,
+                        customer_order_ref=o.customer_order_ref,
+                        open_lines=sum(1 for s in D.order_state(db, o) if s.open > 0),
+                    )
+                    for o in group.orders
+                ],
+            )
+        )
+    return out
+
+
+@router.post(
+    "/deliveries/collective",
+    response_model=DeliveryDetail,
+    status_code=201,
+    summary="Sammellieferschein über offene Aufträge eines Kunden anlegen",
+)
+def create_collective(body: CollectiveCreate, actor: DeliveryEdit, db: DbSession) -> DeliveryDetail:
+    try:
+        note = D.create_collective(
+            db, actor, body.partner_id, body.order_ids, visible_warehouses(db, actor)
+        )
     except D.DeliveryError as exc:
         db.rollback()
         raise _raise(exc) from None
@@ -750,6 +844,13 @@ def _pdf(db: Session, user: User, note: ErpDeliveryNote, packing: bool) -> bytes
         meta.append(("Ihre Bestellung", note.customer_order_ref))
     if detail.order_number:
         meta.append(("Unser Auftrag", detail.order_number))
+    elif detail.collective and detail.order_numbers:
+        meta.append(
+            (
+                "Unser Auftrag" if len(detail.order_numbers) == 1 else "Unsere Aufträge",
+                ", ".join(detail.order_numbers),
+            )
+        )
     if detail.created_by:
         meta.append(("Ansprechpartner", detail.created_by))
     if company.get("phone"):
@@ -789,6 +890,7 @@ def _pdf(db: Session, user: User, note: ErpDeliveryNote, packing: bool) -> bytes
                 kind=line.kind,
                 description=line.description,
                 item_number=line.item_number,
+                customer_item_number=line.customer_item_number,
                 quantity=line.quantity,
                 unit=line.unit_code,
                 note="\n".join(notes) or None,

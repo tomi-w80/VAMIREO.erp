@@ -26,6 +26,7 @@ er gilt nur, solange der Umfang beim fachlichen Stand von VAMIREO 0.37.5 bleibt.
 | 0.5.0 | 17.12.2026 | **fertig, Abnahme offen** | E-Mail-Texte der Belege als Vorlagen je Belegart, beim Senden änderbar; Export der Ausgangsrechnungen als DATEV-Buchungsstapel mit Debitorenkonto, BU-Schlüssel, Exportläufen und Zurücknehmen; neuer Abnahmepunkt M13 | Nr. 86, SEC-003 | 2,5 AT |
 | 0.5.1 | 17.12.2026 | **fertig** | Einheiten & Gruppen in Reitern, Bezeichnungen jederzeit korrigierbar; Rechnungsentwurf rechnet Preis, Steuersatz und Lohnanteil schon während der Eingabe | Nr. 87 | 1 AT |
 | 0.6.0 | 21.12.2026 | **fertig** | Beistellung für die Lohnfertigung: Artikelart „Beistellung“ mit Kunde als Eigentümer und wählbarer Lagerführung, Buchungsgrund „Zugang Beistellung“, Verkauf über den gefertigten Artikel mit Lieferschein und Sammelrechnung | Nr. 64 | 2 AT |
+| 0.7.0 | 21.12.2026 | **fertig** | Lohnfertigung in der Praxis: Fertigungsauftrag ohne Stückliste, Kundenartikelnummern je Kunde, Sammellieferschein über alle offenen Aufträge eines Kunden, Liefermengen aus Aufträgen höchstens Bestand; Lieferschein ohne Auftrag unverändert; neuer Abnahmepunkt M15 | Nr. 88, Nr. 64 | 2 AT |
 | 1.0.0 | bis 30.12.2026 | geplant | Freigabe, ERP-Daten der Probezeit entfernt (oder leer neu installiert), Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
 
 ## Nach 1.0.0

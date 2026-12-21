@@ -19,11 +19,11 @@ VAMIREO.erp startet mit leerer Datenbank.
 
 ## Status
 
-**Version 0.6.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.7.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Abnahme ([`docs/ABNAHME.md`](docs/ABNAHME.md)), geplant ab 01.01.2027
 ([`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md)).
 
-Vorhanden in 0.6.0:
+Vorhanden in 0.7.0:
 
 - Alle ERP-Funktionen wie in VAMIREO 0.37.5: Artikel, Lager und Lagerplätze, Buchen, Bestände,
   Bewegungen, Stücklisten, Kunden und Lieferanten, Preise, Bestellvorschläge, Bestellungen,
@@ -46,6 +46,9 @@ Vorhanden in 0.6.0:
 - Lohnfertigung mit Beistellung: Artikelart „Beistellung“ mit Kunde als Eigentümer und wählbarer
   Lagerführung, Zugang mit eigenem Buchungsgrund, Verbrauch in der Fertigung; verkauft und berechnet
   wird der gefertigte Artikel mit Lieferschein und Sammelrechnung
+- Lohnfertigung in der Praxis: Fertigungsauftrag wahlweise ohne Stückliste, Kundenartikelnummern
+  je Kunde (auf Belegen und in der E-Rechnung), Sammellieferschein über alle offenen Aufträge eines
+  Kunden; Lieferscheine aus Aufträgen schlagen höchstens den freien Bestand vor
 - Übergang in den Echtbetrieb ohne Neuinstallation: `scripts/fachdaten-entfernen` entfernt die
   Probedaten und Demokonten, Einstellungen, Konten und Kataloge bleiben
 - Nur mit Verbindung: Ohne Verbindung zum Server erscheint ein Hinweis; keine Offline-Funktion

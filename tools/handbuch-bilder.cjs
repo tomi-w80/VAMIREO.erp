@@ -234,6 +234,17 @@ async function step(label, fn) {
     await shot(p, "artikel-beistellung");
     await p.setViewportSize(size);
   });
+  await step("artikel-kundennummern", async () => {
+    await nav(p, "Artikel", "Stammdaten");
+    await p.getByRole("button", { name: "500010" }).click();
+    await p.getByRole("tab", { name: "Preise" }).click();
+    const heading = p.getByRole("heading", { name: "Kundenartikelnummern" });
+    await heading.waitFor();
+    await p.getByLabel("Kundenartikelnummer Zeile 1").waitFor();
+    await heading.evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await p.evaluate(() => window.scrollBy(0, -90));
+    await shot(p, "artikel-kundennummern");
+  });
   await step("artikel-einheit", async () => {
     await nav(p, "Artikel", "Stammdaten");
     await p.getByRole("button", { name: "100010" }).click();
@@ -408,6 +419,15 @@ async function step(label, fn) {
     await nav(p, "Lieferscheine", "Auftragsbearbeitung");
     await p.waitForTimeout(700);
     await shot(p, "lieferscheine");
+  });
+  await step("sammellieferschein", async () => {
+    await nav(p, "Lieferscheine", "Auftragsbearbeitung");
+    await p.getByRole("button", { name: "+ Sammellieferschein" }).click();
+    const shop = await p.locator("#nc-partner option", { hasText: "10001" }).getAttribute("value");
+    await p.locator("#nc-partner").selectOption(shop);
+    await p.locator("#nc-group-0").check();
+    await p.getByRole("button", { name: /Sammellieferschein anlegen \(/ }).waitFor();
+    await shot(p, "sammellieferschein");
   });
   await step("lieferschein-entnahmen", async () => {
     await nav(p, "Lieferscheine", "Auftragsbearbeitung");

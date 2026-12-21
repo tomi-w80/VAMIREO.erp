@@ -32,6 +32,7 @@ from app.api.erp.sales import (
 )
 from app.auth.deps import DbSession
 from app.core.config import get_settings
+from app.erp import delivery as D
 from app.erp import forms as F
 from app.erp import invoice_attachments as A
 from app.erp import invoices as I
@@ -142,6 +143,8 @@ class LineOut(BaseModel):
     description: str
     item_id: uuid.UUID | None
     item_number: str | None
+    #: Kundenartikelnummer (0.7.0, Nr. 88)
+    customer_item_number: str | None = None
     quantity: Num | None
     unit_code: str | None
     unit_price: Num | None
@@ -378,6 +381,7 @@ def _lines_out(db: Session, rows: list[ErpInvoiceLine], calc: I.Calc) -> list[Li
                 description=line.description or row.description,
                 item_id=row.item_id,
                 item_number=line.item_number or row.item_number,
+                customer_item_number=line.customer_item_number,
                 quantity=row.quantity,
                 unit_code=line.unit_code or row.unit_code,
                 unit_price=line.unit_price,
@@ -616,7 +620,7 @@ def open_deliveries(
 ) -> list[OpenDelivery]:
     out = []
     for note in I.open_deliveries(db, partner_id):
-        order = db.get(ErpSalesOrder, note.sales_order_id) if note.sales_order_id else None
+        numbers = sorted(db.get(ErpSalesOrder, i).order_number for i in D.note_orders(db, note))
         out.append(
             OpenDelivery(
                 id=note.id,
@@ -624,7 +628,7 @@ def open_deliveries(
                 delivery_date=note.delivery_date,
                 partner_id=note.partner_id,
                 partner=_partner_label(db.get(ErpPartner, note.partner_id)),
-                order_number=order.order_number if order else None,
+                order_number=", ".join(numbers) or None,
                 customer_order_ref=note.customer_order_ref,
             )
         )
