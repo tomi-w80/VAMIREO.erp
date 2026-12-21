@@ -441,13 +441,13 @@ def return_options(delivery_id: uuid.UUID, user: ReturnCreate, db: DbSession) ->
                 returnable=max(pick.quantity - back, Decimal(0)),
             )
         )
-    order = db.get(ErpSalesOrder, note.sales_order_id) if note.sales_order_id else None
+    numbers = sorted(db.get(ErpSalesOrder, i).order_number for i in D.note_orders(db, note))
     return ReturnOptions(
         delivery_id=note.id,
         delivery_number=note.delivery_number,
         version=note.version,
-        order_number=order.order_number if order else None,
-        can_replace=order is not None,
+        order_number=", ".join(numbers) or None,
+        can_replace=D.order_bound(note),
         options=options,
         bins=_bins(R.bins(db, "quarantine", visible_warehouses(db, user))),
     )

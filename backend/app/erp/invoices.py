@@ -118,7 +118,7 @@ def invoice_of_delivery(db: Session, delivery_id: uuid.UUID) -> ErpInvoice | Non
 
 def invoices_of_order(db: Session, order_id: uuid.UUID) -> list[ErpInvoice]:
     """Rechnungen zum Auftrag (über die Lieferscheine) samt ihren Gutschriften und Stornos."""
-    notes = select(ErpDeliveryNote.id).where(ErpDeliveryNote.sales_order_id == order_id)
+    notes = D.notes_with_order([order_id])
     base = select(ErpInvoiceDelivery.invoice_id).where(ErpInvoiceDelivery.delivery_id.in_(notes))
     own = select(ErpInvoice.id).where(ErpInvoice.sales_order_id == order_id)
     return list(
@@ -362,7 +362,7 @@ def calculate(db: Session, inv: ErpInvoice, rows: list[ErpInvoiceLine]) -> Calc:
 
 
 def _orders(db: Session, inv: ErpInvoice) -> list[ErpSalesOrder]:
-    ids = {n.sales_order_id for n in deliveries(db, inv.id) if n.sales_order_id}
+    ids = {i for n in deliveries(db, inv.id) for i in D.note_orders(db, n)}
     return [db.get(ErpSalesOrder, i) for i in sorted(ids, key=str)]
 
 
@@ -560,9 +560,13 @@ def create_from_deliveries(  # noqa: C901, PLR0912, PLR0915
             )
     partner = _customer(db, partners.pop())
     orders: dict[uuid.UUID, ErpSalesOrder] = {}
+    note_orders = {n.id: D.note_orders(db, n) for n in notes}
+    free = any(not ids for ids in note_orders.values())
     for note in notes:
-        if note.sales_order_id and note.sales_order_id not in orders:
-            order = db.get(ErpSalesOrder, note.sales_order_id)
+        for order_id in note_orders[note.id]:
+            if order_id in orders:
+                continue
+            order = db.get(ErpSalesOrder, order_id)
             if order.status == "draft" and order.revision > 0:
                 raise InvoiceError(
                     f"Auftrag {order.order_number} ist in Änderung – bitte zuerst bestätigen "
@@ -570,7 +574,7 @@ def create_from_deliveries(  # noqa: C901, PLR0912, PLR0915
                 )
             orders[order.id] = order
     modes = {o.price_mode for o in orders.values()}
-    if any(n.sales_order_id is None for n in notes):
+    if free:
         modes.add(partner.price_display)
     if len(modes) > 1:
         raise InvoiceError(
@@ -579,7 +583,7 @@ def create_from_deliveries(  # noqa: C901, PLR0912, PLR0915
             422,
         )
     discounts = {o.discount_percent or ZERO for o in orders.values()}
-    if any(n.sales_order_id is None for n in notes) and orders:
+    if free and orders:
         discounts.add(ZERO)
     if len(discounts) > 1:
         raise InvoiceError(
@@ -604,11 +608,12 @@ def create_from_deliveries(  # noqa: C901, PLR0912, PLR0915
         rows = [r for r in D.lines(db, note.id) if r.kind == "item"]
         left = billable(db, rows)
         order = orders.get(note.sales_order_id) if note.sales_order_id else None
-        by_key = (
-            {r.line_key: r for r in D.order_lines(db, order.id) if r.kind == "item"}
-            if order
-            else {}
-        )
+        by_key = {
+            r.line_key: (r, orders[order_id])
+            for order_id in note_orders[note.id]
+            for r in D.order_lines(db, order_id)
+            if r.kind == "item"
+        }
         wanted = [r for r in rows if left.get(r.id, ZERO) > 0]
         db.add(ErpInvoiceDelivery(invoice_id=inv.id, delivery_id=note.id, active=True))
         if not wanted:
@@ -617,6 +622,10 @@ def create_from_deliveries(  # noqa: C901, PLR0912, PLR0915
         title = f"Lieferschein {note.delivery_number} vom {sales_pdf.de_date(note.delivery_date)}"
         if order is not None:
             title += f" zu Auftrag {order.order_number}"
+        elif note_orders[note.id]:
+            numbers = sorted(orders[i].order_number for i in note_orders[note.id])
+            label = "Auftrag" if len(numbers) == 1 else "Aufträgen"
+            title += f" zu {label} {', '.join(numbers)}"
         db.add(ErpInvoiceLine(invoice_id=inv.id, position=position, kind="text", description=title))
         for row in wanted:
             position += 1
@@ -635,7 +644,9 @@ def create_from_deliveries(  # noqa: C901, PLR0912, PLR0915
                 delivery_line_id=row.id,
                 price_fixed=False,
             )
-            source = by_key.get(row.order_line_key) if row.order_line_key else None
+            source, source_order = (
+                by_key.get(row.order_line_key, (None, None)) if row.order_line_key else (None, None)
+            )
             if source is not None and source.unit_price is not None:
                 line.unit_price, line.per_quantity = source.unit_price, source.per_quantity
                 line.discount_percent = source.discount_percent
@@ -645,7 +656,7 @@ def create_from_deliveries(  # noqa: C901, PLR0912, PLR0915
                     )
                 line.tax_rate_id, line.tax_rate = source.tax_rate_id, source.tax_rate
                 line.price_fixed = True
-                line.price_source = f"Auftrag {order.order_number}"[:50]
+                line.price_source = f"Auftrag {source_order.order_number}"[:50]
             else:
                 item = db.get(ErpItem, row.item_id)
                 rate = S.calculate(

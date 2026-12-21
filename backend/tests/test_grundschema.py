@@ -60,6 +60,8 @@ NEW_COLUMNS = {
         "Nr. 88",
     ),
     ("erp_invoice_lines", "customer_item_number"): ("character varying", 60, "YES", "Nr. 88"),
+    ("erp_delivery_notes", "collective"): ("boolean", None, "NO", "Nr. 88"),
+    ("erp_delivery_note_lines", "sales_order_id"): ("uuid", None, "YES", "Nr. 88"),
 }
 #: Spalten der Quelle, die sich geändert haben: (Tabelle, Spalte) → (Typ, Länge, nullbar, Anf.)
 CHANGED_COLUMNS = {

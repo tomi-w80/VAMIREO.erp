@@ -291,3 +291,288 @@ def test_kundenartikelnummer_auf_auftrag_lieferschein_und_rechnung(lohn, db):
     assert [x.text for x in found] == [CN]
     pdf = sven.get(f"{INV}/{inv['id']}/pdf")
     assert f"Ihre Art.-Nr. {CN}" in pdf_text(pdf.content)
+
+
+# ============================================================ Lieferschein: höchstens Bestand
+
+
+DL = f"{API}/deliveries"
+
+
+def confirmed(http, partner, lines, **extra):
+    order = save(http, new_order(http, partner), lines, **extra)
+    return confirm(http, order)
+
+
+def item_rows(note):
+    return [(x["item_number"], x["quantity"]) for x in note["lines"] if x["kind"] == "item"]
+
+
+def test_lieferschein_aus_auftrag_hoechstens_bestand(lohn, db):
+    from tests.test_erp_lieferschein import order_detail, post, suggest
+
+    d = lohn
+    h = d["http"]
+    sven, lisa, k = h["sven"], h["lisa"], d["k"]
+    stk = db.execute(select(ErpUnit).where(ErpUnit.code == "Stk")).scalar_one()
+    service = h["leo"].post(
+        f"{API}/items",
+        json={
+            "item_number": "DL-LF-2",
+            "name1": "Rüstpauschale",
+            "item_type": "service",
+            "unit_id": str(stk.id),
+            "tax_rate_id": d["r19"]["id"],
+        },
+    )
+    assert service.status_code == 201, service.text
+    service = service.json()
+    order = confirmed(
+        sven,
+        k,
+        [
+            {"kind": "item", "item_id": d["lf"]["id"], "quantity": "10"},
+            {"kind": "item", "item_id": service["id"], "quantity": "1", "unit_price": "30"},
+        ],
+    )
+    # ohne Bestand: nur die Dienstleistung ohne Lagerführung
+    only_service = sven.post(f"{SALES}/orders/{order['id']}/delivery")
+    assert only_service.status_code == 201, only_service.text
+    assert item_rows(only_service.json()) == [("DL-LF-2", "1")]
+    assert sven.delete(f"{DL}/{only_service.json()['id']}").status_code == 204
+    # Fertigung meldet 4 Stück: der Lieferschein schlägt 4 vor, 6 bleiben offen. Die
+    # Auftragsbearbeitung sieht kein Lager – die Menge zählt trotzdem alle lieferbaren Lager
+    assert book(h["leo"], "initial", d["lf"], d["target"], 4).status_code == 201
+    note = sven.post(f"{SALES}/orders/{order['id']}/delivery").json()
+    assert item_rows(note) == [("LF-4711", "4"), ("DL-LF-2", "1")]
+    assert all(x["picks"] == [] for x in note["lines"])
+    posted = post(lisa, suggest(lisa, note))
+    assert posted.status_code == 200, posted.text
+    lines = [x for x in order_detail(sven, order)["lines"] if x["kind"] == "item"]
+    assert [(x["delivered"], x["open_quantity"]) for x in lines] == [("4", "6"), ("1", "0")]
+    # nichts mehr auf Lager: kein Lieferschein, klare Meldung
+    empty = sven.post(f"{SALES}/orders/{order['id']}/delivery")
+    assert empty.status_code == 422 and "kein freier Bestand" in empty.json()["detail"]
+
+
+def test_lieferschein_ohne_auftrag_bleibt(lohn):
+    from tests.test_erp_lieferschein import post, put, suggest
+
+    d = lohn
+    h = d["http"]
+    sven, lisa = h["sven"], h["lisa"]
+    assert book(h["leo"], "initial", d["lf"], d["target"], 3).status_code == 201
+    created = sven.post(DL, json={"partner_id": d["k"]["id"]})
+    assert created.status_code == 201, created.text
+    note = created.json()
+    assert note["collective"] is False and note["order_numbers"] == []
+    saved = put(
+        sven, note, [{"kind": "item", "item_id": d["lf"]["id"], "quantity": "5", "description": ""}]
+    )
+    # ohne Auftrag gilt die Bestandsgrenze nicht beim Anlegen – erst beim Buchen
+    assert saved.status_code == 200, saved.text
+    assert item_rows(saved.json()) == [("LF-4711", "5")]
+    saved = put(
+        sven,
+        saved.json(),
+        [{"kind": "item", "item_id": d["lf"]["id"], "quantity": "3", "description": ""}],
+    )
+    posted = post(lisa, suggest(lisa, saved.json()))
+    assert posted.status_code == 200, posted.text
+    rows = h["leo"].get(f"{API}/stock", params={"q": "LF-4711"}).json()["rows"]
+    assert [r["available"] for r in rows] in ([], ["0"])
+
+
+# ============================================================ Sammellieferschein
+
+
+@pytest.fixture
+def sammel(lohn):
+    """Zwei bestätigte Aufträge des Kunden 0815 (LF-4711: 3 und 5 Stück, dazu 300010) und ein
+    Auftrag des Kunden 0816; Bestand LF-4711: 6, 300010: 2."""
+    d = lohn
+    h = d["http"]
+    sven, leo = h["sven"], h["leo"]
+    assert book(leo, "initial", d["lf"], d["target"], 6).status_code == 201
+    assert book(leo, "initial", d["a"], d["target"], 2).status_code == 201
+    one = confirmed(
+        sven,
+        d["k"],
+        [{"kind": "item", "item_id": d["lf"]["id"], "quantity": "3"}],
+        customer_order_ref="B-100",
+    )
+    two = confirmed(
+        sven,
+        d["k"],
+        [
+            {"kind": "item", "item_id": d["lf"]["id"], "quantity": "5"},
+            {"kind": "item", "item_id": d["a"]["id"], "quantity": "4"},
+        ],
+        customer_order_ref="B-101",
+    )
+    other = confirmed(
+        sven,
+        d["p"],
+        [{"kind": "item", "item_id": d["lf"]["id"], "quantity": "1", "unit_price": "3"}],
+    )
+    return {**d, "one": one, "two": two, "other": other}
+
+
+def collective(http, partner, *orders):
+    return http.post(
+        f"{DL}/collective",
+        json={"partner_id": partner["id"], "order_ids": [o["id"] for o in orders]},
+    )
+
+
+def test_sammellieferschein_ueber_offene_auftraege(sammel, db):
+    from tests.test_erp_lieferschein import order_detail, post, suggest
+    from tests.test_erp_rechnungen import from_notes
+
+    d = sammel
+    h = d["http"]
+    sven, lisa = h["sven"], h["lisa"]
+    # Auswahl: offene Aufträge des Kunden, nach Lieferanschrift gruppiert
+    groups = sven.get(f"{DL}/collective", params={"partner_id": d["k"]["id"]})
+    assert groups.status_code == 200, groups.text
+    assert [[o["order_number"] for o in g["orders"]] for g in groups.json()] == [
+        [d["one"]["order_number"], d["two"]["order_number"]]
+    ]
+    assert [o["open_lines"] for o in groups.json()[0]["orders"]] == [1, 2]
+    created = collective(sven, d["k"], d["one"], d["two"])
+    assert created.status_code == 201, created.text
+    note = created.json()
+    assert note["collective"] is True and note["sales_order_id"] is None
+    assert note["order_numbers"] == [d["one"]["order_number"], d["two"]["order_number"]]
+    # je Auftrag eine Textzeile; Bestand 6: Auftrag 1 bekommt 3, Auftrag 2 noch 3 von 5
+    assert [(x["kind"], x["item_number"], x["quantity"]) for x in note["lines"]] == [
+        ("text", None, None),
+        ("item", "LF-4711", "3"),
+        ("text", None, None),
+        ("item", "LF-4711", "3"),
+        ("item", "300010", "2"),
+    ]
+    assert note["lines"][0]["description"].startswith(f"Auftrag {d['one']['order_number']} vom")
+    assert "Ihre Bestellung B-101" in note["lines"][2]["description"]
+    # Liste und Suche finden ihn über jeden Auftrag
+    for order in (d["one"], d["two"]):
+        found = sven.get(DL, params={"order_id": order["id"]}).json()
+        assert [n["delivery_number"] for n in found] == [note["delivery_number"]]
+    by_q = sven.get(DL, params={"q": d["two"]["order_number"]}).json()
+    assert [n["delivery_number"] for n in by_q] == [note["delivery_number"]]
+    # Buchen: beide Aufträge geliefert bzw. teilweise geliefert
+    posted = post(lisa, suggest(lisa, note))
+    assert posted.status_code == 200, posted.text
+    one, two = order_detail(sven, d["one"]), order_detail(sven, d["two"])
+    assert one["status"] == "delivered" and two["status"] == "partial"
+    assert [x["open_quantity"] for x in two["lines"] if x["kind"] == "item"] == ["2", "2"]
+    assert [x["delivery_number"] for x in one["deliveries"]] == [note["delivery_number"]]
+    pdf = sven.get(f"{DL}/{note['id']}/pdf")
+    text = pdf_text(pdf.content)
+    assert "Unsere Aufträge" in text and d["two"]["order_number"] in text
+    # Sammelrechnung: Preise aus den jeweiligen Aufträgen
+    inv = from_notes(sven, posted.json())
+    assert inv.status_code == 201, inv.text
+    inv = inv.json()
+    assert "zu Aufträgen" in inv["lines"][0]["description"]
+    sources = [x["price_source"] for x in inv["lines"] if x["kind"] == "item"]
+    assert sources == [
+        f"Auftrag {d['one']['order_number']}",
+        f"Auftrag {d['two']['order_number']}",
+        f"Auftrag {d['two']['order_number']}",
+    ]
+    # Storno der Rechnung nicht nötig: der Lieferschein ist berechnet und nicht stornierbar
+    assert sven.post(f"{DL}/{note['id']}/cancel", json={"reason": "Irrtum"}).status_code == 409
+
+
+def test_sammellieferschein_pruefungen(sammel, db):
+    from tests.test_erp_auftraege import address
+    from tests.test_erp_lieferschein import put
+
+    d = sammel
+    h = d["http"]
+    sven = h["sven"]
+    # fremder Auftrag, leere Auswahl, nicht bestätigter Auftrag
+    foreign = collective(sven, d["k"], d["one"], d["other"])
+    assert foreign.status_code == 422 and "Kunden" in foreign.json()["detail"]
+    assert (
+        sven.post(
+            f"{DL}/collective", json={"partner_id": d["k"]["id"], "order_ids": []}
+        ).status_code
+        == 422
+    )
+    draft = save(
+        sven, new_order(sven, d["k"]), [{"kind": "item", "item_id": d["lf"]["id"], "quantity": "1"}]
+    )
+    assert collective(sven, d["k"], d["one"], draft).status_code == 409
+    # verschiedene Lieferanschriften: getrennte Gruppen, gemeinsam abgewiesen
+    branch = address(h["leo"], d["k"])
+    third = confirmed(
+        sven,
+        d["k"],
+        [{"kind": "item", "item_id": d["lf"]["id"], "quantity": "1"}],
+        delivery_address_id=branch["id"],
+    )
+    groups = sven.get(f"{DL}/collective", params={"partner_id": d["k"]["id"]}).json()
+    assert len(groups) == 2
+    assert any(g["delivery_address"] and "Filiale" in g["delivery_address"] for g in groups)
+    mixed = collective(sven, d["k"], d["one"], third)
+    assert mixed.status_code == 422 and "Lieferanschrift" in mixed.json()["detail"]
+    # Default deny: Lager und Revision legen keinen Sammellieferschein an
+    for name in ("lisa", "rita"):
+        assert collective(h[name], d["k"], d["one"]).status_code == 403
+        assert (
+            h[name].get(f"{DL}/collective", params={"partner_id": d["k"]["id"]}).status_code == 403
+        )
+    # kein Bestand: 500010 liegt nicht auf Lager
+    empty = confirmed(sven, d["k"], [{"kind": "item", "item_id": d["b"]["id"], "quantity": "1"}])
+    none = collective(sven, d["k"], empty)
+    assert none.status_code == 422 and "kein freier Bestand" in none.json()["detail"]
+    # Sammellieferschein: nur Positionen aus den Aufträgen
+    note = collective(sven, d["k"], d["one"]).json()
+    free = put(
+        sven,
+        note,
+        [{"kind": "item", "item_id": d["a"]["id"], "quantity": "1", "description": ""}],
+    )
+    assert free.status_code == 422 and "Sammellieferschein" in free.json()["detail"]
+
+
+def test_sammellieferschein_retoure_mit_ersatz_je_auftrag(sammel):
+    from tests.test_erp_lieferschein import post, suggest
+
+    d = sammel
+    h = d["http"]
+    sven, lisa, leo = h["sven"], h["lisa"], h["leo"]
+    note = post(lisa, suggest(lisa, collective(sven, d["k"], d["one"], d["two"]).json())).json()
+    picks = {
+        (line["position"], line["item_number"]): line["picks"][0]["id"]
+        for line in note["lines"]
+        if line["kind"] == "item"
+    }
+    options = leo.get(f"{DL}/{note['id']}/return-options").json()
+    assert options["can_replace"] is True
+    sperr = d["bins"]["SPERR/STANDARD"]
+
+    def ret(lines, replacement):
+        return leo.post(
+            f"{DL}/{note['id']}/returns",
+            json={
+                "version": note["version"],
+                "return_date": str(date.today()),
+                "reason": "Transportschaden",
+                "replacement": replacement,
+                "bin_id": sperr,
+                "lines": [{"pick_id": p, "quantity": "1"} for p in lines],
+            },
+        )
+
+    both = ret([picks[(2, "LF-4711")], picks[(4, "LF-4711")]], True)
+    assert both.status_code == 422 and "je Auftrag" in both.json()["detail"]
+    single = ret([picks[(4, "LF-4711")]], True)
+    assert single.status_code == 201, single.text
+    assert single.json()["order_number"] == d["two"]["order_number"]
+    # ohne Ersatz geht es auch über mehrere Aufträge
+    mixed = ret([picks[(2, "LF-4711")], picks[(5, "300010")]], False)
+    assert mixed.status_code == 201, mixed.text
+    assert mixed.json()["order_number"] is None

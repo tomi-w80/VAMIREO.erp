@@ -1693,7 +1693,11 @@ class ErpDeliveryNote(TimestampMixin, Base):
     delivery_number: Mapped[str] = mapped_column(String(20), unique=True)
     status: Mapped[str] = mapped_column(String(10), default="draft")
     partner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_partners.id"))
+    #: Auftrag des Lieferscheins; beim Sammellieferschein (0.7.0, Nr. 88) leer – dort trägt
+    #: jede Position ihren Auftrag
     sales_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_sales_orders.id"))
+    #: Sammellieferschein über offene Aufträge eines Kunden (0.7.0, Nr. 88)
+    collective: Mapped[bool] = mapped_column(Boolean, default=False)
     contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_partner_contacts.id"))
     #: eigenes Formular (Briefpapier, Nr. 66 F7) – Version nach Belegdatum
     form_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_forms.id"))
@@ -1758,15 +1762,19 @@ class ErpDeliveryNoteLine(Base):
     #: Bezug zur Auftragsposition (ErpSalesOrderLine.line_key), leer ohne Auftrag
     order_line_key: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     order_position: Mapped[int | None] = mapped_column(Integer)
+    #: Auftrag der Position (0.7.0, Nr. 88): gesetzt genau dann, wenn order_line_key gesetzt ist
+    sales_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_sales_orders.id"))
 
     __table_args__ = (
         CheckConstraint("kind IN ('item', 'text')", name="kind"),
+        CheckConstraint("(order_line_key IS NULL) = (sales_order_id IS NULL)", name="order_pair"),
         CheckConstraint(
             "kind = 'text' OR (item_id IS NOT NULL AND quantity IS NOT NULL AND quantity >= 0)",
             name="item_values",
         ),
         UniqueConstraint("delivery_id", "position", name="uq_erp_delivery_note_lines_position"),
         Index("ix_erp_delivery_note_lines_order_line", "order_line_key"),
+        Index("ix_erp_delivery_note_lines_order", "sales_order_id"),
         Index("ix_erp_delivery_note_lines_item", "item_id"),
     )
 
