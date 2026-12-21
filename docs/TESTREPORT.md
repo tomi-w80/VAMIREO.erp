@@ -9,6 +9,46 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.6.0
+
+| | |
+|---|---|
+| Version | 0.6.0 |
+| Stand | Branch `claude/erp-0.6.0` |
+| Datum | 21.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+Beistellung für die Lohnfertigung (Nr. 64). Migration 0006 (Spalte `owner_partner_id`, Artikelart
+`supplied`, Buchungsgrund „Zugang Beistellung“), lokal auf PostgreSQL 16 hin, zurück und wieder hin
+geprüft; `alembic check` ohne Abweichung.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Backend-Tests (SQLite und PostgreSQL 16) | `pytest tests/test_erp_beistellung.py` | bestanden: Anlegen mit Kunde, mit und ohne Lagerführung; Zugang mit „Zugang Beistellung“; Stücklistenauflösung „vom Kunden beistellen“; Fertigung bucht ab; negativ: ohne Kunde, Lieferant, deaktivierter Kunde, Preis (API und CSV), Wechsel mit Preisen, Änderung von Kunde, Artikelart und Lagerführung mit Bestand, ohne Recht 403, ohne Lagerführung nicht buchbar, Bestellung meldet Problem, kein Stücklistenkopf, Hinweis im Angebot, Lieferschein ohne Auftrag lehnt ab; Inventur-Hinweiswert 0; CSV-Import und -Export | 16 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung); 14 Tests wiederholt, weil im ersten Lauf die Versionsnummer während des Laufs wechselte bzw. das Logging-Plugin abgeschaltet war | 934 / 16 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16); dieselben 14 Tests wiederholt | 946 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `beistellung.test.tsx` (Kunde Pflicht, nur Kunden zur Wahl, Lagerführung abwählbar, keine Preise) | 312 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Beistellung anlegen mit Pflichtfeld Kunde und Hinweis statt Preisen, Barrierefreiheit | 123 / 0 / 0 |
+| Handbuchbilder | `tools/handbuch-bilder.cjs` | neu: Artikelkarte einer Beistellung; angesehen, nur Demodaten | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Nr. 64 (e)–(i) sind bei der Umsetzung festgelegt und warten auf Bestätigung; B5 (Rücklieferung
+  nicht verbrauchter Teile), B6 (Schwund und Ausschuss je Kunde) und B8 (Auswertung der
+  Kundenchargen) sind offen.
+- Ein bei einer anderen Artikelart mitgeschickter Eigentümer wird verworfen, nicht abgelehnt.
+- In zwei Testdateien stand noch der Name einer echten AD-Gruppe; er ist durch einen Platzhalter
+  ersetzt.
+- Unverändert offen: M13 (Probeimport der DATEV-Datei, erst im Januar möglich), Nr. 80, Nr. 81, der
+  Deadlock-Fehler bei gleichzeitiger Freigabe eines Bestellvorschlags. Nr. 85 (e)–(k) und Nr. 86
+  (e)–(k) sind am 21.12.2026 bestätigt.
+
+---
+
 ## Version 0.5.1
 
 | | |

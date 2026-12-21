@@ -9,6 +9,22 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.6.0] - 2026-12-21 – Beistellung für die Lohnfertigung
+
+### Hinzugefügt
+
+- Neue Artikelart „Beistellung“ (Nr. 64) für Teile, die ein Kunde für die Lohnfertigung beistellt: Pflichtfeld „Eigentümer (Kunde)“ (nur aktive Kunden) und wählbare Lagerführung; die Artikelliste zeigt den Kunden neben der Artikelart.
+- Neuer Buchungsgrund „Zugang Beistellung“ zum Einlagern der angelieferten Teile (mit Referenz, z. B. Lieferscheinnummer des Kunden); die Fertigung bucht lagergeführte Beistellungen wie anderes Material ab.
+- Materialbedarf der Stückliste: Fehlende Beistellungen erscheinen als „vom Kunden beistellen“ statt „beschaffen“.
+- CSV-Import und -Export der Artikel mit den Spalten „Lagerführung“ und „Eigentümer“ (Partnernummer); Artikelart „Beistellteil“ im Import.
+- Datenbank: Migration 0006 (Spalte `owner_partner_id` mit Prüfregel, Artikelart `supplied`, Buchungsgrund „Zugang Beistellung“).
+- Abnahme: neuer Punkt M14 (Beistellung anlegen, einbuchen, fertigen, gefertigten Artikel liefern und berechnen).
+
+### Geändert
+
+- Eine Beistellung hat keine Preise, wird nicht bestellt (kein Bestellvorschlag, in Bestellungen als Problem gemeldet) und nicht verkauft (Hinweis in Angebot, Auftrag und Rechnung; Lieferschein ohne Auftrag lehnt sie ab). In der Inventur hat sie den Hinweiswert 0 („Kundeneigentum“).
+- Kunde, Artikelart und Lagerführung eines Artikels lassen sich nur ändern, solange er keinen Bestand hat.
+
 ## [0.5.1] - 2026-12-17 – Einheiten & Gruppen in Reitern, Rechnung rechnet sofort
 
 ### Hinzugefügt
