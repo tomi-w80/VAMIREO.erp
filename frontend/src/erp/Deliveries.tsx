@@ -94,6 +94,7 @@ export function Deliveries({
           <span className="button-row">
             <button
               type="button"
+              className="secondary"
               onClick={() =>
                 setCreating(creating === "collective" ? null : "collective")
               }
@@ -327,7 +328,9 @@ function NewCollective({
           disabled={create.busy || !chosen}
         >
           Sammellieferschein anlegen
-          {chosen ? ` (${chosen.orders.length} Aufträge)` : ""}
+          {chosen
+            ? ` (${chosen.orders.length} ${chosen.orders.length === 1 ? "Auftrag" : "Aufträge"})`
+            : ""}
         </button>
         <button type="button" onClick={onCancel}>
           Abbrechen

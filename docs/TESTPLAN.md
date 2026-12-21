@@ -58,6 +58,16 @@ cd backend && pytest
   Auftrag und Rechnung, Lieferschein ohne Auftrag lehnt ab, Inventur-Hinweiswert 0, CSV-Import mit
   Eigentümer und Lagerführung. Oberfläche: `beistellung.test.tsx`; Browser: Beistellung anlegen
   mit Pflichtfeld Kunde, ohne Preise, Barrierefreiheit.
+- **Lohnfertigung in der Praxis** (`test_erp_lohnfertigung.py`, 0.7.0, Nr. 88): Fertigungsauftrag
+  ohne Stückliste (anlegen, fertigmelden, Bestand; Vorschlag ohne Stückliste), Kundenartikelnummern
+  (pflegen, Suche, Übernahme in Angebot/Auftrag/Lieferschein/Rechnung, PDF, E-Rechnung BT-156;
+  negativ: Lieferant, doppelte Nummer, ohne Recht), Lieferschein aus Auftrag höchstens Bestand,
+  Lieferschein ohne Auftrag unverändert, Sammellieferschein (Gruppen, Positionen je Auftrag, Buchen,
+  Auftragsstatus, PDF, Rechnung mit Preisen je Auftrag, Storno; negativ: fremder Auftrag, leer,
+  Entwurf, verschiedene Lieferanschriften, ohne Recht, kein Bestand, freie Position), Retoure mit
+  Ersatz nur je Auftrag; Migration 0007 mit Übernahme der Auftragsbezüge. Oberfläche:
+  `lohnfertigung.test.tsx`, `fertigung.test.tsx`; Browser: Sammellieferschein über zwei Aufträge
+  mit Menge höchstens Bestand, Barrierefreiheit.
 - **Einheiten & Gruppen, Rechnung berechnen** (`test_erp_kataloge_rechnung_berechnen.py`, 0.5.1,
   Nr. 87): Rechnungsentwurf berechnen ohne zu speichern (Preis, Steuersatz, Lohnanteil, Gegenkonto,
   Kostenstelle, Summen; nichts gespeichert, kein Audit; Ergebnis gleich dem späteren Speichern);

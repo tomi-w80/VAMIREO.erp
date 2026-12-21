@@ -961,6 +961,7 @@ tr.reversed td { text-decoration: line-through; color: var(--muted, #5f6b7a); }
 /* Artikelkarte in Reitern (0.37.3): Einkauf und Preise ohne Karte in der Karte */
 .item-panel > .card { border: none; box-shadow: none; padding: 0; background: transparent; }
 .item-panel > .card > .card-head h2 { font-size: 1.1rem; }
+.item-panel > .card + .card { margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border-soft); border-radius: 0; }
 .item-panel > form > .form-grid--two > fieldset { border: 1px solid var(--border-soft); border-radius: 8px; padding: 0.5rem 0.9rem 0.8rem; }
 
 /* Zwei-Faktor-Anmeldung (HL-401) */

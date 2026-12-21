@@ -120,7 +120,8 @@ describe("Sammellieferschein", () => {
     expect(await screen.findByText("Anschrift des Kunden")).toBeInTheDocument();
     expect(screen.getByText(/AU-2026-00001 \(Ihre Bestellung B-100\), AU-2026-00002/)).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText(/Weltladen Filiale, Musterstadt/));
-    fireEvent.click(screen.getByRole("button", { name: /Sammellieferschein anlegen/ }));
+    // eine Gruppe mit einem Auftrag: Einzahl im Knopf
+    fireEvent.click(screen.getByRole("button", { name: "Sammellieferschein anlegen (1 Auftrag)" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
     const post = calls.find((c) => c.method === "POST");
     expect(post?.url).toMatch(/\/deliveries\/collective$/);
