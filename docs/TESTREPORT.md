@@ -9,6 +9,45 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.7.0
+
+| | |
+|---|---|
+| Version | 0.7.0 |
+| Stand | Branch `claude/erp-0.7.0`, Commit `c9ae265` |
+| Datum | 21.12.2026 |
+| CI-Lauf | noch nicht gelaufen (läuft mit dem Pull Request) |
+| Geprüft von | Claude Code (lokal) |
+
+Lohnfertigung in der Praxis (Nr. 88): Fertigungsauftrag ohne Stückliste, Kundenartikelnummern,
+Sammellieferschein, Liefermengen aus Aufträgen höchstens Bestand. Migration 0007 lokal auf
+PostgreSQL 16 hin, zurück und wieder hin geprüft (mit Übernahme des Auftragsbezugs vorhandener
+Lieferscheine in die Positionen); `alembic check` ohne Abweichung.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Backend-Tests (SQLite und PostgreSQL 16) | `pytest tests/test_erp_lohnfertigung.py` | bestanden: Fertigungsauftrag ohne Stückliste (Fertigmeldung bucht nur Fertigware, auch trotz freigegebener Stückliste, Vorschlag ohne Stückliste); Kundenartikelnummern pflegen, suchen, auf Auftrag, Lieferschein, Rechnung, PDF und E-Rechnung; Lieferschein aus Auftrag höchstens Bestand; Lieferschein ohne Auftrag unverändert; Sammellieferschein mit Buchen, Auftragsstatus, PDF, Rechnung, Storno; negativ: Lager und Revision 403, Lieferant, doppelte Nummer, fremder Auftrag, leer, Entwurf, verschiedene Lieferanschriften, kein Bestand, freie Position, Retoure mit Ersatz über zwei Aufträge | 11 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch-, Rechte- und Endpunktprüfung) | 948 / 16 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 960 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `lohnfertigung.test.tsx` (Kundenartikelnummern pflegen und nur lesen, Sammellieferschein anlegen, Listenanzeige) und ein Test in `fertigung.test.tsx` (Auftrag ohne Stückliste) | 317 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Sammellieferschein über zwei Aufträge mit Menge höchstens Bestand, Barrierefreiheit | 124 / 0 / 0 |
+| Handbuchbilder | `tools/handbuch-bilder.cjs` | neu: Kundenartikelnummern am Artikel, Sammellieferschein anlegen; Lieferscheinliste und Entnahmen neu aufgenommen; angesehen, nur Demodaten | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Nr. 88 (e)–(j) sind bei der Umsetzung festgelegt und warten auf Bestätigung. Abweichend von der
+  ersten Beschreibung zählt der freie Bestand über **alle** lieferbaren Lager, nicht nur die der
+  Person zugeordneten, weil die Auftragsbearbeitung keine Lager sieht; Entnahmen werden weiter nur
+  aus zugeordneten Lagern vorgeschlagen.
+- Weiter offen: Nr. 64 (e)–(i) (Bestätigung), B5, B6, B8; M13 (Probeimport der DATEV-Datei, erst im
+  Januar möglich), Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe eines
+  Bestellvorschlags.
+
+---
+
 ## Version 0.6.0
 
 | | |
