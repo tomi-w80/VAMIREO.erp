@@ -518,7 +518,7 @@ def test_falscher_basis_dn_zeigt_meldung_statt_serverfehler(ad, admins, monkeypa
         ldap_bind_user="vamireo@beispiel.local",
         ldap_bind_password="nur-im-test",  # noqa: S106
         ldap_base_dn="DC=beispiel,DC=local",
-        ldap_group="grp_vamireo_erp",
+        ldap_group="vamireo-erp-zugang",
     )
     real = D.LdapDirectory(settings)
     monkeypatch.setattr(real, "_service", Verbindung)

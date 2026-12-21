@@ -32,7 +32,7 @@ MONEY = Numeric(18, 4)
 
 #: Artikelarten (Nr. 41): Fertigungsteil löst später einen Fertigungsauftrag aus, Einkaufsteil
 #: eine Bestellanforderung
-ITEM_TYPES = ("manufactured", "semi_finished", "purchased", "consumable", "service")
+ITEM_TYPES = ("manufactured", "semi_finished", "purchased", "consumable", "service", "supplied")
 WAREHOUSE_KINDS = ("normal", "receiving", "production", "quarantine", "scrap")
 UNIT_DIMENSIONS = ("count", "mass", "volume", "length", "package")
 
@@ -390,6 +390,8 @@ class ErpItem(TimestampMixin, Base):
     #: Arbeitsgruppe (0.36.0, Nr. 65): Vorschlag für den Fertigungsauftrag
     work_group_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_work_groups.id"))
     stock_managed: Mapped[bool] = mapped_column(Boolean, default=True)
+    #: Beistellung (0.6.0, Nr. 64): Eigentümer ist genau ein Kunde
+    owner_partner_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_partners.id"))
     #: Bio-Artikel (0.37.3, Nr. 68): Einlagern nur ins Biolager
     is_organic: Mapped[bool] = mapped_column(Boolean, default=False)
     #: Chargenpflicht (CH-ART-001): nur bei Bestand 0 änderbar (Nr. 55)
@@ -422,8 +424,12 @@ class ErpItem(TimestampMixin, Base):
 
     __table_args__ = (
         CheckConstraint(
-            "item_type IN ('manufactured', 'semi_finished', 'purchased', 'consumable', 'service')",
+            "item_type IN ('manufactured', 'semi_finished', 'purchased', 'consumable', "
+            "'service', 'supplied')",
             name="item_type",
+        ),
+        CheckConstraint(
+            "(item_type = 'supplied') = (owner_partner_id IS NOT NULL)", name="supplied_owner"
         ),
         CheckConstraint("pack_quantity IS NULL OR pack_quantity > 0", name="pack_quantity"),
         CheckConstraint("batch_numbering IN ('auto', 'manual')", name="batch_numbering"),

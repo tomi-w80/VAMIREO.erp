@@ -145,7 +145,7 @@ class SumRow:
     available: Decimal | None
     from_stock: Decimal
     shortage: Decimal | None
-    #: buy = beschaffen, make = fertigen, none = genug Bestand
+    #: buy = beschaffen, make = fertigen, supply = Beistellung vom Kunden, none = genug Bestand
     action: str
     has_bom: bool
 
@@ -336,7 +336,13 @@ def explode(  # noqa: C901, PLR0913, PLR0915
         else:
             shortage = max(required - avail, ZERO) if avail is not None else None
             if shortage is None or shortage > 0:
-                action = "make" if comp.item_type in HEAD_TYPES else "buy"
+                if comp.item_type in HEAD_TYPES:
+                    action = "make"
+                elif comp.item_type == "supplied":
+                    # Beistellung (0.6.0, Nr. 64): kommt vom Kunden, wird nicht bestellt
+                    action = "supply"
+                else:
+                    action = "buy"
             else:
                 action = "none"
         result.summary.append(
