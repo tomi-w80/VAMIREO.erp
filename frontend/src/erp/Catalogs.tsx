@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { api, can, type Me } from "../api";
 import { Section, useSubmit } from "../components/admin/common";
-import { DIMENSIONS, ERP, fmtNum, TERM_KINDS, toNum, type BatchType, type CatalogEntry, type PartnerTerm, type Reason, type TaxRate, type TermKind, type Unit } from "./types";
+import { DIMENSIONS, ERP, fmtNum, TERM_KINDS, toNum, type BatchType, type CatalogEntry, type GlAccount, type PartnerTerm, type Reason, type TaxRate, type TermKind, type Unit } from "./types";
 
 type CatalogTab = "items" | "stock" | "sales" | "fibu";
 const CATALOG_TABS: [CatalogTab, string][] = [
@@ -14,7 +14,7 @@ const CATALOG_TABS: [CatalogTab, string][] = [
 /**
  * Einheiten & Gruppen in Reitern (0.5.1): Artikel (Einheiten, Artikel- und Preisgruppen), Lager
  * (Buchungsgründe, Chargenarten), Auftragsbearbeitung (Zahlungs- und Versandbedingungen), Fibu
- * (Zahlungsarten, Steuersätze).
+ * (Sachkonten ab 0.8.0, Zahlungsarten, Steuersätze).
  */
 export function Catalogs({ me }: { me: Me }) {
   const editable = can(me, "erp.catalogs.manage");
@@ -76,6 +76,7 @@ export function Catalogs({ me }: { me: Me }) {
         )}
         {tab === "fibu" && (
           <>
+            <GlAccounts editable={editable} />
             <Terms kind="payment_method" editable={editable} />
             <TaxRates editable={editable} />
           </>
@@ -775,6 +776,105 @@ function TaxRates({ editable }: { editable: boolean }) {
             Kennung (optional)
           </label>
           <input id="tax-code" value={code} maxLength={30} placeholder="Kennung (optional)" onChange={(e) => setCode(e.target.value)} />
+          <button type="submit" className="primary" disabled={form.busy}>
+            Anlegen
+          </button>
+        </form>
+      )}
+      {form.feedback}
+    </Section>
+  );
+}
+
+/**
+ * Sachkonten (0.8.0, Nr. 89): Gegenkonten für Verkaufspreis und Rechnungsposition. Die Nummer ist
+ * Text (führende Nullen bleiben) und lässt sich nur ändern, solange kein Preis und keine Rechnung
+ * sie nutzt; verwendete Konten werden deaktiviert.
+ */
+function GlAccounts({ editable }: { editable: boolean }) {
+  const [rows, setRows] = useState<GlAccount[]>([]);
+  const reload = useCallback(() => {
+    api<GlAccount[]>(`${ERP}/gl-accounts`)
+      .then((list) => setRows(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, []);
+  useEffect(reload, [reload]);
+  const form = useSubmit(reload);
+  const [number, setNumber] = useState("");
+  const [name, setName] = useState("");
+  const create = (e: FormEvent) => {
+    e.preventDefault();
+    void form.run(() => api(`${ERP}/gl-accounts`, { method: "POST", body: { number: number.trim(), name } }), "Sachkonto angelegt.").then((ok) => {
+      if (ok) {
+        setNumber("");
+        setName("");
+      }
+    });
+  };
+  const patch = (row: GlAccount, body: Record<string, unknown>, done: string) => form.run(() => api(`${ERP}/gl-accounts/${row.id}`, { method: "PATCH", body }), done);
+  return (
+    <Section id="erp-gl-accounts" title="Sachkonten">
+      <p className="muted">
+        Gegenkonten (Erlöskonten) für den Fibu-Export. Am Verkaufspreis und in der Rechnungsposition wählen Sie das Gegenkonto aus dieser
+        Liste. Die Kontonummer lässt sich ändern, solange kein Preis und keine Rechnung sie verwendet; danach legen Sie ein neues Sachkonto an
+        und deaktivieren das alte.
+      </p>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Kontonummer</th>
+              <th scope="col">Bezeichnung</th>
+              <th scope="col">Preise</th>
+              <th scope="col">Status</th>
+              {editable && (
+                <th scope="col">
+                  <span className="sr-only">Aktion</span>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className={r.is_active ? "" : "row-muted"}>
+                <td>
+                  <EditableText
+                    value={r.number}
+                    label={`Kontonummer ${r.number}`}
+                    editable={editable && !r.number_locked}
+                    busy={form.busy}
+                    maxLength={20}
+                    onSave={(v) => patch(r, { number: v }, "Kontonummer geändert.")}
+                  />
+                </td>
+                <td>
+                  <EditableText value={r.name} label={`Bezeichnung des Sachkontos ${r.number}`} editable={editable} busy={form.busy} onSave={(v) => patch(r, { name: v }, "Bezeichnung geändert.")} />
+                </td>
+                <td>{r.usage}</td>
+                <td>{r.is_active ? "aktiv" : "inaktiv"}</td>
+                {editable && (
+                  <td>
+                    <button type="button" className="small" onClick={() => void patch(r, { is_active: !r.is_active }, r.is_active ? "Deaktiviert." : "Aktiviert.")}>
+                      {r.is_active ? "Deaktivieren" : "Aktivieren"}
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length === 0 && <p className="muted">Noch keine Sachkonten.</p>}
+      {editable && (
+        <form className="inline-form" onSubmit={create}>
+          <label htmlFor="gl-number" className="sr-only">
+            Kontonummer
+          </label>
+          <input id="gl-number" value={number} inputMode="numeric" pattern="[0-9]{1,20}" maxLength={20} required placeholder="Kontonummer, z. B. 8400" onChange={(e) => setNumber(e.target.value)} />
+          <label htmlFor="gl-name" className="sr-only">
+            Bezeichnung des Sachkontos
+          </label>
+          <input id="gl-name" value={name} maxLength={100} required placeholder="Bezeichnung, z. B. Erlöse 19 % USt" onChange={(e) => setName(e.target.value)} />
           <button type="submit" className="primary" disabled={form.busy}>
             Anlegen
           </button>

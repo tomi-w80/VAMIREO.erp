@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session, defer
 from app import audit
 from app.erp import delivery as D
 from app.erp import einvoice as E
+from app.erp import fibu_lists
 from app.erp import forms as F
 from app.erp import invoice_attachments as A
 from app.erp import sales as S
@@ -902,9 +903,20 @@ def update(db: Session, user: User, inv: ErpInvoice, data: InvoiceData) -> Calc:
     old = {r.id: r for r in lines(db, inv.id)}
     if any(x.id is not None and x.id not in old for x in data.lines):
         raise InvoiceError("Die Position gehört nicht zu diesem Beleg – bitte neu laden.", 422)
-    for x in data.lines:
+    for number, x in enumerate(data.lines, start=1):
         if x.kind == "item" and x.item_id is None:
             raise InvoiceError("Artikelposition ohne Artikel.", 422)
+        # Gegenkonto und Kostenstelle nur aus den Auswahllisten (0.8.0, Nr. 89)
+        prior_row = old.get(x.id) if x.id else None
+        try:
+            fibu_lists.check_contra(
+                db, x.contra_account, current=prior_row.contra_account if prior_row else None
+            )
+            fibu_lists.check_cost_center(
+                db, x.cost_center, current=prior_row.cost_center if prior_row else None
+            )
+        except fibu_lists.FibuListError as exc:
+            raise InvoiceError(f"Pos. {number}: {exc}", 422) from None
         if x.item_id is not None and db.get(ErpItem, x.item_id) is None:
             raise InvoiceError("Artikel nicht gefunden.", 422)
         if x.id is not None and old[x.id].kind != x.kind:

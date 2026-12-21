@@ -1250,6 +1250,9 @@ export type ProductionReport = {
     bin: string;
     quantity: string;
   }[];
+  /** Arbeitsgruppe der Rückmeldung (0.8.0, Nr. 89) */
+  work_group_id?: string | null;
+  work_group?: string | null;
   /** Röstmeldung (0.33.0) */
   machine?: string | null;
   roasted_at?: string | null;
@@ -1943,4 +1946,14 @@ export type ErpForm = {
 export type FormAssignable = {
   users: FormChoice[];
   groups: (FormChoice & { is_active: boolean })[];
+};
+
+/** Sachkonto (0.8.0, Nr. 89): Gegenkonto am Verkaufspreis und in der Rechnungsposition. */
+export type GlAccount = {
+  id: string;
+  number: string;
+  name: string;
+  is_active: boolean;
+  usage: number;
+  number_locked: boolean;
 };

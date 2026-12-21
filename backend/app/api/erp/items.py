@@ -15,7 +15,7 @@ from app import audit
 from app.api.erp.common import Num, conflict, fibu_fields, not_found, text_fields
 from app.api.erp.work_groups import work_group_label
 from app.auth.deps import DbSession
-from app.erp import batches, organic, purchase
+from app.erp import batches, fibu_lists, organic, purchase
 from app.erp import items as rules
 from app.erp.models import (
     ErpBatchType,
@@ -594,8 +594,12 @@ def list_prices(item_id: uuid.UUID, user: PricesRead, db: DbSession) -> list[Pri
     return _prices(db, _get(db, item_id).id)
 
 
-def _check_price(db: Session, body: PriceIn, item: ErpItem) -> dict:
-    """Prüft den Preis und liefert die zu speichernden Werte samt Material- und Lohnanteil."""
+def _check_price(
+    db: Session, body: PriceIn, item: ErpItem, current: ErpItemPrice | None = None
+) -> dict:
+    """Prüft den Preis und liefert die zu speichernden Werte samt Material- und Lohnanteil.
+    Gegenkonto und Kostenstelle kommen aus den Auswahllisten (0.8.0, Nr. 89); ein unveränderter
+    Wert bleibt auch dann gültig, wenn der Listeneintrag inzwischen deaktiviert ist."""
     try:
         rules.check_price(
             db,
@@ -616,6 +620,15 @@ def _check_price(db: Session, body: PriceIn, item: ErpItem) -> dict:
         raise HTTPException(
             422, detail="Gegenkonto und Kostenstelle gibt es nur bei Verkaufspreisen."
         )
+    try:
+        fibu_lists.check_contra(
+            db, fibu["contra_account"], current=current.contra_account if current else None
+        )
+        fibu_lists.check_cost_center(
+            db, fibu["cost_center"], current=current.cost_center if current else None
+        )
+    except fibu_lists.FibuListError as exc:
+        raise HTTPException(422, detail=str(exc)) from None
     return {**body.values(), **share_values, **fibu}
 
 
@@ -652,7 +665,7 @@ def update_price(
     price = db.get(ErpItemPrice, price_id)
     if price is None:
         raise not_found("Preis")
-    values = _check_price(db, body, _get(db, price.item_id))
+    values = _check_price(db, body, _get(db, price.item_id), price)
     for key, value in values.items():
         setattr(price, key, value)
     audit.record(

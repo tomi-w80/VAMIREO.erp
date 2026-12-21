@@ -359,7 +359,9 @@ async function step(label, fn) {
     await p.getByRole("button", { name: "Rückmelden" }).click();
     await p.locator("#rf-qty").fill("38");
     await p.locator("#rf-scrap").fill("2");
-    await p.getByRole("heading", { name: "Rückmelden" }).scrollIntoViewIfNeeded();
+    // Arbeitsgruppe je Rückmeldung (0.8.0, Nr. 89), vorbelegt aus dem Auftrag
+    await p.locator("#rf-group").waitFor();
+    await p.getByRole("heading", { name: "Rückmelden" }).evaluate((e) => e.scrollIntoView({ block: "start" }));
     await p.evaluate(() => window.scrollBy(0, -90));
     await shot(p, "fertigung-rueckmeldung");
   });
@@ -626,6 +628,17 @@ async function step(label, fn) {
     await p.waitForTimeout(300);
     await shot(p, "einheiten-gruppen");
     await p.keyboard.press("Escape");
+  });
+  // Sachkonten im Reiter Fibu (0.8.0, Nr. 89)
+  await step("sachkonten", async () => {
+    await nav(p, "Einheiten & Gruppen", "Einstellungen");
+    await p.getByRole("tab", { name: "Fibu" }).click();
+    const heading = p.getByRole("heading", { name: "Sachkonten" });
+    await heading.waitFor();
+    await p.waitForTimeout(500);
+    await heading.evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await p.evaluate(() => window.scrollBy(0, -90));
+    await shot(p, "sachkonten");
   });
   await step("arbeitsgruppen", async () => {
     await nav(p, "Arbeitsgruppen", "Einstellungen");

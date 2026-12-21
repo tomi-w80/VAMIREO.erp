@@ -733,6 +733,28 @@ class ReportIn:
     #: Röstmeldung (0.33.0): Röster und Zeitpunkt des Röstvorgangs
     machine_id: uuid.UUID | None = None
     roasted_at: datetime | None = None
+    #: Arbeitsgruppe dieser Rückmeldung (0.8.0, Nr. 89); leer = die des Auftrags
+    work_group_id: uuid.UUID | None = None
+
+
+def report_work_group(
+    db: Session, order: ErpProductionOrder, chosen: uuid.UUID | None
+) -> uuid.UUID | None:
+    """Arbeitsgruppe einer Rückmeldung (0.8.0, Nr. 89): gewählt oder die des Auftrags. Pflicht,
+    sobald es aktive Arbeitsgruppen gibt; eine gewählte Gruppe muss aktiv sein."""
+    group_id = chosen or order.work_group_id
+    if group_id is None:
+        if db.execute(select(ErpWorkGroup.id).where(ErpWorkGroup.is_active)).first():
+            raise ProductionError("Bitte die Arbeitsgruppe dieser Rückmeldung wählen.", 422)
+        return None
+    group = db.get(ErpWorkGroup, group_id)
+    if group is None:
+        raise ProductionError("Arbeitsgruppe nicht gefunden.", 422)
+    if not group.is_active:
+        raise ProductionError(
+            f"Die Arbeitsgruppe {group.name} ist nicht mehr aktiv. Bitte eine aktive wählen.", 422
+        )
+    return group.id
 
 
 def report(  # noqa: C901, PLR0912, PLR0915
@@ -750,6 +772,7 @@ def report(  # noqa: C901, PLR0912, PLR0915
         raise ProductionError("Zurückmelden lässt sich nur ein freigegebener Auftrag.")
     if data.quantity < 0 or data.scrap_quantity < 0:
         raise ProductionError("Mengen dürfen nicht negativ sein.", 422)
+    work_group_id = report_work_group(db, order, data.work_group_id)
     if data.quantity == 0 and data.scrap_quantity == 0:
         raise ProductionError("Bitte eine Gutmenge oder Ausschuss angeben.", 422)
     produced = (order.produced_quantity + data.quantity).quantize(SIX)
@@ -860,6 +883,7 @@ def report(  # noqa: C901, PLR0912, PLR0915
         booking_date=data.booking_date,
         note=(data.note or "").strip()[:500] or None,
         reported_by=user.id,
+        work_group_id=work_group_id,
     )
     if roast is not None:
         entry.machine_id = roast.machine.id

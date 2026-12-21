@@ -216,7 +216,15 @@ describe("Material- und Lohnanteil", () => {
           },
         ]);
       }
-      if (url.includes("/work-groups")) return json(GROUPS);
+      if (url.includes("/work-groups"))
+        return json([
+          ...GROUPS,
+          { ...GROUPS[1], id: "g3", name: "Wäscherei", cost_center: "4711-W" },
+        ]);
+      if (url.includes("/gl-accounts"))
+        return json([
+          { id: "a1", number: "08400", name: "Erlöse 19 %", is_active: true, usage: 1, number_locked: true },
+        ]);
       if (url.endsWith(`/items/${ITEM_ID}`)) return json(item);
       if (url.includes("/stock/movements"))
         return json({ total: 0, movements: [] });
@@ -247,9 +255,14 @@ describe("Material- und Lohnanteil", () => {
     expect(form.getByLabelText(/^Lohnanteil absolut/)).toHaveValue("2,5");
     expect(form.getByLabelText(/^Materialanteil\s*%/)).toHaveValue("50");
     expect(form.getByLabelText(/^Gegenkonto/)).toHaveValue("08400");
-    fireEvent.change(form.getByLabelText(/^Kostenstelle/), {
-      target: { value: " 4711-W " },
-    });
+    // Auswahl aus den Arbeitsgruppen (0.8.0, Nr. 89); ohne Kostenstelle nicht angeboten
+    const cost = form.getByLabelText(/^Kostenstelle/);
+    await waitFor(() =>
+      expect(
+        within(cost).getAllByRole("option").map((o) => o.textContent),
+      ).toEqual(["– keines –", "0815 – Rösterei", "4711-W – Wäscherei"]),
+    );
+    fireEvent.change(cost, { target: { value: "4711-W" } });
     fireEvent.click(
       screen.getByRole("button", { name: "Anteile und Fibu speichern" }),
     );

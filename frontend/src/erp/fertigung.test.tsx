@@ -1,4 +1,5 @@
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -401,6 +402,88 @@ describe("Fertigungsaufträge", () => {
     });
     expect(typeof post.idempotency_key).toBe("string");
     expect(await screen.findByText(/^Rückmeldung gebucht/)).toBeInTheDocument();
+  });
+
+  it("Rückmeldung: Arbeitsgruppe vorbelegt, je Rückmeldung änderbar und Pflicht (0.8.0, Nr. 89)", async () => {
+    const groups = [
+      { id: "g1", name: "Rösterei", cost_center: "0815", is_active: true, items: 0, production_orders: 1 },
+      { id: "g2", name: "Verpackung", cost_center: "0816", is_active: true, items: 0, production_orders: 0 },
+      { id: "g3", name: "Alt", cost_center: "0001", is_active: false, items: 0, production_orders: 0 },
+    ];
+    let current = order({ work_group_id: "g1", work_group: "Rösterei (Kostenstelle 0815)" });
+    const calls = mockApi((url, method) => {
+      if (url.endsWith("/work-groups")) return json(groups);
+      if (url.includes("/report-proposal")) return json([]);
+      if (url.endsWith("/reports") && method === "POST")
+        return json(order({ status: "partial", status_label: "Teilfertig", version: 4 }), 201);
+      if (url.includes(`/production-orders/${ID}`)) return json(current);
+      return undefined;
+    });
+    render(<Production me={LEAD} initial={ID} onOpen={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Rückmelden" }));
+    const group = await screen.findByLabelText(/^Arbeitsgruppe/);
+    await waitFor(() => expect(group).toHaveValue("g1"));
+    // inaktive Gruppen werden nicht angeboten
+    expect(within(group).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "– bitte wählen –",
+      "Rösterei (Kostenstelle 0815)",
+      "Verpackung (Kostenstelle 0816)",
+    ]);
+    fireEvent.change(group, { target: { value: "g2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rückmeldung buchen" }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.url.endsWith("/reports") && c.method === "POST")).toBe(true),
+    );
+    expect(calls.find((c) => c.url.endsWith("/reports"))?.body).toMatchObject({ work_group_id: "g2" });
+
+    // Auftrag ohne Arbeitsgruppe: ohne Auswahl wird nicht gebucht
+    cleanup();
+    vi.restoreAllMocks();
+    current = order();
+    const calls2 = mockApi((url) => {
+      if (url.endsWith("/work-groups")) return json(groups);
+      if (url.includes("/report-proposal")) return json([]);
+      if (url.includes(`/production-orders/${ID}`)) return json(current);
+      return undefined;
+    });
+    render(<Production me={LEAD} initial={ID} onOpen={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Rückmelden" }));
+    const empty = await screen.findByLabelText(/^Arbeitsgruppe/);
+    expect(empty).toHaveValue("");
+    fireEvent.submit(empty.closest("form")!);
+    expect(await screen.findByText("Bitte die Arbeitsgruppe dieser Rückmeldung wählen.")).toBeInTheDocument();
+    expect(calls2.some((c) => c.url.endsWith("/reports") && c.method === "POST")).toBe(false);
+  });
+
+  it("zeigt die Arbeitsgruppe je Rückmeldung in der Liste (0.8.0, Nr. 89)", async () => {
+    const report = {
+      id: "rep1",
+      doc_number: "LB-2026-00050",
+      booking_date: "2026-12-01",
+      quantity: "5",
+      scrap_quantity: "0",
+      batch_id: null,
+      batch_number: null,
+      bin: "STANDARD",
+      note: null,
+      reported_at: "2026-12-01T10:00:00Z",
+      reported_by: "Lisa Lager",
+      reversed: false,
+      reversal_doc: null,
+      can_reverse: false,
+      consumptions: [],
+      work_group_id: "g2",
+      work_group: "Verpackung (Kostenstelle 0816)",
+    };
+    mockApi((url) =>
+      url.includes(`/production-orders/${ID}`)
+        ? json(order({ status: "partial", reports: [report] }))
+        : undefined,
+    );
+    render(<Production me={LEAD} initial={ID} onOpen={() => {}} />);
+    const row = (await screen.findByText("LB-2026-00050")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Verpackung (Kostenstelle 0816)")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Arbeitsgruppe" })).toBeInTheDocument();
   });
 
   it("Rückmeldungen werden im Auftrag storniert", async () => {

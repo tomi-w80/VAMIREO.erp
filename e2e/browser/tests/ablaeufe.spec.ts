@@ -300,6 +300,38 @@ test.describe("Lagerleitung", () => {
     expect(liste.total).toBe(0);
   });
 
+  // Sachkonten (0.8.0, Nr. 89): im Reiter Fibu anlegen, am Verkaufspreis als Auswahl
+  test("Sachkonto anlegen und am Verkaufspreis auswählen", async ({ page }) => {
+    const konto = `9${Date.now().toString().slice(-6)}`;
+    await page.goto("/");
+    await navigiere(page, "Einheiten & Gruppen", "Einstellungen");
+    await page.getByRole("tab", { name: "Fibu" }).click();
+    await expect(page.getByRole("heading", { name: "Sachkonten" })).toBeVisible();
+    const sachkonten = page.locator('section[aria-labelledby="erp-gl-accounts"]');
+    await sachkonten.getByLabel("Kontonummer", { exact: true }).fill(konto);
+    await sachkonten.getByLabel("Bezeichnung des Sachkontos", { exact: true }).fill("Erlöse Testbereich");
+    await sachkonten.getByRole("button", { name: "Anlegen" }).click();
+    await expect(sachkonten.getByText("Sachkonto angelegt.")).toBeVisible();
+    await expect(sachkonten.getByRole("cell", { name: new RegExp(`^${konto}`) })).toBeVisible();
+    await pruefeBarrierefreiheit(page, "Sachkonten");
+
+    const nummer = `SK-${Date.now().toString().slice(-7)}`;
+    await navigiere(page, "Artikel", "Stammdaten");
+    await page.getByRole("button", { name: "+ Neuer Artikel" }).click();
+    await page.getByLabel("Artikelnummer").fill(nummer);
+    await page.getByLabel("Bezeichnung 1").fill("Wäsche waschen");
+    await page.getByLabel("Artikelart").selectOption("service");
+    await page.getByRole("tab", { name: "Einheit und Verpackung" }).click();
+    await page.getByLabel("Einheit", { exact: true }).selectOption({ label: "Stk – Stück" });
+    await page.getByRole("button", { name: "Artikel anlegen" }).click();
+    await expect(page.getByRole("heading", { name: `Artikel ${nummer}` })).toBeVisible();
+    await page.getByRole("tab", { name: "Preise" }).click();
+    await page.getByLabel("Preis", { exact: true }).fill("2,50");
+    await page.getByLabel(/^Gegenkonto/).selectOption({ label: `${konto} – Erlöse Testbereich` });
+    await page.getByRole("button", { name: "Preis speichern" }).click();
+    await expect(page.getByText(`Konto ${konto}`)).toBeVisible();
+  });
+
   // Fibu-Export (0.5.0, Nr. 86): einrichten und prüfen – ohne Lauf, damit keine Belege markiert werden
   test("Fibu-Export: DATEV-Einstellungen speichern und Zeitraum prüfen", async ({ page }) => {
     await page.goto("/");

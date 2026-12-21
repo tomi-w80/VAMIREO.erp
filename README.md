@@ -19,11 +19,11 @@ VAMIREO.erp startet mit leerer Datenbank.
 
 ## Status
 
-**Version 0.7.1 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.8.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Abnahme ([`docs/ABNAHME.md`](docs/ABNAHME.md)), geplant ab 01.01.2027
 ([`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md)).
 
-Vorhanden in 0.7.1:
+Vorhanden in 0.8.0:
 
 - Alle ERP-Funktionen wie in VAMIREO 0.37.5: Artikel, Lager und Lagerplätze, Buchen, Bestände,
   Bewegungen, Stücklisten, Kunden und Lieferanten, Preise, Bestellvorschläge, Bestellungen,
@@ -50,6 +50,8 @@ Vorhanden in 0.7.1:
   je Kunde (auf Belegen und in der E-Rechnung), Sammellieferschein über alle offenen Aufträge eines
   Kunden; Lieferscheine aus Aufträgen schlagen höchstens den freien Bestand vor
 - Unbenutzte Artikel lassen sich löschen; verwendete Artikel werden passiv gesetzt
+- Sachkonten im Reiter Fibu; Gegenkonto und Kostenstelle am Preis und in der Rechnung nur als
+  Auswahl aus Sachkonten und Arbeitsgruppen; Arbeitsgruppe je Rückmeldung eines Fertigungsauftrags
 - Übergang in den Echtbetrieb ohne Neuinstallation: `scripts/fachdaten-entfernen` entfernt die
   Probedaten und Demokonten, Einstellungen, Konten und Kataloge bleiben
 - Nur mit Verbindung: Ohne Verbindung zum Server erscheint ein Hinweis; keine Offline-Funktion

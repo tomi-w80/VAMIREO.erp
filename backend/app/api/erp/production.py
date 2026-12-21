@@ -155,6 +155,8 @@ class ReportBody(BaseModel):
     #: Röstmeldung (0.33.0): Röster und Zeitpunkt; ohne Zeitzone = Ortszeit
     machine_id: uuid.UUID | None = None
     roasted_at: datetime | None = None
+    #: Arbeitsgruppe dieser Rückmeldung (0.8.0, Nr. 89); leer = die des Auftrags
+    work_group_id: uuid.UUID | None = None
 
     _clean = text_fields("note")
 
@@ -220,6 +222,9 @@ class ReportOut(BaseModel):
     roast_loss_kg: Num | None = None
     roast_loss_percent: Num | None = None
     roast_warning: str | None = None
+    #: Arbeitsgruppe der Rückmeldung (0.8.0, Nr. 89)
+    work_group_id: uuid.UUID | None = None
+    work_group: str | None = None
 
 
 class RoastSummary(BaseModel):
@@ -573,6 +578,10 @@ def _detail(  # noqa: PLR0913
                 roast_loss_kg=entry.roast_loss_kg,
                 roast_loss_percent=entry.roast_loss_percent,
                 roast_warning=entry.roast_warning,
+                work_group_id=entry.work_group_id,
+                work_group=work_group_label(db.get(ErpWorkGroup, entry.work_group_id))
+                if entry.work_group_id
+                else None,
             )
         )
     target_code, _ = _bin_label(db, order.target_bin_id)
@@ -1204,6 +1213,7 @@ def create_report(  # noqa: C901
         idempotency_key=body.idempotency_key,
         machine_id=body.machine_id,
         roasted_at=body.roasted_at,
+        work_group_id=body.work_group_id,
     )
     allowed = visible_warehouses(db, actor)
     try:

@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../api";
@@ -308,14 +309,33 @@ describe("Rechnungen", () => {
         return json(state);
       }
       if (url.endsWith(`/invoices/${INV}`)) return json(state);
+      if (url.endsWith("/gl-accounts"))
+        return json([
+          { id: "a1", number: "08400", name: "Erlöse 19 %", is_active: false, usage: 1, number_locked: true },
+          { id: "a2", number: "8410", name: "Lohnarbeiten", is_active: true, usage: 0, number_locked: false },
+        ]);
+      if (url.endsWith("/work-groups"))
+        return json([
+          { id: "w1", name: "Wäscherei", cost_center: "4711-W", is_active: true, items: 0, production_orders: 0 },
+        ]);
       return json([]);
     });
     render(<Invoices me={SALES} initial={INV} onOpen={() => {}} />);
     const account = await screen.findByLabelText("Gegenkonto 300010");
     expect(account).toHaveValue("08400");
-    expect(screen.getByText("leer = aus dem Verkaufspreis")).toBeInTheDocument();
+    // gespeicherter, inzwischen deaktivierter Wert bleibt wählbar (0.8.0, Nr. 89)
+    await waitFor(() =>
+      expect(within(account).getAllByRole("option").map((o) => o.textContent)).toEqual([
+        "– aus dem Preis (08400) –",
+        "08400 – Erlöse 19 % (nicht mehr aktiv)",
+        "8410 – Lohnarbeiten",
+      ]),
+    );
+    expect(
+      screen.getByText("„aus dem Preis“ = Wert des Verkaufspreises"),
+    ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Kostenstelle 300010"), {
-      target: { value: " 4711-W " },
+      target: { value: "4711-W" },
     });
     fireEvent.change(account, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));

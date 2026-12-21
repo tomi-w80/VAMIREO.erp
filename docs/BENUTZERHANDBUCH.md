@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.7.1 · 21.12.2026
+Stand: Version 0.8.0 · 21.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -405,10 +405,14 @@ markiert ist, zusätzlich für alle Kunden **ohne** eigene Preisgruppe (Kapitel 
 ermitteln, steht in Kapitel 17, „Preise und Rechenweg“.
 
 **Gegenkonto und Kostenstelle** (nur Verkaufspreise, optional): Für den späteren Export der
-Rechnungen an die Finanzbuchhaltung tragen Sie am Verkaufspreis das **Gegenkonto** (Erlöskonto) und
-die **Kostenstelle** ein – beim **Preis hinzufügen** oder nachträglich mit **Anteile / Fibu**. Beide
-sind Text (führende Nullen bleiben, z. B. „08400“), höchstens 20 Zeichen aus Buchstaben, Ziffern
-und `. _ / -`. Die Spalte **Fibu** zeigt sie („Konto …“, „KSt …“). Eine Rechnung übernimmt beide
+Rechnungen an die Finanzbuchhaltung wählen Sie am Verkaufspreis das **Gegenkonto** (Erlöskonto) und
+die **Kostenstelle** aus – beim **Preis hinzufügen** oder nachträglich mit **Anteile / Fibu**. Zur
+Auswahl stehen beim Gegenkonto die aktiven **Sachkonten** und bei der Kostenstelle die Kostenstellen
+der aktiven **Arbeitsgruppen** (beides in Kapitel 21), angezeigt als „8400 – Erlöse 19 % USt“ bzw.
+„0815 – Rösterei“. Andere Werte nimmt VAMIREO nicht an. Ein gespeicherter Wert bleibt erhalten und
+wählbar, auch wenn sein Sachkonto oder seine Arbeitsgruppe später deaktiviert wird („nicht mehr
+aktiv“). Fehlt ein Konto in der Liste, legt es die Lagerleitung oder ERP-Administration unter den
+Sachkonten an. Die Spalte **Fibu** zeigt beide Angaben („Konto …“, „KSt …“). Eine Rechnung übernimmt beide
 Angaben aus dem Verkaufspreis in ihre Positionen (Kapitel 18); auf dem Rechnungs-PDF erscheinen sie
 nicht.
 
@@ -1304,9 +1308,10 @@ frei.
 
 Unter jeder Artikelposition stehen **Gegenkonto** und **Kostenstelle** für den späteren Export an
 die Finanzbuchhaltung. VAMIREO übernimmt sie aus dem Verkaufspreis, der für den Kunden gilt
-(Kapitel 7) – auch wenn der Preis selbst aus dem Auftrag kommt. Im Entwurf können Sie beide ändern;
-ein leeres Feld heißt „aus dem Verkaufspreis“; der Wert daraus steht grau als Vorschlag im Feld und
-wird beim **Speichern** übernommen. Mit dem
+(Kapitel 7) – auch wenn der Preis selbst aus dem Auftrag kommt. Im Entwurf können Sie beide ändern,
+wie am Preis nur durch Auswahl aus den Sachkonten und den Kostenstellen der Arbeitsgruppen. Der erste
+Eintrag „aus dem Preis (…)“ nennt den Wert aus dem Verkaufspreis; er wird beim **Speichern**
+übernommen. Mit dem
 **Ausgeben** werden sie festgeschrieben; die ausgegebene Rechnung zeigt sie unter der Position
 („Gegenkonto … · Kostenstelle …“). Auf dem PDF und in der E-Rechnung stehen sie nicht. Gutschriften
 und Stornorechnungen übernehmen die Angaben der Rechnung.
@@ -1605,8 +1610,13 @@ auch in Teilmengen und mehrmals:
 
 1. Gegebenenfalls **Produktion starten** (Status „In Produktion“).
 2. **Rückmelden** – **Gutmenge** eintragen (vorbelegt mit der Restmenge), optional **Ausschuss**,
-   den **Lagerplatz** der Fertigware, das Buchungsdatum und das **MHD** der neuen Charge (leer =
-   aus der Standardhaltbarkeit des Artikels) sowie eine Arbeitsnotiz.
+   den **Lagerplatz** der Fertigware, die **Arbeitsgruppe**, das Buchungsdatum und das **MHD** der
+   neuen Charge (leer = aus der Standardhaltbarkeit des Artikels) sowie eine Arbeitsnotiz. Die
+   Arbeitsgruppe ist mit der Gruppe des Auftrags vorbelegt; haben mehrere Gruppen an einem Auftrag
+   gearbeitet, wählen Sie je Rückmeldung die Gruppe, die diese Menge gefertigt hat. Sobald
+   Arbeitsgruppen gepflegt sind, ist sie Pflicht; angeboten werden nur aktive Gruppen. Die Liste der
+   Rückmeldungen am Auftrag zeigt die Gruppe je Rückmeldung. Eine Auswertung des Erlöses je
+   Arbeitsgruppe folgt in einer späteren Version.
 3. Unter **Tatsächlicher Verbrauch** schlägt VAMIREO je Material Platz, Charge und Menge aus den
    Reservierungen vor. Tragen Sie die **tatsächlich verbrauchten** Mengen ein (z. B. nach dem
    Wiegen). Über **+ weitere Charge / weiterer Platz** nehmen Sie eine andere Charge dazu. Für
@@ -1782,7 +1792,7 @@ Im Bereich erp unter **Einstellungen**:
   Lieferantendateien ohne Spalte „Kunde“ wählen Sie, ob die Datei Kunden oder Lieferanten enthält.
 - **Einheiten & Gruppen** – in vier Reitern: **Artikel** (Einheiten, Artikelgruppen, Preisgruppen),
   **Lager** (Buchungsgründe, Chargenarten), **Auftragsbearbeitung** (Zahlungs- und Versandbedingungen)
-  und **Fibu** (Zahlungsarten, Steuersätze). Bezeichnungen korrigieren Sie mit **Ändern** neben dem
+  und **Fibu** (Zahlungsarten, Sachkonten, Steuersätze). Bezeichnungen korrigieren Sie mit **Ändern** neben dem
   Eintrag, dann **Übernehmen** (Escape bricht ab) – auch wenn der Eintrag schon verwendet wird.
   Ausgegebene Belege behalten den Text von damals; Kunden, Artikel und Preise zeigen sofort die neue
   Bezeichnung. Bei Konditionen und Steuersätzen lässt sich ebenso die **Kennung** ändern oder leeren.
@@ -1799,6 +1809,18 @@ Im Bereich erp unter **Einstellungen**:
   die Spalte „Steuersatz“ über Kennung, Bezeichnung oder Prozentwert zu. Die Spalte **DATEV-BU**
   nimmt den BU-Schlüssel für den Fibu-Export auf (1 bis 4 Ziffern); leer lassen, wenn die
   Erlöskonten in der Fibu Automatikkonten sind (Kapitel 18).
+- **Sachkonten** (unter Einheiten & Gruppen, Reiter Fibu) – die Gegenkonten (Erlöskonten) für den
+  Fibu-Export: **Kontonummer** (nur Ziffern, führende Nullen bleiben, z. B. 08400) und
+  **Bezeichnung**. Aus dieser Liste wählen Sie das Gegenkonto am Verkaufspreis (Kapitel 7) und in der
+  Rechnungsposition (Kapitel 18). Die Spalte **Preise** zählt, wie viele Preise ein Sachkonto
+  verwenden. Die Kontonummer lässt sich mit **Ändern** korrigieren, solange kein Preis und keine
+  Rechnung sie verwendet; danach legen Sie ein neues Sachkonto an und deaktivieren das alte. Die
+  Bezeichnung ist immer änderbar. Beim Update auf 0.8.0 übernimmt VAMIREO die Gegenkonten, die schon
+  an Verkaufspreisen stehen, als Sachkonten mit der Bezeichnung „Sachkonto“ und der Nummer, z. B.
+  „Sachkonto 8400“ – bitte danach sinnvoll benennen. Pflege: Recht „Kataloge pflegen“ (Lagerleitung, ERP-Administration).
+
+  ![Einheiten & Gruppen, Reiter Fibu mit den Sachkonten (Demodaten)](bilder/sachkonten.jpg)
+
 - **Preisgruppen** (unter Einheiten & Gruppen) – Gruppen für Verkaufs- oder Einkaufspreise, die Spalte
   **Preise** zählt die Preise darin. Mit **Als Standard** wird eine aktive Verkaufsgruppe zur
   **Standard-Preisgruppe**: Ihre Preise gelten dann auch für alle Kunden ohne eigene Preisgruppe. Es
@@ -1825,7 +1847,8 @@ Im Bereich erp unter **Einstellungen**:
   Röstmeldung nicht mehr zur Wahl. Pflege: ERP-Administration.
 - **Arbeitsgruppen** – **Name** und **Kostenstelle** (optional, Text – führende Nullen bleiben, z. B.
   0815). Arbeitsgruppen ordnen Sie dem Artikel zu (Kapitel 7); der Fertigungsauftrag schlägt sie
-  vor (Kapitel 20). Die Tabelle zeigt, wie viele Artikel und Fertigungsaufträge eine Gruppe
+  vor, und jede Rückmeldung nennt die Gruppe, die gefertigt hat (Kapitel 20). Die Kostenstellen der
+  aktiven Gruppen stehen am Verkaufspreis und in der Rechnung zur Auswahl. Die Tabelle zeigt, wie viele Artikel und Fertigungsaufträge eine Gruppe
   verwenden. Eine verwendete Gruppe lässt sich nur **deaktivieren** (dann wird sie nicht mehr
   angeboten); unbenutzte Gruppen lassen sich **löschen**. Pflege: ERP-Administration (Recht
   „Arbeitsgruppen mit Kostenstelle pflegen“).
@@ -1957,6 +1980,10 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.8.0** – Kapitel 7: Gegenkonto und Kostenstelle am Verkaufspreis als Auswahl aus
+  Sachkonten und Arbeitsgruppen, Bild neu; Kapitel 18: dieselbe Auswahl in der Rechnungsposition,
+  Bild neu; Kapitel 20: Arbeitsgruppe je Rückmeldung, Bild neu; Kapitel 21: neuer Abschnitt
+  „Sachkonten“ im Reiter Fibu mit Bild.
 - **Version 0.7.1** – Kapitel 7: Lagerführung bei allen Artikelarten außer Dienstleistung,
   unbenutzte Artikel löschen; Bilder der Artikelkarte neu aufgenommen.
 - **Version 0.7.0** – Kapitel 7: Ablauf der Lohnfertigung ohne Stückliste, neuer Abschnitt

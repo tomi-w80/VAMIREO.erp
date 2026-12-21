@@ -10,9 +10,11 @@ Rechnungsposition über, sind im Entwurf änderbar und mit dem Ausgeben festgesc
 
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import select
 
 from app.models import AuditEvent
+from tests.fibu_listen import fibu_listen
 from tests.test_erp_angebote import SALES, TODAY, verkauf  # noqa: F401
 from tests.test_erp_buchungen import API, lager  # noqa: F401
 from tests.test_erp_erechnung import erechnung, free_invoice  # noqa: F401
@@ -27,6 +29,17 @@ from tests.test_erp_rechnungen import (
     posted_note,
     save,
 )
+
+
+@pytest.fixture(autouse=True)
+def _fibu_listen(db):
+    """Sachkonten und Kostenstellen, die diese Tests verwenden (0.8.0, Nr. 89)."""
+    fibu_listen(
+        db,
+        accounts=("08400", "0008400", "8400", "8410", "8999", "3400", "8300"),
+        cost_centers=("4711-W", "0042", "200"),
+    )
+
 
 FROM = str(TODAY - timedelta(days=30))
 

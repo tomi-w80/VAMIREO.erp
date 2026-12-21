@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.7.1 · 21.12.2026
+Stand: Version 0.8.0 · 21.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -584,6 +584,13 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.8.0** – Nur Stand angepasst; die Änderungen betreffen die Bedienung
+  (Benutzerhandbuch Kapitel 7, 18, 20 und 21). Migration 0008 legt die Tabelle der Sachkonten an und
+  übernimmt Gegenkonten, die schon an Verkaufspreisen stehen, als Sachkonten (Bezeichnung
+  „Sachkonto“ mit der Nummer, z. B. „Sachkonto 8400“); vorhandene Rückmeldungen erhalten die Arbeitsgruppe ihres Auftrags. Nach dem Update die
+  übernommenen Sachkonten benennen und prüfen, ob die Kostenstellen an den Preisen zu aktiven
+  Arbeitsgruppen gehören – andere Werte bleiben gespeichert, lassen sich aber nur durch Auswahl
+  ändern. `scripts/fachdaten-entfernen` lässt die Sachkonten als Katalog stehen.
 - **Version 0.7.1** – Nur Stand angepasst; die Änderungen betreffen die Bedienung
   (Benutzerhandbuch Kapitel 7). Keine Migration.
 - **Version 0.7.0** – Nur Stand angepasst; die Änderungen betreffen die Bedienung

@@ -28,12 +28,14 @@ er gilt nur, solange der Umfang beim fachlichen Stand von VAMIREO 0.37.5 bleibt.
 | 0.6.0 | 21.12.2026 | **fertig** | Beistellung für die Lohnfertigung: Artikelart „Beistellung“ mit Kunde als Eigentümer und wählbarer Lagerführung, Buchungsgrund „Zugang Beistellung“, Verkauf über den gefertigten Artikel mit Lieferschein und Sammelrechnung | Nr. 64 | 2 AT |
 | 0.7.0 | 21.12.2026 | **fertig** | Lohnfertigung in der Praxis: Fertigungsauftrag ohne Stückliste, Kundenartikelnummern je Kunde, Sammellieferschein über alle offenen Aufträge eines Kunden, Liefermengen aus Aufträgen höchstens Bestand; Lieferschein ohne Auftrag unverändert; neuer Abnahmepunkt M15 | Nr. 88, Nr. 64 | 2 AT |
 | 0.7.1 | 21.12.2026 | **fertig** | Unbenutzte Artikel löschen (Preise, Lieferanten und Kundenartikelnummern werden mitgelöscht, sonst Hinweis auf „passiv“); Häkchen „Lagerführung“ bei allen Artikelarten außer Dienstleistung; klarere Meldung im Fertigungsauftrag | ART-005 | 0,5 AT |
+| 0.8.0 | 21.12.2026 | **fertig** | Sachkonten (Reiter Fibu); Gegenkonto und Kostenstelle am Verkaufspreis und in der Rechnung nur als Auswahl aus Sachkonten und Arbeitsgruppen; Arbeitsgruppe je Rückmeldung (Pflicht, Auswertung nach 1.0.0) | Nr. 89 | 1 AT |
 | 1.0.0 | bis 30.12.2026 | geplant | Freigabe, ERP-Daten der Probezeit entfernt (oder leer neu installiert), Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
 
 ## Nach 1.0.0
 
 **Fachlich:** die offenen Punkte aus VAMIREO ab 0.38.0, z. B. Mischen und Abfüllen (Nr. 59),
-Rücklieferung und Schwund bei der Lohnfertigung (Nr. 64 B5, B6), Kaffeesteuer und Zoll (Nr. 52). Reihenfolge
+Rücklieferung und Schwund bei der Lohnfertigung (Nr. 64 B5, B6), Auswertung des Erlöses je
+Arbeitsgruppe aus den Rückmeldungen (Nr. 89), Kaffeesteuer und Zoll (Nr. 52). Reihenfolge
 und Aufwand legt die Projektleitung fest.
 
 **Angleichung an die TA (HL-801, ADR 0015)** wie bei VAMIREO.doku:

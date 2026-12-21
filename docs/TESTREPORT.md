@@ -9,6 +9,41 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.8.0
+
+| | |
+|---|---|
+| Version | 0.8.0 |
+| Stand | Branch `claude/erp-0.8.0` (aufbauend auf `claude/erp-0.7.1`) |
+| Datum | 21.12.2026 |
+| CI-Lauf | läuft erst mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+Sachkonten im Reiter Fibu; Gegenkonto und Kostenstelle am Verkaufspreis und in der Rechnung nur als
+Auswahl aus Sachkonten und Arbeitsgruppen; Arbeitsgruppe je Rückmeldung (Nr. 89). Migration 0008.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Backend-Tests (SQLite) | `pytest tests/test_erp_sachkonten.py` | bestanden: Sachkonten pflegen (führende Null, umbenennen, Nummer ändern solange unbenutzt, deaktivieren, Audit), Rechte (Lager, Revision, Konto ohne Rolle 403; unbekannt 404), Preis und Rechnungsposition nur aus Listen (422, „Pos. 1“), gespeicherter Wert bleibt nach dem Deaktivieren gültig, Nummer eines verwendeten Kontos 409, Rückmeldung je Arbeitsgruppe, ohne/unbekannte/inaktive Gruppe 422, ohne gepflegte Gruppen weiter möglich | 7 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden nach einer Korrektur: Im Volllauf schlug `test_handbuch.py::test_no_html_in_handbooks` fehl, weil das Handbuch „<Nummer>“ enthielt; umformuliert, `tests/test_handbuch.py` und `tests/test_mail.py` danach 39 / 0 / 0 | 966 / 16 / 1 (Volllauf vor der Korrektur) |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | wie SQLite (dieselbe Handbuch-Prüfung, danach behoben); sonst nur die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 978 / 3 / 2 (Volllauf vor der Korrektur) |
+| Migration 0008 auf PostgreSQL 16 | `alembic upgrade head`, `downgrade 0007`, `upgrade head`, `alembic check` | bestanden; mit Handbuch-Demodaten: Gegenkonto 8400 der Preise als „Sachkonto 8400“ übernommen, alle 3 Rückmeldungen erhalten die Arbeitsgruppe ihres Auftrags | – |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu in `kataloge.test.tsx` (Sachkonten pflegen, Revision nur lesen), `fertigung.test.tsx` (Arbeitsgruppe vorbelegt, änderbar, Pflicht; Anzeige in der Liste); angepasst `preisgruppe-fibu`, `rechnungen`, `arbeitsgruppen` (Auswahl statt Eingabe, inaktive Einträge) | 327 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Sachkonto anlegen (mit Barrierefreiheit) und am Verkaufspreis auswählen | 126 / 0 / 0 |
+| Handbuchbilder | `tools/handbuch-bilder.cjs` | neu: Sachkonten; neu aufgenommen: Preis mit Anteilen und Fibu, Rechnungsentwurf, Rückmeldung; angesehen, nur Demodaten | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Auswertung des Erlöses je Arbeitsgruppe folgt nach 1.0.0 (Nr. 89).
+- Weiter offen: Bestätigung von Nr. 89 (d)–(j), Nr. 88 (e)–(j) und Nr. 64 (e)–(i), B5, B6, B8; M13
+  (Probeimport der DATEV-Datei, erst im Januar möglich), Nr. 80, Nr. 81, der Deadlock-Fehler bei
+  gleichzeitiger Freigabe eines Bestellvorschlags.
+
+---
+
 ## Version 0.7.1
 
 | | |
