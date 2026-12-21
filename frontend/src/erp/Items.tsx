@@ -482,6 +482,7 @@ function ItemEditor({
   const [missing, setMissing] = useState(false);
   const tabRefs = useRef<Partial<Record<ItemTab, HTMLButtonElement | null>>>({});
   const save = useSubmit();
+  const remove = useSubmit();
   const editable = can(me, "erp.items.edit");
   // Reiter Einkauf nur mit Leserecht Einkauf, Preise nur mit Leserecht Preise
   const tabs = ITEM_TABS.filter(([key]) => {
@@ -605,9 +606,28 @@ function ItemEditor({
                 Stücklisten
               </button>
             )}
+            {editable && (
+              <button
+                type="button"
+                className="danger"
+                disabled={remove.busy}
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      `Artikel ${item.item_number} endgültig löschen? Das geht nur, solange er nirgends verwendet wird; Preise, Lieferanten und Kundenartikelnummern werden mitgelöscht.`,
+                    )
+                  )
+                    return;
+                  if (await remove.run(() => api<void>(`${ERP}/items/${item.id}`, { method: "DELETE" }), "Artikel gelöscht.")) onClose();
+                }}
+              >
+                Artikel löschen
+              </button>
+            )}
             {labels && <LabelPanel items={[item]} onClose={() => setLabels(false)} title="Etikett drucken" />}
           </div>
         )}
+        {item && remove.feedback}
         <div className="akte-tabs" role="tablist" aria-label="Bereiche des Artikels">
           {tabs.map(([key, label]) => (
             <button
@@ -649,7 +669,20 @@ function ItemEditor({
                       </label>
                       <input id="it-n2" value={form.name2} maxLength={200} onChange={(e) => set({ name2: e.target.value })} />
                       <label htmlFor="it-type">Artikelart</label>
-                      <select id="it-type" value={form.item_type} onChange={(e) => set({ item_type: e.target.value })}>
+                      <select
+                        id="it-type"
+                        value={form.item_type}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          // Dienstleistungen haben nie Lagerführung; beim Wechsel weg von Dienstleistung
+                          // oder Beistellung ist sie wieder eingeschaltet (0.7.1) – abwählbar bleibt sie.
+                          const leaving = form.item_type === "service" || form.item_type === "supplied";
+                          set({
+                            item_type: next,
+                            stock_managed: next === "service" ? false : leaving ? true : form.stock_managed,
+                          });
+                        }}
+                      >
                         {Object.entries(ITEM_TYPES).map(([k, v]) => (
                           <option key={k} value={k}>
                             {v}
@@ -676,6 +709,10 @@ function ItemEditor({
                                 </option>
                               ))}
                           </select>
+                        </>
+                      )}
+                      {form.item_type !== "service" && (
+                        <>
                           <label className="checkbox" htmlFor="it-stock-managed">
                             <input
                               id="it-stock-managed"
@@ -686,9 +723,12 @@ function ItemEditor({
                             Lagerführung
                           </label>
                           <p className="field-hint">
-                            Mit Lagerführung kommen die Teile über die Buchung „Zugang Beistellung“ ins Lager und werden in der Fertigung
-                            abgebucht. Ohne Lagerführung laufen sie nur über die Stückliste. Kunde und Lagerführung lassen sich nur ohne
-                            Bestand ändern.
+                            {form.item_type === "supplied"
+                              ? "Mit Lagerführung kommen die Teile über die Buchung „Zugang Beistellung“ ins Lager und werden in der Fertigung abgebucht. Ohne Lagerführung laufen sie nur über die Stückliste."
+                              : "Mit Lagerführung hat der Artikel Bestände und Buchungen; Fertigungsaufträge, Wareneingänge und Lieferscheine aus dem Lager brauchen sie."}{" "}
+                            {form.item_type === "supplied"
+                              ? "Kunde und Lagerführung lassen sich nur ohne Bestand ändern."
+                              : "Die Lagerführung lässt sich nur ohne Bestand ändern."}
                           </p>
                         </>
                       )}

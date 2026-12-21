@@ -68,6 +68,13 @@ cd backend && pytest
   Ersatz nur je Auftrag; Migration 0007 mit Übernahme der Auftragsbezüge. Oberfläche:
   `lohnfertigung.test.tsx`, `fertigung.test.tsx`; Browser: Sammellieferschein über zwei Aufträge
   mit Menge höchstens Bestand, Barrierefreiheit.
+- **Artikel löschen und Lagerführung** (`test_erp_artikel_loeschen.py`, 0.7.1, ART-005): unbenutzten
+  Artikel samt Preisen, Lieferanten und Kundenartikelnummern löschen, Audit nur mit Anzahlen,
+  Artikelnummer danach wieder frei; negativ: Buchung und Bestand, Auftrag, Stückliste (Kopf und
+  Material) mit 409 und Nennung der Verwendung, Lager, Auftragsbearbeitung, Revision und Konto ohne
+  Rolle 403, unbekannter Artikel und zweites Löschen 404; Fertigungsauftrag ohne Lagerführung nennt
+  die Abhilfe, nach dem Einschalten klappt er; Dienstleistung bleibt ohne Lagerführung.
+  Oberfläche: `artikel-loeschen.test.tsx`.
 - **Einheiten & Gruppen, Rechnung berechnen** (`test_erp_kataloge_rechnung_berechnen.py`, 0.5.1,
   Nr. 87): Rechnungsentwurf berechnen ohne zu speichern (Preis, Steuersatz, Lohnanteil, Gegenkonto,
   Kostenstelle, Summen; nichts gespeichert, kein Audit; Ergebnis gleich dem späteren Speichern);

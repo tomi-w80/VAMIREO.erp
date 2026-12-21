@@ -62,7 +62,7 @@ des Anforderungstextes.
 | ART-002 | MUSS | Unterstützte Artikeltypen: Einkaufsartikel, Verbrauchsmaterial, … | noch ohne Test |
 | ART-003 | MUSS | Einheiten wie Stück, kg, g, l, ml, Packung; dokumentierte … | noch ohne Test |
 | ART-004 | MUSS | Optional erfassbar: EAN/GTIN, Lieferantenartikelnummer, … | noch ohne Test |
-| ART-005 | MUSS | Artikel mit Buchungen dürfen nicht hart gelöscht werden, sondern nur … | noch ohne Test |
+| ART-005 | MUSS | Artikel mit Buchungen dürfen nicht hart gelöscht werden, sondern nur … | `backend/tests/test_erp_artikel_loeschen.py`, `frontend/src/erp/artikel-loeschen.test.tsx` |
 | ART-006 | MUSS | CSV-Import und -Export mit Vorschau, Fehlermeldungen, … | noch ohne Test |
 | ART-007 | SOLL | Benutzerdefinierte Zusatzattribute je Artikelgruppe und druckbare … | `backend/tests/test_erp_stuecklisten.py` |
 | LAG-001 | MUSS | Hierarchie Standort -> Lager -> Lagerplatz. Ein Artikel kann … | `backend/tests/test_erp_grundlagen.py` |

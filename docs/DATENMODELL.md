@@ -48,7 +48,8 @@ vorgesehen; VAMIREO.erp startet mit leerer Datenbank und den Grunddaten (siehe u
   Ausgabe; spätere Stammdatenänderungen wirken nicht zurück.
 - **Deaktivieren statt Löschen:** Stammdaten und Kataloge (Artikel „passiv“, Partner, Lager,
   Lagerplätze, Gruppen, Einheiten, Konditionen) haben einen Aktivstatus; verwendete Einträge
-  werden deaktiviert.
+  werden deaktiviert. Ein Artikel, der nirgends verwendet wird, lässt sich seit 0.7.1 löschen
+  (ART-005); Preise, Lieferanten und Kundenartikelnummern gehen mit.
 - **Keine Inhalte in Protokoll und Warteschlange:** `audit_events` und `mail_jobs` enthalten nur
   Metadaten und Verweise (SEC-003).
 

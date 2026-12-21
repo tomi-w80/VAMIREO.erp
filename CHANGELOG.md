@@ -9,6 +9,20 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.7.1] - 2026-12-21 – Unbenutzte Artikel löschen, Lagerführung bei allen Artikelarten
+
+### Hinzugefügt
+
+- Unbenutzte Artikel löschen (ART-005): „Artikel löschen“ in der Artikelkarte mit Rückfrage, für alle mit dem Recht, Artikel zu bearbeiten. Erlaubt nur, solange der Artikel keinen Bestand, keine Buchung, keine Charge und keine Verwendung in Angebot, Auftrag, Lieferschein, Rechnung, Bestellung, Retoure, Stückliste, Fertigungsauftrag oder Inventur hat; Preise, Lieferanten, Kundenartikelnummern und offene Vorschläge werden mitgelöscht. Sonst nennt die Meldung, wo der Artikel verwendet wird, und verweist auf „passiv setzen“. Das Audit-Protokoll hält nur Anzahlen fest.
+
+### Geändert
+
+- Das Häkchen „Lagerführung“ steht bei allen Artikelarten außer Dienstleistung, statt wie zuvor nur bei Beistellungen. Beim Wechsel von Dienstleistung oder Beistellung auf eine andere Artikelart schaltet die Maske die Lagerführung wieder ein.
+
+### Behoben
+
+- Ein Fertigungsteil, das früher Dienstleistung oder Beistellung ohne Lagerführung war, blieb ohne Lagerführung, ohne dass sich das in der Maske ändern ließ; der Fertigungsauftrag meldete nur „wird nicht im Lager geführt“. Die Meldung sagt jetzt, dass in den Stammdaten die Lagerführung einzuschalten ist.
+
 ## [0.7.0] - 2026-12-21 – Lohnfertigung in der Praxis: Auftrag ohne Stückliste, Kundenartikelnummern, Sammellieferschein
 
 ### Hinzugefügt

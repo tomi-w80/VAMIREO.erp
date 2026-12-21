@@ -279,6 +279,27 @@ test.describe("Lagerleitung", () => {
     await pruefeBarrierefreiheit(page, "Artikel Beistellung, Reiter Preise");
   });
 
+  // Artikel löschen (0.7.1, ART-005): unbenutzter Artikel mit Rückfrage, Lagerführung beim Fertigungsteil
+  test("Unbenutzten Artikel anlegen und wieder löschen", async ({ page }) => {
+    const nummer = `DEL-${Date.now().toString().slice(-7)}`;
+    await page.goto("/");
+    await navigiere(page, "Artikel", "Stammdaten");
+    await page.getByRole("button", { name: "+ Neuer Artikel" }).click();
+    await page.getByLabel("Artikelnummer").fill(nummer);
+    await page.getByLabel("Bezeichnung 1").fill("Tippfehler-Artikel");
+    await page.getByLabel("Artikelart").selectOption("manufactured");
+    await expect(page.getByLabel("Lagerführung")).toBeChecked();
+    await page.getByRole("tab", { name: "Einheit und Verpackung" }).click();
+    await page.getByLabel("Einheit", { exact: true }).selectOption({ label: "Stk – Stück" });
+    await page.getByRole("button", { name: "Artikel anlegen" }).click();
+    await expect(page.getByRole("heading", { name: `Artikel ${nummer}` })).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Artikel löschen" }).click();
+    await expect(page.getByRole("button", { name: "+ Neuer Artikel" })).toBeVisible();
+    const liste = await (await page.request.get(`/api/erp/v1/items?q=${nummer}`)).json();
+    expect(liste.total).toBe(0);
+  });
+
   // Fibu-Export (0.5.0, Nr. 86): einrichten und prüfen – ohne Lauf, damit keine Belege markiert werden
   test("Fibu-Export: DATEV-Einstellungen speichern und Zeitraum prüfen", async ({ page }) => {
     await page.goto("/");
