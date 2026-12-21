@@ -443,6 +443,34 @@ def create_item(body: ItemIn, actor: ItemsEdit, db: DbSession) -> ItemDetail:
     return _detail(db, actor, item)
 
 
+@router.delete(
+    "/items/{item_id}", status_code=204, summary="Unbenutzten Artikel löschen (0.7.1, ART-005)"
+)
+def delete_item(item_id: uuid.UUID, actor: ItemsEdit, db: DbSession) -> Response:
+    item = db.get(ErpItem, item_id, with_for_update=True)
+    if item is None:
+        raise not_found("Artikel")
+    try:
+        removed = rules.delete(db, item)
+    except rules.ItemError as exc:
+        raise _raise(exc) from None
+    # Nur Anzahlen, keine Bezeichnungen (SEC-003)
+    audit.record(
+        db,
+        "erp.item.deleted",
+        actor_id=actor.id,
+        entity="erp_item",
+        entity_id=item_id,
+        details={
+            "prices": removed["erp_item_prices"],
+            "suppliers": removed["erp_item_suppliers"],
+            "customer_numbers": removed["erp_item_customer_numbers"],
+        },
+    )
+    db.commit()
+    return Response(status_code=204)
+
+
 @router.patch("/items/{item_id}", response_model=ItemDetail, summary="Artikel ändern")
 def patch_item(item_id: uuid.UUID, body: ItemPatch, actor: ItemsEdit, db: DbSession) -> ItemDetail:
     item = _get(db, item_id)

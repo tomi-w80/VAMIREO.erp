@@ -9,6 +9,39 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.7.1
+
+| | |
+|---|---|
+| Version | 0.7.1 |
+| Stand | Branch `claude/erp-0.7.1` |
+| Datum | 21.12.2026 |
+| CI-Lauf | läuft erst mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+Unbenutzte Artikel löschen (ART-005), Häkchen „Lagerführung“ bei allen Artikelarten außer
+Dienstleistung, klarere Meldung im Fertigungsauftrag. Keine Migration.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Neue Backend-Tests (SQLite und PostgreSQL 16) | `pytest tests/test_erp_artikel_loeschen.py` | bestanden: unbenutzten Artikel samt Preisen, Lieferanten und Kundenartikelnummern löschen, Audit nur mit Anzahlen, Nummer danach wieder frei; negativ: Buchung und Bestand, Auftrag, Stückliste als Kopf und als Material (409 mit Nennung der Verwendung), Lager, Auftragsbearbeitung, Revision und Konto ohne Rolle 403, unbekannter Artikel und zweites Löschen 404; Fertigungsauftrag ohne Lagerführung nennt die Abhilfe und klappt nach dem Einschalten; Dienstleistung bleibt ohne Lagerführung | 8 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden nach einer Korrektur: Im Volllauf schlug `test_mail.py::test_first_start_without_stored_version` fehl, weil der neue Changelog-Text „(bisher“ enthielt; Text umformuliert, `tests/test_mail.py` danach 30 / 0 / 0 | 956 / 16 / 1 (Volllauf vor der Korrektur) |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf die Prüfung auf PostgreSQL 17 in `test_migrated_schema_matches_source` (lokal läuft 16) | 969 / 3 / 1 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `artikel-loeschen.test.tsx` (Häkchen bei Fertigungsteil, nicht bei Dienstleistung; Wechsel von Beistellung schaltet ein; Löschen mit Rückfrage, ohne Bestätigung nichts, Meldung bei Verwendung, ohne Recht kein Knopf) | 323 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: unbenutzten Artikel anlegen und wieder löschen | 125 / 0 / 0 |
+| Handbuchbilder | `tools/handbuch-bilder.cjs` | Artikelkarte (Bio-Rohkaffee, Beistellung) neu aufgenommen; angesehen, nur Demodaten | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Weiter offen: Bestätigung von Nr. 88 (e)–(j) und Nr. 64 (e)–(i), B5, B6, B8; M13 (Probeimport der
+  DATEV-Datei, erst im Januar möglich), Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger
+  Freigabe eines Bestellvorschlags.
+
+---
+
 ## Version 0.7.0
 
 | | |

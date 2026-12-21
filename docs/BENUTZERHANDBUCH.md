@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.7.0 · 21.12.2026
+Stand: Version 0.7.1 · 21.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -230,6 +230,21 @@ Artikelarten: Fertigungsteil, Halbfertigteil, Einkaufsteil, Verbrauchsmaterial, 
 Beistellung (siehe „Beistellung für die Lohnfertigung“ unten).
 Ein passiver Artikel kann ab dem Passivdatum nicht mehr gebucht werden.
 
+**Lagerführung** (Reiter Stammdaten, bei allen Artikelarten außer Dienstleistung): Nur ein
+lagergeführter Artikel hat Bestand, lässt sich buchen und kann mit einem Fertigungsauftrag ins
+Lager gefertigt werden. Neue Artikel sind lagergeführt; eine Dienstleistung nie. Wechseln Sie die
+Artikelart von Dienstleistung oder Beistellung auf eine andere Art, schaltet VAMIREO die
+Lagerführung wieder ein. Die Lagerführung lässt sich nur ändern, solange der Artikel keinen
+Bestand hat.
+
+**Artikel löschen** (mit dem Recht, Artikel zu bearbeiten): Ein Artikel, der noch nirgends
+verwendet wird, lässt sich über **Artikel löschen** oben in der Artikelkarte endgültig entfernen,
+etwa nach einem Tippfehler. Seine Preise, Lieferanten und Kundenartikelnummern werden mitgelöscht.
+Hat der Artikel schon Bestand, Buchungen, Chargen oder steht er in einem Beleg (Angebot, Auftrag,
+Lieferschein, Rechnung, Bestellung, Retoure), einer Stückliste, einem Fertigungsauftrag oder einer
+Inventur, lehnt VAMIREO das Löschen ab und nennt, wo er verwendet wird. Setzen Sie ihn dann
+**passiv**. Das Löschen steht im Audit-Protokoll.
+
 **Arbeitsgruppe** (optional): Die Gruppe, die den Artikel fertigt oder bearbeitet, z. B. „Rösterei
 (Kostenstelle 0815)“. Sie wird im **Fertigungsauftrag vorgeschlagen** (Kapitel 20). Zur Auswahl
 stehen die aktiven Arbeitsgruppen aus den ERP-Einstellungen (Kapitel 21); eine später deaktivierte
@@ -284,7 +299,7 @@ er ist; nach dem Speichern nennt VAMIREO die Lager, in denen er nicht mehr passt
 dieses Bio-Artikels liegt noch in Lagern ohne Bio-Kennzeichen: ROH Rohkaffeelager“. Neue
 Einlagerungen folgen sofort der Regel.
 
-![Artikelkarte eines Bio-Rohkaffees, Reiter Stammdaten mit dem Kennzeichen Bio und dem Status (Demodaten)](bilder/artikel-bio.jpg)
+![Artikelkarte eines Bio-Rohkaffees, Reiter Stammdaten mit Lagerführung, dem Kennzeichen Bio, dem Status und dem Knopf „Artikel löschen“ (Demodaten)](bilder/artikel-bio.jpg)
 
 ![Artikelkarte eines Rohkaffees, Reiter Einheit und Verpackung mit Bestand und Vorschlägen sowie Chargen (Demodaten)](bilder/artikel-einheit.jpg)
 
@@ -1942,6 +1957,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.7.1** – Kapitel 7: Lagerführung bei allen Artikelarten außer Dienstleistung,
+  unbenutzte Artikel löschen; Bilder der Artikelkarte neu aufgenommen.
 - **Version 0.7.0** – Kapitel 7: Ablauf der Lohnfertigung ohne Stückliste, neuer Abschnitt
   „Kundenartikelnummern“ mit Bild; Kapitel 18: Lieferscheine aus Aufträgen schlagen höchstens den
   freien Bestand vor, neuer Sammellieferschein mit Bild, Rechnung aus einem Sammellieferschein;

@@ -9,14 +9,31 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.erp.models import (
+    ErpBatch,
     ErpBatchType,
+    ErpBom,
+    ErpBomLine,
+    ErpDeliveryNoteLine,
+    ErpInventoryLine,
+    ErpInvoiceLine,
     ErpItem,
     ErpItemCustomerNumber,
     ErpItemGroup,
     ErpItemPrice,
+    ErpItemSupplier,
     ErpPartner,
     ErpPriceGroup,
+    ErpProductionComponent,
+    ErpProductionOrder,
+    ErpProductionProposal,
+    ErpProductionReservation,
+    ErpPurchaseOrderLine,
+    ErpPurchaseProposal,
+    ErpQuoteLine,
+    ErpReturnLine,
+    ErpSalesOrderLine,
     ErpStockBalance,
+    ErpStockMovementLine,
     ErpTaxRate,
     ErpUnit,
     ErpWorkGroup,
@@ -440,3 +457,66 @@ def set_customer_numbers(
             select(ErpItemCustomerNumber).where(ErpItemCustomerNumber.item_id == item.id)
         ).scalars()
     )
+
+
+# ===================================================================== Löschen (0.7.1, ART-005)
+
+# Verwendungen, die das Löschen verhindern (ART-005: Artikel mit Buchungen nur passiv setzen).
+USAGES = (
+    (ErpStockMovementLine, ErpStockMovementLine.item_id, "Buchungen"),
+    (ErpStockBalance, ErpStockBalance.item_id, "Bestände"),
+    (ErpBatch, ErpBatch.item_id, "Chargen"),
+    (ErpBom, ErpBom.item_id, "Stücklisten (als Kopf)"),
+    (ErpBomLine, ErpBomLine.component_id, "Stücklisten (als Material)"),
+    (ErpProductionOrder, ErpProductionOrder.item_id, "Fertigungsaufträge"),
+    (ErpProductionComponent, ErpProductionComponent.item_id, "Fertigungsaufträge (als Material)"),
+    (ErpProductionReservation, ErpProductionReservation.item_id, "Reservierungen"),
+    (ErpPurchaseOrderLine, ErpPurchaseOrderLine.item_id, "Bestellungen"),
+    (ErpQuoteLine, ErpQuoteLine.item_id, "Angebote"),
+    (ErpSalesOrderLine, ErpSalesOrderLine.item_id, "Aufträge"),
+    (ErpDeliveryNoteLine, ErpDeliveryNoteLine.item_id, "Lieferscheine"),
+    (ErpReturnLine, ErpReturnLine.item_id, "Retouren"),
+    (ErpInvoiceLine, ErpInvoiceLine.item_id, "Rechnungen"),
+    (ErpInventoryLine, ErpInventoryLine.item_id, "Inventuren"),
+)
+
+# Gehören nur zum Artikel und werden mit ihm entfernt (Planungsvorschläge entstehen neu).
+OWNED = (
+    ErpItemPrice,
+    ErpItemSupplier,
+    ErpItemCustomerNumber,
+    ErpPurchaseProposal,
+    ErpProductionProposal,
+)
+
+
+def usages(db: Session, item_id: uuid.UUID) -> list[str]:
+    """Wo der Artikel verwendet wird – leer heißt: er darf gelöscht werden."""
+    return [
+        label
+        for _model, column, label in USAGES
+        if db.execute(select(column).where(column == item_id).limit(1)).first() is not None
+    ]
+
+
+def delete(db: Session, item: ErpItem) -> dict[str, int]:
+    """Unbenutzten Artikel mit Preisen, Lieferanten, Kundenartikelnummern und Vorschlägen löschen.
+
+    Wirft ItemError (409), wenn er schon verwendet wird; dann bleibt nur „passiv setzen“."""
+    used = usages(db, item.id)
+    if used:
+        raise ItemError(
+            f"{item.item_number} wird schon verwendet ({', '.join(used)}) und lässt sich nicht "
+            "löschen. Setzen Sie den Artikel stattdessen passiv.",
+            conflict=True,
+        )
+    removed: dict[str, int] = {}
+    for model in OWNED:
+        rows = db.execute(select(model).where(model.item_id == item.id)).scalars().all()
+        for row in rows:
+            db.delete(row)
+        removed[model.__tablename__] = len(rows)
+    db.flush()
+    db.delete(item)
+    db.flush()
+    return removed

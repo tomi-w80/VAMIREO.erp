@@ -180,7 +180,11 @@ def create(db: Session, user: User, item: ErpItem, data: OrderData) -> ErpProduc
     if item.passive_on(core.today_berlin()):
         raise ProductionError("Der Artikel ist passiv – keine neuen Fertigungsaufträge.", 422)
     if not item.stock_managed:
-        raise ProductionError("Der Artikel wird nicht im Lager geführt.", 422)
+        raise ProductionError(
+            f"{item.item_number} wird nicht im Lager geführt. Ein Fertigungsauftrag bucht den "
+            "Artikel ins Lager – bitte in den Stammdaten des Artikels „Lagerführung“ einschalten.",
+            422,
+        )
     bom = None if data.without_bom else BOM.released_bom(db, item.id)
     if bom is None and not data.without_bom:
         raise ProductionError(
