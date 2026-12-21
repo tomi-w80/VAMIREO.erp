@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.6.0 |
-| Stand | Branch `claude/erp-0.6.0` |
+| Stand | Branch `claude/erp-0.6.0`, Commit `eee5aed` |
 | Datum | 21.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 50754736045](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/50754736045) – alle 9 Jobs grün (backend, frontend, e2e, images, compose, probelauf, trivy, skripte, handbuch-hinweis) |
 | Geprüft von | Claude Code (lokal) |
 
 Beistellung für die Lohnfertigung (Nr. 64). Migration 0006 (Spalte `owner_partner_id`, Artikelart
@@ -33,6 +33,7 @@ geprüft; `alembic check` ohne Abweichung.
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `beistellung.test.tsx` (Kunde Pflicht, nur Kunden zur Wahl, Lagerführung abwählbar, keine Preise) | 312 / 0 / 0 |
 | Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Beistellung anlegen mit Pflichtfeld Kunde und Hinweis statt Preisen, Barrierefreiheit | 123 / 0 / 0 |
+| CI (PostgreSQL 17, SQLite, Frontend, Browser) | GitHub Actions | bestanden; Backend SQLite 934 / 16 / 0, PostgreSQL 17 947 / 3 / 0 (auch der Schemavergleich mit Migration 0006), Frontend 312 / 0 / 0, Browser 123 / 0 / 0; Docker-Images, Compose, Probelauf, Trivy und ShellCheck bestanden | – |
 | Handbuchbilder | `tools/handbuch-bilder.cjs` | neu: Artikelkarte einer Beistellung; angesehen, nur Demodaten | – |
 
 ### Bekannte Abweichungen und offene Punkte
