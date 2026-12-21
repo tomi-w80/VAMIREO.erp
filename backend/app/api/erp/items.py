@@ -50,7 +50,9 @@ DEMAND_FIELDS = {
     "passive_since",
 }
 ShareBasis = Literal["material_percent", "labor_percent", "material_amount", "labor_amount"]
-ItemType = Literal["manufactured", "semi_finished", "purchased", "consumable", "service"]
+ItemType = Literal[
+    "manufactured", "semi_finished", "purchased", "consumable", "service", "supplied"
+]
 QtyField = Field(default=None, ge=0, max_digits=18, decimal_places=6)
 
 
@@ -77,6 +79,9 @@ class ItemSummary(BaseModel):
     lot_managed: bool = False
     batch_numbering: str = "auto"
     best_before_required: bool = False
+    #: Beistellung (0.6.0, Nr. 64): Kunde, dem die Teile gehören
+    owner_partner_id: uuid.UUID | None = None
+    owner: str | None = None
 
 
 class PriceOut(BaseModel):
@@ -160,6 +165,7 @@ class ItemIn(BaseModel):
     group_id: uuid.UUID | None = None
     work_group_id: uuid.UUID | None = None
     stock_managed: bool = True
+    owner_partner_id: uuid.UUID | None = None
     lot_managed: bool = False
     is_organic: bool = False
     batch_type_id: uuid.UUID | None = None
@@ -197,6 +203,7 @@ class ItemPatch(BaseModel):
     group_id: uuid.UUID | None = None
     work_group_id: uuid.UUID | None = None
     stock_managed: bool | None = None
+    owner_partner_id: uuid.UUID | None = None
     lot_managed: bool | None = None
     is_organic: bool | None = None
     batch_type_id: uuid.UUID | None = None
@@ -231,6 +238,9 @@ def _summary(db: Session, item: ErpItem, codes: dict[uuid.UUID, str], cls=ItemSu
         group = db.get(ErpItemGroup, item.group_id)
         out.group = group.name if group else None
     out.passive_now = item.passive_on(date.today())
+    if item.owner_partner_id:
+        owner = db.get(ErpPartner, item.owner_partner_id)
+        out.owner = f"{owner.partner_number} {owner.name}" if owner else None
     return out
 
 
@@ -469,7 +479,7 @@ def list_prices(item_id: uuid.UUID, user: PricesRead, db: DbSession) -> list[Pri
     return _prices(db, _get(db, item_id).id)
 
 
-def _check_price(db: Session, body: PriceIn) -> dict:
+def _check_price(db: Session, body: PriceIn, item: ErpItem) -> dict:
     """Prüft den Preis und liefert die zu speichernden Werte samt Material- und Lohnanteil."""
     try:
         rules.check_price(
@@ -479,6 +489,7 @@ def _check_price(db: Session, body: PriceIn) -> dict:
             partner_id=body.partner_id,
             valid_from=body.valid_from,
             valid_until=body.valid_until,
+            item_type=item.item_type,
         )
         share_values = rules.shares(body.kind, body.price, body.share_basis, body.share_value)
     except rules.ItemError as exc:
@@ -503,7 +514,7 @@ def create_price(
     item_id: uuid.UUID, body: PriceIn, actor: PricesEdit, db: DbSession
 ) -> list[PriceOut]:
     item = _get(db, item_id)
-    values = _check_price(db, body)
+    values = _check_price(db, body, item)
     price = ErpItemPrice(item_id=item.id, created_by=actor.id, **values)
     db.add(price)
     db.flush()
@@ -526,7 +537,7 @@ def update_price(
     price = db.get(ErpItemPrice, price_id)
     if price is None:
         raise not_found("Preis")
-    values = _check_price(db, body)
+    values = _check_price(db, body, _get(db, price.item_id))
     for key, value in values.items():
         setattr(price, key, value)
     audit.record(

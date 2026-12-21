@@ -26,8 +26,8 @@ def _settings(**werte) -> Settings:  # noqa: ANN003
 @pytest.mark.parametrize(
     ("base_dn", "group"),
     [
-        ("DC=beispiel,DC=local", "grp_vamireo_erp"),
-        ("DC=beispiel,DC=local", "CN=grp_vamireo_erp,OU=Gruppen,DC=beispiel,DC=local"),
+        ("DC=beispiel,DC=local", "vamireo-erp-zugang"),
+        ("DC=beispiel,DC=local", "CN=vamireo-erp-zugang,OU=Gruppen,DC=beispiel,DC=local"),
         ("OU=Lebenshilfe,DC=beispiel,DC=local", "CN=VAMIREO ERP,OU=Gruppen,DC=beispiel,DC=local"),
         ("DC=beispiel,DC=local", "VAMIREO ERP"),
     ],
@@ -43,12 +43,12 @@ def test_gueltige_namen_werden_angenommen(base_dn, group):
 )
 def test_ungueltiger_basis_dn_wird_beim_start_abgelehnt(base_dn):
     with pytest.raises(ValueError, match="LH_LDAP_BASE_DN ist kein gültiger LDAP-Name"):
-        _settings(ldap_base_dn=base_dn, ldap_group="grp_vamireo_erp")
+        _settings(ldap_base_dn=base_dn, ldap_group="vamireo-erp-zugang")
 
 
 def test_ungueltiger_gruppen_dn_wird_beim_start_abgelehnt():
     with pytest.raises(ValueError, match="LH_LDAP_GROUP ist kein gültiger LDAP-Name") as err:
-        _settings(ldap_base_dn="DC=beispiel,DC=local", ldap_group='"CN=grp_vamireo_erp"')
+        _settings(ldap_base_dn="DC=beispiel,DC=local", ldap_group='"CN=vamireo-erp-zugang"')
     assert "LH_LDAP_BASE_DN" not in str(err.value)
 
 
@@ -63,7 +63,7 @@ def test_startpruefung_nennt_die_variable_und_die_richtige_form(monkeypatch, cap
         "LH_LDAP_BIND_USER": "vamireo@beispiel.local",
         "LH_LDAP_BIND_PASSWORD": "geheim-nur-im-test",
         "LH_LDAP_BASE_DN": "beispiel.local",
-        "LH_LDAP_GROUP": "grp_vamireo_erp",
+        "LH_LDAP_GROUP": "vamireo-erp-zugang",
     }.items():
         monkeypatch.setenv(name, wert)
     assert startpruefung(["konfiguration"]) == 1
@@ -95,7 +95,7 @@ class _Verbindung:
         (LDAPSocketOpenError("socket closed"), "unreachable"),
     ],
 )
-@pytest.mark.parametrize("gruppe", ["grp_vamireo_erp", "CN=grp,OU=Gruppen,DC=beispiel,DC=local"])
+@pytest.mark.parametrize("gruppe", ["vamireo-erp-zugang", "CN=grp,OU=Gruppen,DC=beispiel,DC=local"])
 def test_fehler_bei_der_suche_wird_zur_meldung(monkeypatch, caplog, fehler, code, gruppe):
     s = _settings(ldap_base_dn="DC=beispiel,DC=local", ldap_group=gruppe)
     real = D.LdapDirectory(s)

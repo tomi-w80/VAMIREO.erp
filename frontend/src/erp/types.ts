@@ -8,6 +8,7 @@ export const ITEM_TYPES: Record<string, string> = {
   purchased: "Einkaufsteil",
   consumable: "Verbrauchsmaterial",
   service: "Dienstleistung",
+  supplied: "Beistellung",
 };
 
 export const ITEM_TYPE_HINTS: Record<string, string> = {
@@ -18,6 +19,8 @@ export const ITEM_TYPE_HINTS: Record<string, string> = {
     "wird eingekauft – unter Mindestbestand entsteht ein Bestellvorschlag",
   consumable: "Verbrauchsmaterial, z. B. Etiketten, Beutel",
   service: "nicht lagergeführt",
+  supplied:
+    "Teile des Kunden für die Lohnfertigung – kein Einkauf, kein Verkauf, keine Preise; verkauft wird der gefertigte Artikel",
 };
 
 export const WAREHOUSE_KINDS: Record<string, string> = {
@@ -78,6 +81,9 @@ export type ItemSummary = {
   best_before_required?: boolean;
   /** Bio-Artikel (0.37.3, Nr. 68): nur ins Biolager einlagern */
   is_organic?: boolean;
+  /** Beistellung (0.6.0, Nr. 64): Kunde, dem die Teile gehören */
+  owner_partner_id?: string | null;
+  owner?: string | null;
 };
 
 export type Price = {
@@ -514,7 +520,7 @@ export type Explosion = {
     available: string | null;
     from_stock: string;
     shortage: string | null;
-    action: "buy" | "make" | "none";
+    action: "buy" | "make" | "supply" | "none";
     has_bom: boolean;
   }[];
   warnings: string[];

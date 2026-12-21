@@ -42,6 +42,7 @@ TYPE_BY_LABEL = (
         "fertigung": "manufactured",
         "einkauf": "purchased",
         "verbrauch": "consumable",
+        "beistellteil": "supplied",
     }
     | {k: k for k in rules.TYPE_LABELS}
 )
@@ -254,6 +255,9 @@ ITEM_COLUMNS = (
     Column("is_passive", "Passiv", "bool"),
     Column("passive_since", "Passivdatum", "date", aliases=("passivab",)),
     Column("note", "Bemerkung", "text", 2000, ("notiz",)),
+    # Beistellung (0.6.0, Nr. 64): Lagerführung und Eigentümer (Kundennummer)
+    Column("stock_managed", "Lagerführung", "bool", aliases=("lagergefuehrt", "lager")),
+    Column("owner_partner_id", "Eigentümer", "partner", aliases=("eigentuemer", "beistellkunde")),
 )
 ITEM_LABELS = {c.field: c.label for c in ITEM_COLUMNS}
 
@@ -296,6 +300,7 @@ def _export_items(db: Session) -> list[list[Any]]:
     codes = dict(db.execute(select(ErpUnit.id, ErpUnit.code)).all())
     groups = dict(db.execute(select(ErpItemGroup.id, ErpItemGroup.name)).all())
     rates = dict(db.execute(select(ErpTaxRate.id, ErpTaxRate.name)).all())
+    partners = dict(db.execute(select(ErpPartner.id, ErpPartner.partner_number)).all())
     rows = []
     for i in db.execute(select(ErpItem).order_by(ErpItem.item_number)).scalars():
         rows.append(
@@ -315,6 +320,8 @@ def _export_items(db: Session) -> list[list[Any]]:
                 "ja" if i.is_passive else "nein",
                 i.passive_since,
                 i.note,
+                "ja" if i.stock_managed else "nein",
+                partners.get(i.owner_partner_id),
             ]
         )
     return rows
@@ -486,6 +493,7 @@ def _evaluate_price(db: Session, row: Row, today: date) -> None:
             partner_id=values.get("partner_id"),
             valid_from=values["valid_from"],
             valid_until=values.get("valid_until"),
+            item_type=getattr(db.get(ErpItem, values["item_id"]), "item_type", None),
         )
     except rules.ItemError as exc:
         row.errors.append(str(exc))

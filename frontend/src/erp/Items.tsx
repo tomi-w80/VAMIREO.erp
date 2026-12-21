@@ -272,7 +272,10 @@ export function Items({ me, initial, onOpenBoms }: { me: Me; initial?: string; o
                   {i.name2 && <span className="muted"> · {i.name2}</span>}
                   {i.is_organic && <span className="badge badge--ok">Bio</span>}
                 </td>
-                <td>{ITEM_TYPES[i.item_type] ?? i.item_type}</td>
+                <td>
+                  {ITEM_TYPES[i.item_type] ?? i.item_type}
+                  {i.owner && <span className="muted"> · {i.owner}</span>}
+                </td>
                 <td>{i.group ?? "–"}</td>
                 <td>{i.unit}</td>
                 <td>{i.pack_unit ? `${fmtNum(i.pack_quantity)} ${i.unit} je ${i.pack_unit}` : "–"}</td>
@@ -313,6 +316,8 @@ type Form = {
   barcode: string;
   group_id: string;
   work_group_id: string;
+  owner_partner_id: string;
+  stock_managed: boolean;
   lot_managed: boolean;
   is_organic: boolean;
   batch_type_id: string;
@@ -344,6 +349,8 @@ const empty: Form = {
   barcode: "",
   group_id: "",
   work_group_id: "",
+  owner_partner_id: "",
+  stock_managed: true,
   lot_managed: false,
   is_organic: false,
   batch_type_id: "",
@@ -376,6 +383,8 @@ function toForm(i: ItemDetail): Form {
     barcode: i.barcode ?? "",
     group_id: i.group_id ?? "",
     work_group_id: i.work_group_id ?? "",
+    owner_partner_id: i.owner_partner_id ?? "",
+    stock_managed: i.stock_managed,
     lot_managed: i.lot_managed,
     is_organic: !!i.is_organic,
     batch_type_id: i.batch_type_id ?? "",
@@ -410,6 +419,8 @@ function toBody(f: Form) {
     barcode: opt(f.barcode),
     group_id: opt(f.group_id),
     work_group_id: opt(f.work_group_id),
+    owner_partner_id: f.item_type === "supplied" ? opt(f.owner_partner_id) : null,
+    stock_managed: f.stock_managed,
     lot_managed: f.lot_managed,
     is_organic: f.is_organic,
     batch_type_id: opt(f.batch_type_id),
@@ -463,6 +474,7 @@ function ItemEditor({
   const [rates, setRates] = useState<TaxRate[]>([]);
   const [workGroups, setWorkGroups] = useState<WorkGroup[]>([]);
   const [batchTypes, setBatchTypes] = useState<BatchType[]>([]);
+  const [customers, setCustomers] = useState<Partner[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [organicHint, setOrganicHint] = useState<string | null>(null);
   const [tab, setTab] = useState<ItemTab>("main");
@@ -493,6 +505,14 @@ function ItemEditor({
       .then((list) => setBatchTypes(Array.isArray(list) ? list : []))
       .catch(() => {});
   }, []);
+  // Kunden für die Beistellung (0.6.0) – erst laden, wenn die Artikelart gewählt ist
+  const needsCustomers = form.item_type === "supplied" && customers.length === 0;
+  useEffect(() => {
+    if (!needsCustomers) return;
+    api<Partner[]>(`${ERP}/partners`)
+      .then((list) => setCustomers(Array.isArray(list) ? list.filter((p) => p.is_customer) : []))
+      .catch(() => {});
+  }, [needsCustomers]);
   useEffect(() => {
     if (!id) return;
     api<ItemDetail>(`${ERP}/items/${id}`)
@@ -507,7 +527,8 @@ function ItemEditor({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     // Pflichtfelder liegen in zwei Reitern – der Browser prüft nur den sichtbaren
-    const mainMissing = !form.item_number.trim() || !form.name1.trim();
+    const mainMissing =
+      !form.item_number.trim() || !form.name1.trim() || (form.item_type === "supplied" && !form.owner_partner_id);
     if (mainMissing || !form.unit_id) {
       setMissing(true);
       setTab(mainMissing ? "main" : "units");
@@ -635,6 +656,41 @@ function ItemEditor({
                         ))}
                       </select>
                       <p className="field-hint">{ITEM_TYPE_HINTS[form.item_type]}</p>
+                      {form.item_type === "supplied" && (
+                        <>
+                          <label htmlFor="it-owner">Eigentümer (Kunde)</label>
+                          <select
+                            id="it-owner"
+                            value={form.owner_partner_id}
+                            required
+                            onChange={(e) => set({ owner_partner_id: e.target.value })}
+                          >
+                            <option value="">– bitte wählen –</option>
+                            {customers
+                              .filter((p) => p.is_active || p.id === form.owner_partner_id)
+                              .map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.partner_number} {p.name}
+                                  {p.is_active ? "" : " (deaktiviert)"}
+                                </option>
+                              ))}
+                          </select>
+                          <label className="checkbox" htmlFor="it-stock-managed">
+                            <input
+                              id="it-stock-managed"
+                              type="checkbox"
+                              checked={form.stock_managed}
+                              onChange={(e) => set({ stock_managed: e.target.checked })}
+                            />
+                            Lagerführung
+                          </label>
+                          <p className="field-hint">
+                            Mit Lagerführung kommen die Teile über die Buchung „Zugang Beistellung“ ins Lager und werden in der Fertigung
+                            abgebucht. Ohne Lagerführung laufen sie nur über die Stückliste. Kunde und Lagerführung lassen sich nur ohne
+                            Bestand ändern.
+                          </p>
+                        </>
+                      )}
                       <label htmlFor="it-group">
                         Artikelgruppe <span className="field-hint">optional</span>
                       </label>
@@ -831,7 +887,7 @@ function ItemEditor({
               </div>
               {missing && (
                 <p className="error" role="alert">
-                  Artikelnummer, Bezeichnung 1 (Reiter Stammdaten) und Einheit (Reiter Einheit und Verpackung) sind Pflicht.
+                  Artikelnummer, Bezeichnung 1, bei einer Beistellung der Kunde (Reiter Stammdaten) und Einheit (Reiter Einheit und Verpackung) sind Pflicht.
                 </p>
               )}
               <div className="partner-save">
@@ -855,6 +911,11 @@ function ItemEditor({
           {tab === "prices" &&
             (!item || item.prices === null ? (
               <p className="muted">Legen Sie den Artikel zuerst an – danach können Sie hier Preise erfassen.</p>
+            ) : item.item_type === "supplied" ? (
+              <p className="muted">
+                Eine Beistellung gehört dem Kunden und hat keine Preise. Den Preis für Material und Lohnarbeit bekommt der gefertigte
+                Artikel, der verkauft wird.
+              </p>
             ) : (
               <Prices me={me} item={item} unitCode={unitCode} onChange={(prices) => setItem({ ...item, prices })} />
             ))}

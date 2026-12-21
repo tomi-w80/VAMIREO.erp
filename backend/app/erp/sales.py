@@ -304,6 +304,12 @@ def _line_amount(line: LineOut) -> Decimal:
     return amount
 
 
+SUPPLIED_HINT = (
+    "Eine Beistellung gehört dem Kunden und wird nicht verkauft – "
+    "bitte den gefertigten Artikel wählen."
+)
+
+
 def calculate(  # noqa: C901, PLR0912, PLR0913
     db: Session,
     partner: ErpPartner,
@@ -332,6 +338,10 @@ def calculate(  # noqa: C901, PLR0912, PLR0913
             continue
         line.item_id, line.item_number = item.id, item.item_number
         line.unit_id, line.unit_code = item.unit_id, units.get(item.unit_id)
+        if item.item_type == "supplied":
+            # Beistellung (0.6.0, Nr. 64): gehört dem Kunden, verkauft wird das Erzeugnis
+            line.problems.append(SUPPLIED_HINT)
+            continue
         if not line.description:
             line.description = item.name1 + (f"\n{item.name2}" if item.name2 else "")
         line.quantity = raw.quantity

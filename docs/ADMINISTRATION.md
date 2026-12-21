@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.5.1 · 17.12.2026
+Stand: Version 0.6.0 · 21.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -584,6 +584,10 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.6.0** – Nur Stand angepasst; die Beistellung betrifft die Bedienung
+  (Benutzerhandbuch Kapitel 7). Das Update legt mit Migration 0006 den Buchungsgrund „Zugang
+  Beistellung“ an, falls es ihn noch nicht gibt; `scripts/fachdaten-entfernen` entfernt auch
+  Beistellungen, der Buchungsgrund bleibt als Katalog.
 - **Version 0.5.1** – Nur Stand angepasst; die Änderungen betreffen die Bedienung (Benutzerhandbuch
   Kapitel 18 und 21). Umbenennungen in Einheiten & Gruppen stehen im Audit-Protokoll wie bisher.
 - **Version 0.5.0** – Neues Kapitel B15 „Fibu-Export und E-Mail-Texte“ (Rechte, Einrichtung,

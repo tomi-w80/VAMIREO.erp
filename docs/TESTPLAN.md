@@ -49,6 +49,15 @@ cd backend && pytest
   der Schwelle, Nachzählung, Abbruch, Hinweiswerte, Bericht PDF mit Prüfsumme und CSV, Lagerzuordnung.
   Oberfläche: `inventur.test.tsx`; Browser: Ablauf mit zwei Personen, Barrierefreiheit, Erfassung
   auf dem Telefon.
+- **Beistellung** (`test_erp_beistellung.py`, 0.6.0, Nr. 64): Anlegen mit Eigentümer (Kunde),
+  mit und ohne Lagerführung; negativ: ohne Kunde, Lieferant als Eigentümer, deaktivierter Kunde,
+  Preis an einer Beistellung (API und CSV), Wechsel zur Beistellung mit vorhandenen Preisen, Kunde,
+  Artikelart und Lagerführung mit Bestand, ohne Recht; Zugang mit „Zugang Beistellung“, ohne
+  Lagerführung nicht buchbar, nicht bestellbar und nie im Bestellvorschlag, kein Stücklistenkopf,
+  Materialbedarf „vom Kunden beistellen“, Fertigung bucht die Beistellung ab, Hinweis in Angebot,
+  Auftrag und Rechnung, Lieferschein ohne Auftrag lehnt ab, Inventur-Hinweiswert 0, CSV-Import mit
+  Eigentümer und Lagerführung. Oberfläche: `beistellung.test.tsx`; Browser: Beistellung anlegen
+  mit Pflichtfeld Kunde, ohne Preise, Barrierefreiheit.
 - **Einheiten & Gruppen, Rechnung berechnen** (`test_erp_kataloge_rechnung_berechnen.py`, 0.5.1,
   Nr. 87): Rechnungsentwurf berechnen ohne zu speichern (Preis, Steuersatz, Lohnanteil, Gegenkonto,
   Kostenstelle, Summen; nichts gespeichert, kein Audit; Ergebnis gleich dem späteren Speichern);

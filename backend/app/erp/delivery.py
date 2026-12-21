@@ -620,6 +620,12 @@ def update(
             item = db.get(ErpItem, raw.item_id) if raw.item_id else None
             if item is None:
                 raise DeliveryError("Artikel nicht gefunden.", 422)
+            if item.item_type == "supplied":
+                raise DeliveryError(
+                    f"{item.item_number} ist eine Beistellung des Kunden. Auf den Lieferschein "
+                    "kommt der gefertigte Artikel.",
+                    422,
+                )
             if item.is_passive and not any(r.item_id == item.id for r in old.values()):
                 raise DeliveryError(f"Der Artikel {item.item_number} ist passiv.", 422)
             state = None

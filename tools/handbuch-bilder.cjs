@@ -222,6 +222,18 @@ async function step(label, fn) {
     await shot(p, "artikel-bio");
     await p.setViewportSize(size);
   });
+  await step("artikel-beistellung", async () => {
+    await nav(p, "Artikel", "Stammdaten");
+    await p.getByRole("button", { name: "900010" }).click();
+    await p.getByLabel("Eigentümer (Kunde)").waitFor();
+    await p.getByRole("option", { name: /10001 Weltladen/ }).waitFor({ state: "attached" });
+    const size = p.viewportSize();
+    await p.setViewportSize({ width: size.width, height: 1440 });
+    await p.getByRole("tablist", { name: "Bereiche des Artikels" }).evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await p.evaluate(() => window.scrollBy(0, -72));
+    await shot(p, "artikel-beistellung");
+    await p.setViewportSize(size);
+  });
   await step("artikel-einheit", async () => {
     await nav(p, "Artikel", "Stammdaten");
     await p.getByRole("button", { name: "100010" }).click();

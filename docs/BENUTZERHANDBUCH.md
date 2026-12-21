@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.5.1 · 17.12.2026
+Stand: Version 0.6.0 · 21.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -226,7 +226,8 @@ haben):
 - **Etikett drucken** – siehe Kapitel 15. Bei Fertigungs- und Halbfertigteilen führt **Stücklisten**
   zu den zugehörigen Stücklisten.
 
-Artikelarten: Fertigungsteil, Halbfertigteil, Einkaufsteil, Verbrauchsmaterial, Dienstleistung.
+Artikelarten: Fertigungsteil, Halbfertigteil, Einkaufsteil, Verbrauchsmaterial, Dienstleistung,
+Beistellung (siehe „Beistellung für die Lohnfertigung“ unten).
 Ein passiver Artikel kann ab dem Passivdatum nicht mehr gebucht werden.
 
 **Arbeitsgruppe** (optional): Die Gruppe, die den Artikel fertigt oder bearbeitet, z. B. „Rösterei
@@ -288,6 +289,43 @@ Einlagerungen folgen sofort der Regel.
 ![Artikelkarte eines Rohkaffees, Reiter Einheit und Verpackung mit Bestand und Vorschlägen sowie Chargen (Demodaten)](bilder/artikel-einheit.jpg)
 
 ![Artikelkarte eines Rohkaffees, Reiter Bestand je Lagerplatz mit Summe (Demodaten)](bilder/artikel-bestand.jpg)
+
+### Beistellung für die Lohnfertigung
+
+Bei der **Lohnfertigung** stellt ein Kunde Teile bei (z. B. Gehäuse oder Kartons), die Werkstatt
+verarbeitet sie und liefert ein fertiges Erzeugnis zurück. Dafür gibt es die Artikelart
+**Beistellung**:
+
+- **Eigentümer (Kunde):** Eine Beistellung gehört genau einem Kunden; das Feld ist Pflicht. Zur Wahl
+  stehen nur aktive Kunden. Die Artikelliste zeigt den Kunden neben der Artikelart.
+- **Lagerführung:** Mit Lagerführung (Vorgabe) bucht das Lager die angelieferten Teile mit dem
+  Buchungsgrund **„Zugang Beistellung“** ein (Kapitel 8, Einlagern; in „Referenz“ z. B. die
+  Lieferscheinnummer des Kunden). Die Fertigung bucht sie dann wie anderes Material ab. Ohne
+  Lagerführung laufen die Teile nur über die Stückliste und haben keinen Bestand.
+- **Kunde, Artikelart und Lagerführung** lassen sich nur ändern, solange kein Bestand da ist.
+- Eine Beistellung hat **keine Preise**, wird **nicht bestellt** (kein Bestellvorschlag, in einer
+  Bestellung gesperrt) und **nicht verkauft**: In Angebot, Auftrag, Rechnung und auf einem
+  Lieferschein ohne Auftrag weist VAMIREO sie mit einem Hinweis zurück.
+- In der **Inventur** zählt eine Beistellung mit, hat aber den Hinweiswert 0 („Kundeneigentum“).
+
+**Ablauf:**
+
+1. Beistellung anlegen (Artikelart „Beistellung“, Kunde wählen).
+2. Einen **Fertigungsteil** mit eigener Artikelnummer anlegen, z. B. „Geschenkset im Kundenkarton“,
+   mit einer **Stückliste** aus der Beistellung und eigenem Material (Kapitel 11). Der Verkaufspreis
+   dieses Artikels enthält Material und Lohnarbeit; den Lohnanteil tragen Sie wie unten beschrieben
+   ein.
+3. Teile beim Eintreffen mit „Zugang Beistellung“ einbuchen.
+4. Fertigen (Kapitel 20). Fehlen Teile, zeigt der Materialbedarf der Stückliste
+   **„vom Kunden beistellen“** statt „beschaffen“.
+5. Den gefertigten Artikel mit einem **Lieferschein** ausliefern und mit einer **Sammelrechnung**
+   über die Lieferscheine berechnen (Kapitel 18).
+
+Noch nicht vorhanden: die Rücklieferung nicht verbrauchter Teile mit eigenem Lieferschein und eine
+Auswertung von Schwund und Ausschuss je Kunde. Nicht verbrauchte Teile buchen Sie bis dahin mit
+einer Abgabe aus.
+
+![Artikelkarte einer Beistellung, Reiter Stammdaten mit Eigentümer (Kunde) und Lagerführung (Demodaten)](bilder/artikel-beistellung.jpg)
 
 ### Preise mit Material- und Lohnanteil
 
@@ -1846,6 +1884,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.6.0** – Kapitel 7: neue Artikelart „Beistellung“ mit Eigentümer (Kunde) und
+  Lagerführung, neuer Abschnitt „Beistellung für die Lohnfertigung“ mit Bild.
 - **Version 0.5.1** – Kapitel 18: Der Rechnungsentwurf rechnet während der Eingabe, Gegenkonto und
   Kostenstelle zeigen den Vorschlag; Kapitel 21: Einheiten & Gruppen in Reitern, Bezeichnungen mit
   „Ändern“ korrigieren, neues Bild.

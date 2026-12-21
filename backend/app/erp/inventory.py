@@ -592,6 +592,9 @@ def request_recount(db: Session, user: User, inv: ErpInventory, line_ids: list[u
 def unit_value(db: Session, item: ErpItem, day: date) -> tuple[Decimal | None, str | None]:
     """Hinweiswert je Einheit: Preis der letzten eingegangenen Bestellung bis zum Stichtag,
     sonst der am Stichtag gültige Einkaufspreis. Keine Bilanzbewertung."""
+    if item.item_type == "supplied":
+        # Beistellung (0.6.0, Nr. 64): Eigentum des Kunden, kein Wert im eigenen Bestand
+        return Decimal(0), "Kundeneigentum"
     stmt = (
         select(ErpPurchaseOrderLine)
         .join(ErpPurchaseOrder, ErpPurchaseOrder.id == ErpPurchaseOrderLine.order_id)

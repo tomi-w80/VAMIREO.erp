@@ -716,6 +716,9 @@ def price_draft_line(db: Session, partner_id: uuid.UUID, raw: DraftLineIn, day: 
     Zuordnung zum Lieferanten sind erlaubt, brauchen aber einen Preis von Hand."""
     item = db.get(ErpItem, raw.item_id)
     line = DraftLine(item=item, quantity=raw.quantity)
+    if item.item_type == "supplied":
+        # Beistellung (0.6.0, Nr. 64): kommt vom Kunden, wird nicht bestellt
+        line.problems.append("Eine Beistellung stellt der Kunde bei; sie wird nicht bestellt.")
     if item.passive_on(day):
         line.problems.append("Der Artikel ist passiv.")
     rate = db.get(ErpTaxRate, item.tax_rate_id) if item.tax_rate_id else None

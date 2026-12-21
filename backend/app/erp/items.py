@@ -12,6 +12,7 @@ from app.erp.models import (
     ErpBatchType,
     ErpItem,
     ErpItemGroup,
+    ErpItemPrice,
     ErpPartner,
     ErpPriceGroup,
     ErpStockBalance,
@@ -27,6 +28,7 @@ TYPE_LABELS: dict[str, str] = {
     "purchased": "Einkaufsteil",
     "consumable": "Verbrauchsmaterial",
     "service": "Dienstleistung",
+    "supplied": "Beistellung",
 }
 ITEM_FIELDS = (
     "item_number",
@@ -40,6 +42,7 @@ ITEM_FIELDS = (
     "group_id",
     "work_group_id",
     "stock_managed",
+    "owner_partner_id",
     "lot_managed",
     "batch_type_id",
     "batch_numbering",
@@ -129,6 +132,15 @@ def check_item(db: Session, values: dict[str, Any], item: ErpItem | None) -> Non
         if taken:
             raise ItemError(f"Barcode ist bereits Artikel „{taken}“ zugeordnet.", conflict=True)
 
+    _check_owner(db, merged, item)
+    managed = merged.get("stock_managed")
+    if (
+        item is not None
+        and managed is not None
+        and managed != item.stock_managed
+        and _has_stock(db, item)
+    ):
+        raise ItemError("Die Lagerführung lässt sich erst ändern, wenn kein Bestand mehr da ist.")
     _check_batch_fields(db, merged, item)
 
     low, high = merged.get("min_stock"), merged.get("target_stock")
@@ -137,6 +149,48 @@ def check_item(db: Session, values: dict[str, Any], item: ErpItem | None) -> Non
             raise ItemError(f"{label} darf nicht negativ sein.")
     if low is not None and high is not None and high < low:
         raise ItemError("Der Zielbestand darf nicht kleiner als der Mindestbestand sein.")
+
+
+def _check_owner(db: Session, merged: dict[str, Any], item: ErpItem | None) -> None:
+    """Beistellung (0.6.0, Nr. 64): gehört genau einem Kunden; Wechsel nur ohne Bestand."""
+    supplied = merged.get("item_type") == "supplied"
+    owner_id = merged.get("owner_partner_id")
+    if not supplied:
+        if owner_id is not None:
+            raise ItemError("Einen Eigentümer hat nur eine Beistellung.")
+        if item is not None and item.item_type == "supplied" and _has_stock(db, item):
+            raise ItemError("Die Artikelart lässt sich erst ändern, wenn kein Bestand mehr da ist.")
+        return
+    if owner_id is None:
+        raise ItemError("Bei einer Beistellung bitte den Kunden wählen, dem die Teile gehören.")
+    if item is not None and item.item_type == "supplied" and item.owner_partner_id == owner_id:
+        return
+    owner = db.get(ErpPartner, owner_id)
+    if owner is None or not owner.is_customer:
+        raise ItemError("Der Eigentümer einer Beistellung muss ein Kunde sein.")
+    if not owner.is_active:
+        raise ItemError("Der Kunde ist deaktiviert.")
+    if item is not None and _has_stock(db, item):
+        raise ItemError(
+            "Eigentümer und Artikelart lassen sich erst ändern, wenn kein Bestand mehr da ist."
+        )
+    if item is not None and item.item_type != "supplied":
+        has_price = db.execute(
+            select(ErpItemPrice.id).where(ErpItemPrice.item_id == item.id).limit(1)
+        ).first()
+        if has_price:
+            raise ItemError("Eine Beistellung hat keine Preise – bitte zuerst die Preise löschen.")
+
+
+def _has_stock(db: Session, item: ErpItem) -> bool:
+    return (
+        db.execute(
+            select(ErpStockBalance.item_id)
+            .where(ErpStockBalance.item_id == item.id, ErpStockBalance.quantity != 0)
+            .limit(1)
+        ).first()
+        is not None
+    )
 
 
 def _check_batch_fields(db: Session, merged: dict[str, Any], item: ErpItem | None) -> None:
@@ -192,6 +246,8 @@ def normalize(values: dict[str, Any], today: date) -> dict[str, Any]:
     out = dict(values)
     if out.get("item_type") == "service":
         out["stock_managed"] = False
+    if "item_type" in out and out["item_type"] != "supplied":
+        out["owner_partner_id"] = None
     if out.get("is_passive") is True and not out.get("passive_since"):
         out["passive_since"] = today
     if out.get("is_passive") is False:
@@ -226,7 +282,13 @@ def check_price(
     partner_id: uuid.UUID | None,
     valid_from: date,
     valid_until: date | None,
+    item_type: str | None = None,
 ) -> None:
+    if item_type == "supplied":
+        raise ItemError(
+            "Eine Beistellung gehört dem Kunden und hat keine Preise; "
+            "den Preis bekommt der Artikel, der verkauft wird."
+        )
     if price_group_id is not None:
         group = db.get(ErpPriceGroup, price_group_id)
         if group is None or not group.is_active:

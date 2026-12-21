@@ -521,6 +521,30 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
     book(leo, "initial", label, bins["ROH/B-01"], 900)
     book(leo, "initial", box, bins["ROH/B-01"], 12)
 
+    # Beistellung (0.6.0, Nr. 64): Kartons des Weltladens für die Lohnfertigung
+    supplied = item(
+        "900010",
+        "Präsentkarton mit Logo",
+        "supplied",
+        "Stk",
+        name2="Beistellung Weltladen",
+        owner_partner_id=shop["id"],
+    )
+    supply_reason = next(
+        r["id"]
+        for r in call(leo, "GET", f"{API}/stock/reasons")
+        if r["name"] == "Zugang Beistellung"
+    )
+    book(
+        leo,
+        "receipt",
+        supplied,
+        bins["ROH/B-01"],
+        40,
+        reason_id=supply_reason,
+        reference="LS-WL-1207",
+    )
+
     # ------------------------------------------------------------ Rösten und Abfüllen
     machines = [
         call(erik, "POST", f"{API}/machines", json={"name": name, "capacity_kg": cap})

@@ -652,7 +652,12 @@ function BomEditor({
 
 // ------------------------------------------------------------------ Bedarf
 
-const ACTIONS: Record<string, string> = { buy: "beschaffen", make: "fertigen", none: "ausreichend" };
+const ACTIONS: Record<string, string> = {
+  buy: "beschaffen",
+  make: "fertigen",
+  supply: "vom Kunden beistellen",
+  none: "ausreichend",
+};
 
 /** Anzeige mit höchstens drei Nachkommastellen, aufgerundet – nie zu knapp (E-07). */
 export function fmtNeed(value: string | null): string {

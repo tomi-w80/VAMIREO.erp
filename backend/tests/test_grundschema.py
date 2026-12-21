@@ -49,6 +49,7 @@ NEW_COLUMNS = {
     ("erp_partners", "debtor_account"): ("character varying", 20, "YES", "Nr. 86"),
     ("erp_tax_rates", "datev_bu_key"): ("character varying", 4, "YES", "Nr. 86"),
     ("erp_invoices", "fibu_export_id"): ("uuid", None, "YES", "Nr. 86"),
+    ("erp_items", "owner_partner_id"): ("uuid", None, "YES", "Nr. 64"),
 }
 
 
