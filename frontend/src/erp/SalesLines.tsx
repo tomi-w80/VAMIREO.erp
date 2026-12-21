@@ -153,6 +153,7 @@ export function LinesTable({
   withDelivery = false,
   withFibu = false,
   minDate,
+  partnerId,
 }: {
   editable: boolean;
   /** Eingaben (Entwurf) bzw. aus den gespeicherten Positionen erzeugt */
@@ -168,6 +169,8 @@ export function LinesTable({
   /** Rechnungen (0.3.2, Nr. 84): Gegenkonto und Kostenstelle je Position */
   withFibu?: boolean;
   minDate?: string;
+  /** Kunde: Artikelsuche auch über die Kundenartikelnummer (0.7.0) */
+  partnerId?: string | null;
 }) {
   const setL = (key: string, patch: Partial<LineState>) =>
     onChange((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -273,6 +276,9 @@ export function LinesTable({
                     >
                       {l.item_number}
                     </button>
+                    {c?.customer_item_number && (
+                      <span className="muted"> · Ihre Art.-Nr. {c.customer_item_number}</span>
+                    )}
                     {editable ? (
                       <textarea
                         aria-label={`Beschreibung ${label}`}
@@ -481,7 +487,7 @@ export function LinesTable({
       </div>
       {editable && (
         <div className="add-lines">
-          <ItemPicker id="qe-add" label="Artikel hinzufügen" onPick={addItem} />
+          <ItemPicker id="qe-add" label="Artikel hinzufügen" onPick={addItem} partnerId={partnerId} />
           <div className="button-row">
             <button type="button" onClick={() => addText()}>
               + Freitextzeile

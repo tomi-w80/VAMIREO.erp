@@ -160,24 +160,28 @@ export function ItemPicker({
   onPick,
   only,
   autoFocus,
+  partnerId,
 }: {
   id: string;
   label: string;
   onPick: (item: ItemSummary) => void;
   only?: string[];
   autoFocus?: boolean;
+  /** Kunde des Belegs: Suche auch über seine Kundenartikelnummern (0.7.0, Nr. 88) */
+  partnerId?: string | null;
 }) {
   const [search, setSearch] = useState("");
   const [hits, setHits] = useState<ItemSummary[]>([]);
   useEffect(() => {
     if (!search.trim()) return setHits([]);
     const t = window.setTimeout(() => {
-      api<{ items: ItemSummary[] }>(`${ERP}/items?limit=20&q=${encodeURIComponent(search.trim())}`)
+      const customer = partnerId ? `&partner_id=${encodeURIComponent(partnerId)}` : "";
+      api<{ items: ItemSummary[] }>(`${ERP}/items?limit=20&q=${encodeURIComponent(search.trim())}${customer}`)
         .then((page) => setHits(page.items.filter((i) => !only || only.includes(i.item_type)).slice(0, 8)))
         .catch(() => setHits([]));
     }, 200);
     return () => window.clearTimeout(t);
-  }, [search, only]);
+  }, [search, only, partnerId]);
   const pick = (item: ItemSummary) => {
     onPick(item);
     setSearch("");
@@ -216,7 +220,10 @@ export function ItemPicker({
           {hits.map((h) => (
             <li key={h.id}>
               <button type="button" onClick={() => pick(h)}>
-                <strong>{h.item_number}</strong> {h.name1} <span className="muted">· {ITEM_TYPES[h.item_type]} · {h.unit}</span>
+                <strong>{h.item_number}</strong> {h.name1}{" "}
+                <span className="muted">
+                  {h.customer_item_number ? `· Ihre Nr. ${h.customer_item_number} ` : ""}· {ITEM_TYPES[h.item_type]} · {h.unit}
+                </span>
               </button>
             </li>
           ))}

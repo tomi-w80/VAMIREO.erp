@@ -660,6 +660,7 @@ function QuoteEditor({
             setDirty(true);
           }}
           onOpen={onOpen}
+          partnerId={head?.partner_id}
         />
         <TotalsBlock
           totals={totals}

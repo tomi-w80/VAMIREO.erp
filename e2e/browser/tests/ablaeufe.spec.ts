@@ -144,6 +144,105 @@ test.describe("Verkauf", () => {
   });
 });
 
+test.describe("Verkauf: Lohnfertigung", () => {
+  test.use({ storageState: VERKAUF });
+
+  // Sammellieferschein (0.7.0, Nr. 88): offene Aufträge eines Kunden, höchstens der freie Bestand
+  test("Sammellieferschein über zwei Aufträge, Menge höchstens Bestand", async ({ page, browser }) => {
+    const stamp = `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 10)}`;
+    // Stammdaten und Bestand legt die ERP-Administration an (eigenes Lager, damit Inventurtests
+    // nicht stören): Kunde, Lohnfertigungsartikel mit Kundenpreis, 5 Stück auf Lager
+    const admin = await browser.newContext({ storageState: ERP_ADMIN, baseURL: test.info().project.use.baseURL });
+    const adminCsrf = { "X-CSRF-Token": (await (await admin.request.get("/api/auth/me")).json()).csrf_token };
+    const post = async (path: string, data: unknown) => {
+      const r = await admin.request.post(`/api/erp/v1${path}`, { headers: adminCsrf, data });
+      expect(r.status(), path).toBe(201);
+      return r.json();
+    };
+    const standort = await post("/sites", { name: `Standort L${stamp}` });
+    const lager = await post("/warehouses", { site_id: standort.id, code: `L${stamp}`, name: "Lohnfertigung", kind: "normal" });
+    const einheiten: { id: string; code: string }[] = await (await admin.request.get("/api/erp/v1/units")).json();
+    const steuer: { id: string }[] = await (await admin.request.get("/api/erp/v1/tax-rates")).json();
+    const kunde = await post("/partners", { partner_number: `K${stamp}`, name: "Lohnkunde Muster", is_customer: true });
+    const artikel = await post("/items", {
+      item_number: `LF-${stamp}`,
+      name1: "Montage Gehäuse",
+      item_type: "manufactured",
+      unit_id: (einheiten.find((u) => u.code === "Stk") ?? einheiten[0]).id,
+      tax_rate_id: steuer[0].id,
+    });
+    await post(`/items/${artikel.id}/prices`, {
+      kind: "sale",
+      price: "2.50",
+      partner_id: kunde.id,
+      valid_from: "2026-01-01",
+    });
+    await admin.close();
+    // Anfangsbestand bucht die Lagerleitung
+    const leitung = await browser.newContext({ storageState: LEITUNG, baseURL: test.info().project.use.baseURL });
+    const gebucht = await leitung.request.post("/api/erp/v1/stock/movements", {
+      headers: { "X-CSRF-Token": (await (await leitung.request.get("/api/auth/me")).json()).csrf_token },
+      data: { kind: "initial", item_id: artikel.id, bin_id: lager.bins[0].id, quantity: "5" },
+    });
+    expect(gebucht.status(), await gebucht.text()).toBe(201);
+    await leitung.close();
+
+    // Verkauf: zwei bestätigte Aufträge über 3 und 4 Stück
+    const csrf = { "X-CSRF-Token": (await (await page.request.get("/api/auth/me")).json()).csrf_token };
+    const auftraege: string[] = [];
+    for (const [menge, bestellung] of [
+      ["3", `B-${stamp}-1`],
+      ["4", `B-${stamp}-2`],
+    ]) {
+      const neu = await page.request.post("/api/erp/v1/sales/orders", { headers: csrf, data: { partner_id: kunde.id } });
+      expect(neu.status()).toBe(201);
+      const a = await neu.json();
+      const gespeichert = await page.request.put(`/api/erp/v1/sales/orders/${a.id}`, {
+        headers: csrf,
+        data: {
+          version: a.version,
+          partner_id: a.partner_id,
+          contact_id: a.contact_id,
+          order_date: a.order_date,
+          requested_date: a.requested_date,
+          customer_order_ref: bestellung,
+          delivery_address_id: a.delivery_address_id,
+          price_mode: a.price_mode,
+          header_text: a.header_text,
+          footer_text: a.footer_text,
+          discount_percent: a.discount_percent,
+          discount_amount: a.discount_amount,
+          note: a.note,
+          lines: [{ kind: "item", item_id: artikel.id, quantity: menge }],
+        },
+      });
+      expect(gespeichert.status()).toBe(200);
+      const bestaetigt = await page.request.post(`/api/erp/v1/sales/orders/${a.id}/confirm`, { headers: csrf });
+      expect(bestaetigt.status()).toBe(200);
+      auftraege.push((await bestaetigt.json()).order_number);
+    }
+
+    await page.goto("/");
+    await navigiere(page, "Lieferscheine", "Auftragsbearbeitung");
+    await page.getByRole("button", { name: "+ Sammellieferschein" }).click();
+    const auswahl = page.locator("#nc-partner");
+    const wert = await auswahl.locator("option", { hasText: `K${stamp}` }).getAttribute("value");
+    await auswahl.selectOption(wert!);
+    await expect(page.getByText(`${auftraege[0]} (Ihre Bestellung B-${stamp}-1)`, { exact: false })).toBeVisible();
+    await pruefeBarrierefreiheit(page, "Sammellieferschein anlegen");
+    await page.getByRole("button", { name: "Sammellieferschein anlegen (2 Aufträge)" }).click();
+    await expect(page.getByText(`Sammellieferschein zu Aufträgen ${auftraege.join(", ")}`)).toBeVisible();
+    // Bestand 5: Auftrag 1 bekommt 3, Auftrag 2 noch 2 von 4
+    const mengen = page.getByRole("textbox", { name: /^Menge/ });
+    await expect(mengen).toHaveCount(2);
+    await expect(mengen.nth(0)).toHaveValue("3");
+    await expect(mengen.nth(1)).toHaveValue("2");
+    await pruefeBarrierefreiheit(page, "Sammellieferschein im Entwurf");
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("button", { name: "Entwurf löschen" }).click();
+  });
+});
+
 test.describe("Lagerleitung", () => {
   test.use({ storageState: LEITUNG });
 

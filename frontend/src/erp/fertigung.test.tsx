@@ -213,6 +213,49 @@ describe("Fertigungsaufträge", () => {
     ).toBeInTheDocument();
   });
 
+  it("legt einen Auftrag ohne Stückliste an und zeigt ihn so an (0.7.0)", async () => {
+    const LF = {
+      id: "lf",
+      item_number: "LF-4711",
+      name1: "Montage Gehäuse",
+      name2: null,
+      item_type: "manufactured",
+      unit: "Stk",
+    };
+    const calls = mockApi((url, method) => {
+      if (url.includes("/items?")) return json({ total: 1, items: [LF] });
+      if (url.includes("/production-orders?"))
+        return json({ total: 0, orders: [] });
+      if (method === "POST" && url.endsWith("/production-orders"))
+        return json(order({ id: ID, bom_id: null, bom_version: null }), 201);
+      if (url.includes("/production-orders/"))
+        return json(order({ bom_id: null, bom_version: null, components: [] }));
+      return undefined;
+    });
+    render(<Production me={LEAD} onOpen={() => {}} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "+ Neuer Fertigungsauftrag" }),
+    );
+    fireEvent.change(screen.getByLabelText(/^Artikel/), {
+      target: { value: "LF" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /LF-4711/ }));
+    fireEvent.change(screen.getByLabelText(/Sollmenge/), {
+      target: { value: "5" },
+    });
+    fireEvent.click(screen.getByLabelText("ohne Stückliste fertigen"));
+    expect(
+      screen.getByText(/keine Materialliste; gebucht wird nur die Fertigmeldung/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Auftrag anlegen" }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "POST")).toBe(true),
+    );
+    const post = calls.find((c) => c.method === "POST");
+    expect(post?.body).toMatchObject({ item_id: "lf", without_bom: true });
+    expect(await screen.findByText("ohne Stückliste")).toBeInTheDocument();
+  });
+
   it("Revision sieht keine Aktionen", async () => {
     mockApi((url) =>
       url.includes("/production-orders/")

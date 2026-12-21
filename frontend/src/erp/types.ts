@@ -75,6 +75,8 @@ export type ItemSummary = {
   is_passive: boolean;
   passive_since: string | null;
   passive_now: boolean;
+  /** Kundenartikelnummer des gewählten Kunden (nur Suche mit Kunde, 0.7.0) */
+  customer_item_number?: string | null;
   /** Chargen (0.30.0) */
   lot_managed?: boolean;
   batch_numbering?: "auto" | "manual";
@@ -120,7 +122,16 @@ export type ShareBasis =
   | "material_amount"
   | "labor_amount";
 
+export type CustomerNumber = {
+  id: string;
+  partner_id: string;
+  partner: string;
+  customer_item_number: string;
+};
+
 export type ItemDetail = ItemSummary & {
+  /** Kundenartikelnummern (0.7.0, Nr. 88) */
+  customer_numbers?: CustomerNumber[];
   /** nur nach dem Ändern des Bio-Kennzeichens: Bestand liegt in unpassenden Lagern */
   organic_hint?: string | null;
   unit_id: string;
@@ -822,6 +833,8 @@ export type QuoteLine = {
   description: string;
   item_id: string | null;
   item_number: string | null;
+  /** Kundenartikelnummer (0.7.0, Nr. 88) */
+  customer_item_number?: string | null;
   quantity: string | null;
   unit_code: string | null;
   unit_price: string | null;
@@ -1257,8 +1270,9 @@ export type Shortage = {
 
 export type ProductionDetail = ProductionSummary & {
   version: number;
-  bom_id: string;
-  bom_version: number;
+  /** leer = Fertigungsauftrag ohne Stückliste (0.7.0, Nr. 88) */
+  bom_id: string | null;
+  bom_version: number | null;
   scrap_quantity: string;
   lot_managed: boolean;
   target_bin_id: string | null;
@@ -1389,6 +1403,8 @@ export type MakeProposal = {
   order_id: string | null;
   order_number: string | null;
   can_release: boolean;
+  /** keine freigegebene Stückliste: Freigabe legt einen Auftrag ohne Stückliste an (0.7.0) */
+  without_bom?: boolean;
 };
 
 /** Verknüpfter Fertigungsauftrag (übergeordnet oder Unterstufe) */
@@ -1474,9 +1490,24 @@ export type DeliverySummary = {
   partner: string;
   sales_order_id: string | null;
   order_number: string | null;
+  /** Sammellieferschein (0.7.0, Nr. 88) und Aufträge seiner Positionen */
+  collective?: boolean;
+  order_numbers?: string[];
   delivery_date: string;
   customer_order_ref: string | null;
   posted_at: string | null;
+};
+
+export type CollectiveGroup = {
+  delivery_address_id: string | null;
+  delivery_address: string | null;
+  orders: {
+    id: string;
+    order_number: string;
+    order_date: string;
+    customer_order_ref: string | null;
+    open_lines: number;
+  }[];
 };
 
 export type DeliveryPick = {
@@ -1499,6 +1530,7 @@ export type DeliveryLine = {
   kind: "item" | "text";
   item_id: string | null;
   item_number: string | null;
+  customer_item_number?: string | null;
   description: string;
   quantity: string | null;
   unit_code: string | null;
@@ -1513,6 +1545,8 @@ export type DeliveryLine = {
 
 export type DeliveryOrderLine = {
   line_key: string;
+  /** nur Sammellieferschein */
+  order_number?: string | null;
   position: number;
   item_id: string;
   item_number: string | null;

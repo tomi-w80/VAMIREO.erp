@@ -349,6 +349,9 @@ function ProposalRows({
               Freigeben
             </button>
           )}
+          {p.status === "open" && p.without_bom && (
+            <span className="field-hint"> ohne Stückliste</span>
+          )}
           {p.status === "released" && p.order_id && (
             <button
               type="button"
