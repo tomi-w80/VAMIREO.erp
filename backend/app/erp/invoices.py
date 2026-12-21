@@ -301,6 +301,7 @@ def calculate(db: Session, inv: ErpInvoice, rows: list[ErpInvoiceLine]) -> Calc:
                 description=r.description,
                 item_id=r.item_id,
                 item_number=r.item_number,
+                customer_item_number=r.customer_item_number,
                 quantity=r.quantity,
                 unit_id=r.unit_id,
                 unit_code=r.unit_code,
@@ -330,6 +331,9 @@ def calculate(db: Session, inv: ErpInvoice, rows: list[ErpInvoiceLine]) -> Calc:
     for line, row in zip(result.lines, rows, strict=True):
         if row.price_fixed and row.price_source and line.unit_price is not None:
             line.price_source = row.price_source
+        # Entwurf: Kundenartikelnummer aus dem Artikel; beim Ausgeben festgeschrieben (Nr. 88)
+        if row.kind == "item" and row.customer_item_number != line.customer_item_number:
+            row.customer_item_number = line.customer_item_number
     amount = labor_total(result, [r.labor_percent for r in rows])
     calc = Calc(
         result,
@@ -683,6 +687,7 @@ def _copy_line(row: ErpInvoiceLine, invoice_id: uuid.UUID, position: int) -> Erp
         kind=row.kind,
         item_id=row.item_id,
         item_number=row.item_number,
+        customer_item_number=row.customer_item_number,
         description=row.description,
         quantity=row.quantity,
         unit_id=row.unit_id,
@@ -1333,6 +1338,7 @@ def render(db: Session, inv: ErpInvoice) -> bytes:
                 kind=line.kind,
                 description=line.description,
                 item_number=line.item_number,
+                customer_item_number=line.customer_item_number,
                 quantity=line.quantity,
                 unit=line.unit_code,
                 unit_price=line.unit_price,

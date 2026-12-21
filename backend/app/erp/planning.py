@@ -414,7 +414,7 @@ def sync(db: Session) -> dict[str, int]:
     for item_id, plan in plans.items():
         if plan.kind == "buy":
             _sync_one(db, ErpPurchaseProposal, purchase_open.get(item_id), plan, now, stats)
-        elif plan.bom is not None:
+        else:
             _sync_one(db, ErpProductionProposal, production_open.get(item_id), plan, now, stats)
     # Vorschläge für Artikel, die nicht mehr geplant werden (z. B. nicht mehr lagergeführt)
     for table, open_rows in (
@@ -425,7 +425,7 @@ def sync(db: Session) -> dict[str, int]:
             plan = plans.get(item_id)
             planned_here = plan is not None and (
                 (table is ErpPurchaseProposal and plan.kind == "buy")
-                or (table is ErpProductionProposal and plan.bom is not None)
+                or (table is ErpProductionProposal and plan.kind == "make")
             )
             if not planned_here:
                 _close(db, proposal, now, stats)

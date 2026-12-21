@@ -478,7 +478,7 @@ class ProductionOrderData:
     due_date: date | None
     target_bin: str | None
     material_warehouse: str | None
-    bom_version: int
+    bom_version: int | None
     lot_managed: bool
     note: str | None
     parent: str | None
@@ -542,7 +542,7 @@ def render_production_order(order: ProductionOrderData, ctx: ReportContext) -> b
         ("Fertigware nach", order.target_bin or "–"),
         ("Materiallager", order.material_warehouse or "alle Lager"),
         ("Arbeitsgruppe", order.work_group or "–"),
-        ("Stückliste", f"Version {order.bom_version}"),
+        ("Stückliste", f"Version {order.bom_version}" if order.bom_version else "ohne Stückliste"),
     ]
     if order.parent:
         facts.append(("Für Auftrag", order.parent))

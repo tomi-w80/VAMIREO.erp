@@ -177,6 +177,8 @@ class Line:
     per_quantity: Decimal
     net: Decimal
     allowance: Decimal
+    #: Artikelkennung des Käufers (BT-156) – Kundenartikelnummer (0.7.0, Nr. 88)
+    buyer_item_number: str | None = None
 
 
 @dataclass
@@ -228,6 +230,7 @@ def amounts(result: S.Result, price_mode: str, units: dict) -> Amounts:
                 position=line.position,
                 description=line.description,
                 item_number=line.item_number,
+                buyer_item_number=line.customer_item_number,
                 quantity=line.quantity,
                 unit=units.get(line.unit_id) or FALLBACK_UNIT,
                 rate=line.tax_rate,
@@ -364,6 +367,8 @@ def _lines(doc: Document, ctx: Context, values: Amounts) -> None:
         li.document.line_id = str(line.position)
         if line.item_number:
             li.product.seller_assigned_id = line.item_number
+        if line.buyer_item_number:
+            li.product.buyer_assigned_id = line.buyer_item_number
         name, _, rest = line.description.partition("\n")
         li.product.name = name.strip() or line.item_number or f"Position {line.position}"
         if rest.strip():

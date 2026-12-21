@@ -251,6 +251,8 @@ class LineOut:
     description: str
     item_id: uuid.UUID | None = None
     item_number: str | None = None
+    #: Kundenartikelnummer (0.7.0, Nr. 88)
+    customer_item_number: str | None = None
     quantity: Decimal | None = None
     unit_id: uuid.UUID | None = None
     unit_code: str | None = None
@@ -322,6 +324,9 @@ def calculate(  # noqa: C901, PLR0912, PLR0913
     """Positionen ergänzen (Artikeldaten, Preis, Steuersatz) und Summen berechnen."""
     out: list[LineOut] = []
     rates = {r.id: r for r in db.execute(select(ErpTaxRate)).scalars()}
+    from app.erp import items as IT  # noqa: PLC0415 – items importiert sales nicht
+
+    numbers = IT.customer_numbers(db, partner.id, {r.item_id for r in lines if r.item_id})
     units = dict(db.execute(select(ErpUnit.id, ErpUnit.code)).all())
     for position, raw in enumerate(lines, start=1):
         line = LineOut(
@@ -337,6 +342,7 @@ def calculate(  # noqa: C901, PLR0912, PLR0913
             line.problems.append("Artikel nicht gefunden.")
             continue
         line.item_id, line.item_number = item.id, item.item_number
+        line.customer_item_number = numbers.get(item.id)
         line.unit_id, line.unit_code = item.unit_id, units.get(item.unit_id)
         if item.item_type == "supplied":
             # Beistellung (0.6.0, Nr. 64): gehört dem Kunden, verkauft wird das Erzeugnis

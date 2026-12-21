@@ -142,6 +142,8 @@ class LineOut(BaseModel):
     description: str
     item_id: uuid.UUID | None
     item_number: str | None
+    #: Kundenartikelnummer (0.7.0, Nr. 88)
+    customer_item_number: str | None = None
     quantity: Num | None
     unit_code: str | None
     unit_price: Num | None
@@ -378,6 +380,7 @@ def _lines_out(db: Session, rows: list[ErpInvoiceLine], calc: I.Calc) -> list[Li
                 description=line.description or row.description,
                 item_id=row.item_id,
                 item_number=line.item_number or row.item_number,
+                customer_item_number=line.customer_item_number,
                 quantity=row.quantity,
                 unit_code=line.unit_code or row.unit_code,
                 unit_price=line.unit_price,

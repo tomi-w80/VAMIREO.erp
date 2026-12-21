@@ -287,6 +287,8 @@ class LineOut(BaseModel):
     description: str
     item_id: uuid.UUID | None
     item_number: str | None
+    #: Kundenartikelnummer (0.7.0, Nr. 88)
+    customer_item_number: str | None = None
     quantity: Num | None
     unit_code: str | None
     unit_price: Num | None
@@ -476,6 +478,7 @@ def _line_out(line: S.LineOut, row_id: uuid.UUID | None = None) -> LineOut:
         description=line.description,
         item_id=line.item_id,
         item_number=line.item_number,
+        customer_item_number=line.customer_item_number,
         quantity=line.quantity,
         unit_code=line.unit_code,
         unit_price=line.unit_price,
@@ -499,6 +502,7 @@ def _stored_lines(rows: list[ErpQuoteLine]) -> list[LineOut]:
             description=r.description,
             item_id=r.item_id,
             item_number=r.item_number,
+            customer_item_number=r.customer_item_number,
             quantity=r.quantity,
             unit_code=r.unit_code,
             unit_price=r.unit_price,
@@ -806,6 +810,7 @@ def update_quote(
                 kind=line.kind,
                 item_id=line.item_id,
                 item_number=line.item_number,
+                customer_item_number=line.customer_item_number,
                 description=line.description or "",
                 quantity=line.quantity if line.kind == "item" else None,
                 unit_id=line.unit_id,
@@ -1051,6 +1056,7 @@ def _quote_pdf(db: Session, user: User, quote: ErpQuote) -> bytes:
                 kind=line.kind,
                 description=line.description,
                 item_number=line.item_number,
+                customer_item_number=line.customer_item_number,
                 quantity=line.quantity,
                 unit=line.unit_code,
                 unit_price=line.unit_price,

@@ -144,6 +144,8 @@ class LineOut(BaseModel):
     kind: str
     item_id: uuid.UUID | None
     item_number: str | None
+    #: Kundenartikelnummer (0.7.0, Nr. 88)
+    customer_item_number: str | None = None
     description: str
     quantity: Num | None
     unit_code: str | None
@@ -363,6 +365,7 @@ def _detail(db: Session, user: User, note: ErpDeliveryNote) -> DeliveryDetail:  
                 kind=row.kind,
                 item_id=row.item_id,
                 item_number=row.item_number,
+                customer_item_number=row.customer_item_number,
                 description=row.description,
                 quantity=row.quantity,
                 unit_code=row.unit_code,
@@ -789,6 +792,7 @@ def _pdf(db: Session, user: User, note: ErpDeliveryNote, packing: bool) -> bytes
                 kind=line.kind,
                 description=line.description,
                 item_number=line.item_number,
+                customer_item_number=line.customer_item_number,
                 quantity=line.quantity,
                 unit=line.unit_code,
                 note="\n".join(notes) or None,

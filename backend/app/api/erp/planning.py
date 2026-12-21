@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app import audit
 from app.api.erp.common import Num, conflict, not_found
 from app.auth.deps import DbSession
+from app.erp import bom as BOM
 from app.erp import planning as PL
 from app.erp import production as PR
 from app.erp import purchase
@@ -69,6 +70,8 @@ class ProposalOut(BaseModel):
     released_at: datetime | None
     order_id: uuid.UUID | None = None
     order_number: str | None = None
+    #: keine freigegebene Stückliste: die Freigabe legt einen Auftrag ohne Stückliste an (Nr. 88)
+    without_bom: bool = False
     can_release: bool
 
 
@@ -137,6 +140,7 @@ def _out(
         released_at=row.released_at,
         order_id=order.id if order else None,
         order_number=order.order_number if order else None,
+        without_bom=row.status == "open" and BOM.released_bom(db, item.id) is None,
         can_release=row.status == "open" and not issues and "erp.production.manage" in perms,
     )
 

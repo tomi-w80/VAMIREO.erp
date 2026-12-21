@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app import audit
 from app.erp import batches as B
 from app.erp import forms as F
+from app.erp import items as IT
 from app.erp import production as PR
 from app.erp import sales as S
 from app.erp import stock as core
@@ -473,6 +474,7 @@ def create_from_order(
             kind="item",
             item_id=item.id,
             item_number=item.item_number,
+            customer_item_number=row.customer_item_number,
             description=row.description or _item_name(item),
             quantity=state.open,
             unit_id=item.unit_id,
@@ -659,6 +661,11 @@ def update(
             unit_code=_unit_code(db, item.unit_id),
             order_line_key=state.line.line_key if state else None,
             order_position=state.line.position if state else None,
+            customer_item_number=(
+                state.line.customer_item_number
+                if state
+                else IT.customer_numbers(db, note.partner_id, {item.id}).get(item.id)
+            ),
         )
         db.add(line)
         db.flush()
