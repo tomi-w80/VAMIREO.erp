@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.7.1 |
-| Stand | Branch `claude/erp-0.7.1` |
+| Stand | Branch `claude/erp-0.7.1`, Commit `3966e40` |
 | Datum | 21.12.2026 |
-| CI-Lauf | läuft erst mit dem Pull Request |
+| CI-Lauf | [Lauf 50840202049](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/50840202049) – alle 9 Jobs grün (backend, frontend, e2e, images, compose, probelauf, trivy, skripte, handbuch-hinweis) |
 | Geprüft von | Claude Code (lokal) |
 
 Unbenutzte Artikel löschen (ART-005), Häkchen „Lagerführung“ bei allen Artikelarten außer
@@ -32,6 +32,7 @@ Dienstleistung, klarere Meldung im Fertigungsauftrag. Keine Migration.
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu `artikel-loeschen.test.tsx` (Häkchen bei Fertigungsteil, nicht bei Dienstleistung; Wechsel von Beistellung schaltet ein; Löschen mit Rückfrage, ohne Bestätigung nichts, Meldung bei Verwendung, ohne Recht kein Knopf) | 323 / 0 / 0 |
 | Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: unbenutzten Artikel anlegen und wieder löschen | 125 / 0 / 0 |
+| CI (PostgreSQL 17, SQLite, Frontend, Browser) | GitHub Actions | bestanden; Backend SQLite 957 / 16 / 0, PostgreSQL 17 970 / 3 / 0 (auch der Schemavergleich), Frontend 323 / 0 / 0, Browser 125 / 0 / 0; Docker-Images, Compose, Probelauf, Trivy und ShellCheck bestanden | – |
 | Handbuchbilder | `tools/handbuch-bilder.cjs` | Artikelkarte (Bio-Rohkaffee, Beistellung) neu aufgenommen; angesehen, nur Demodaten | – |
 
 ### Bekannte Abweichungen und offene Punkte
