@@ -31,6 +31,8 @@ export type InventorySummary = {
   warehouses: Ref[];
   groups: Ref[];
   threshold_percent: string | null;
+  /** Einstellung „Kommentar Pflicht“ (0.8.1); sonst ist der Kommentar freiwillig */
+  comment_required: boolean;
   lines_total: number;
   lines_counted: number;
   lines_found: number;
@@ -75,6 +77,8 @@ export type InventoryLine = {
   counted_at: string | null;
   counted_by_me: boolean;
   comment: string | null;
+  /** Abweichung ab der Schwelle (markiert) */
+  notable: boolean;
   comment_required: boolean;
   recount: boolean;
   is_found: boolean;
@@ -391,8 +395,11 @@ function InventoryDetail({ me, id, onBack }: { me: Me; id: string; onBack: () =>
         )}
         {inv.threshold_percent !== null && inv.kind !== "initial" && (
           <>
-            <dt>Kommentar Pflicht</dt>
-            <dd>ab {fmtNum(inv.threshold_percent)} % Abweichung (bei Buchbestand 0 jede Abweichung)</dd>
+            <dt>Auffällige Abweichung</dt>
+            <dd>
+              ab {fmtNum(inv.threshold_percent)} % (bei Buchbestand 0 jede Abweichung) · Kommentar{" "}
+              {inv.comment_required ? "Pflicht" : "freiwillig"}
+            </dd>
           </>
         )}
         {inv.booked_at && (
@@ -872,7 +879,8 @@ function FoundForm({
       <label htmlFor="if-qty">Gezählte Menge{item ? ` (${item.unit})` : ""}</label>
       <input id="if-qty" inputMode="decimal" required value={qty} onChange={(e) => setQty(e.target.value)} />
       <label htmlFor="if-cmt">
-        Kommentar <span className="field-hint">bei Abweichungen Pflicht</span>
+        Kommentar{" "}
+        <span className="field-hint">{inv.comment_required ? "bei auffälligen Abweichungen Pflicht" : "freiwillig"}</span>
       </label>
       <input id="if-cmt" maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
       {save.feedback}
@@ -993,6 +1001,7 @@ function Differences({
                   <td>
                     {r.comment ?? ""}
                     {r.comment_required && !r.comment && <span className="error"> Kommentar fehlt</span>}
+                    {r.notable && !r.comment_required && !r.comment && <span className="field-hint"> auffällig</span>}
                   </td>
                 </tr>
               ))}
@@ -1024,12 +1033,18 @@ function Differences({
 
 // =================================================================== Einstellungen
 
+type InventorySettingsData = { threshold_percent: string; comment_required: boolean };
+
 export function InventorySettings() {
   const [value, setValue] = useState<string | null>(null);
+  const [required, setRequired] = useState(false);
   const save = useSubmit();
   useEffect(() => {
-    api<{ threshold_percent: string }>(`${INVENTORIES}/settings`)
-      .then((s) => setValue(numInput(s.threshold_percent)))
+    api<InventorySettingsData>(`${INVENTORIES}/settings`)
+      .then((s) => {
+        setValue(numInput(s.threshold_percent));
+        setRequired(Boolean(s.comment_required));
+      })
       .catch(() => setValue(""));
   }, []);
   return (
@@ -1039,19 +1054,20 @@ export function InventorySettings() {
         onSubmit={(e) => {
           e.preventDefault();
           void save.run(async () => {
-            const s = await api<{ threshold_percent: string }>(`${INVENTORIES}/settings`, {
+            const s = await api<InventorySettingsData>(`${INVENTORIES}/settings`, {
               method: "PUT",
-              body: { threshold_percent: toNum(value ?? "") },
+              body: { threshold_percent: toNum(value ?? ""), comment_required: required },
             });
             setValue(numInput(s.threshold_percent));
+            setRequired(Boolean(s.comment_required));
           }, "Gespeichert.");
         }}
       >
         <label htmlFor="is-threshold">
-          Kommentar Pflicht ab Abweichung (%){" "}
+          Auffällige Abweichung ab (%){" "}
           <span className="field-hint">
-            gilt für Inventuren, deren Zählung danach startet; bei Buchbestand 0 ist jede Abweichung zu
-            kommentieren
+            markiert in der Prüfung; gilt für Inventuren, deren Zählung danach startet; bei Buchbestand 0
+            ist jede Abweichung auffällig
           </span>
         </label>
         <input
@@ -1061,6 +1077,11 @@ export function InventorySettings() {
           value={value ?? ""}
           onChange={(e) => setValue(e.target.value)}
         />
+        <label className="checkbox" htmlFor="is-comment">
+          <input id="is-comment" type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} />
+          Kommentar bei auffälligen Abweichungen verlangen{" "}
+          <span className="field-hint">sonst freiwillig; gilt sofort, auch für laufende Inventuren</span>
+        </label>
         {save.feedback}
         <div className="button-row">
           <button type="submit" className="primary" disabled={save.busy || value === null}>

@@ -9,6 +9,38 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 0.8.1
+
+| | |
+|---|---|
+| Version | 0.8.1 |
+| Stand | Branch `claude/erp-0.8.1` |
+| Datum | 22.12.2026 |
+| CI-Lauf | läuft erst mit dem Pull Request |
+| Geprüft von | Claude Code (lokal) |
+
+Inventur: Kommentar bei Abweichungen freiwillig, auffällige Abweichungen ab der Schwelle markiert;
+Kommentarpflicht als Schalter in der Inventurschwelle (Nr. 85 d, geändert). Keine Migration.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Inventur-Tests (SQLite) | `pytest tests/test_erp_inventur.py` | bestanden; neu: Kommentar ohne Einstellung freiwillig, Abweichung nur markiert (nur sichtbar mit Buchbestand), Übergabe und Buchung ohne Kommentar; Pflicht eingeschaltet lehnt die Übergabe ab; Ausschalten wirkt sofort auf eine laufende Inventur; Einstellung ohne Recht 403, ohne Angabe bleibt die Pflicht unverändert | 22 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | beim Anlegen des Pull Requests noch nicht abgeschlossen; Ergebnis wird nachgetragen | – |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | beim Anlegen des Pull Requests noch nicht abgeschlossen; Ergebnis wird nachgetragen | – |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; `inventur.test.tsx`: Einstellung mit Schalter, Prüfung zeigt „auffällig“ ohne Pflicht und „Kommentar fehlt“ mit Pflicht | 328 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden | 126 / 0 / 0 |
+| Handbuchbilder | `tools/handbuch-bilder.cjs` | Inventur in der Zählung und gebuchte Inventur neu aufgenommen; angesehen, nur Demodaten | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Weiter offen: B5, B6, B8; M13 (Probeimport der DATEV-Datei, erst im Januar möglich), Nr. 80,
+  Nr. 81, der Deadlock-Fehler bei gleichzeitiger Freigabe eines Bestellvorschlags.
+
+---
+
 ## Version 0.8.0
 
 | | |

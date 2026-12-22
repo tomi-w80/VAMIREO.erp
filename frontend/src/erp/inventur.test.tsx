@@ -49,6 +49,7 @@ const inv = (over: Partial<InventorySummary> = {}): InventorySummary => ({
   warehouses: [{ id: "w1", code: "ROH", name: "Rohwarenlager" }],
   groups: [],
   threshold_percent: "5",
+  comment_required: false,
   lines_total: 1,
   lines_counted: 0,
   lines_found: 0,
@@ -94,6 +95,7 @@ const line = (over: Partial<InventoryLine> = {}): InventoryLine => ({
   counted_at: null,
   counted_by_me: false,
   comment: null,
+  notable: false,
   comment_required: false,
   recount: false,
   is_found: false,
@@ -150,6 +152,31 @@ describe("Inventur (Nr. 85)", () => {
     await waitFor(() => expect(calls.find((c) => c.url.endsWith("/recount"))?.body).toEqual({ line_ids: ["l1"] }));
   });
 
+  it("Prüfung: auffällige Abweichung ohne Kommentar ist nur markiert, mit Pflicht fehlt er", async () => {
+    const review = inv({ status: "review", status_label: "Zur Prüfung", may_release: true, lines_diff: 1 });
+    const diff = line({ book_qty: "137", counted_qty: "120", difference: "-17", notable: true });
+    mockApi((url) => {
+      if (url.includes(`/inventories/${ID}/lines`)) return json([diff]);
+      if (url.endsWith(`/inventories/${ID}`)) return json(review);
+      return json([]);
+    });
+    const perms = ["erp.stock.read", "erp.inventory.count", "erp.inventory.release"];
+    const { unmount } = render(<Inventories me={me(perms)} initial={ID} />);
+    expect(await screen.findByText(/auffällig/)).toBeInTheDocument();
+    expect(screen.queryByText(/Kommentar fehlt/)).toBeNull();
+    expect(screen.getByText(/Kommentar freiwillig/)).toBeInTheDocument();
+    unmount();
+    vi.restoreAllMocks();
+    mockApi((url) => {
+      if (url.includes(`/inventories/${ID}/lines`)) return json([{ ...diff, comment_required: true }]);
+      if (url.endsWith(`/inventories/${ID}`)) return json({ ...review, comment_required: true });
+      return json([]);
+    });
+    render(<Inventories me={me(perms)} initial={ID} />);
+    expect(await screen.findByText(/Kommentar fehlt/)).toBeInTheDocument();
+    expect(screen.getByText(/Kommentar Pflicht/)).toBeInTheDocument();
+  });
+
   it("gebuchte Inventur bietet Bericht als PDF und CSV", async () => {
     mockApi((url) => {
       if (url.includes(`/inventories/${ID}/lines`)) return json([line({ book_qty: "137", counted_qty: "133", difference: "-4", unit_value: "8.5" })]);
@@ -196,15 +223,21 @@ describe("Inventur (Nr. 85)", () => {
     expect(screen.queryByRole("button", { name: "Neue Inventur" })).toBeNull();
   });
 
-  it("Einstellung: Schwelle für den Pflichtkommentar", async () => {
+  it("Einstellung: Schwelle und Kommentar freiwillig oder Pflicht", async () => {
     const calls = mockApi((_url, method, body) =>
-      method === "PUT" ? json(body) : json({ threshold_percent: "5" }),
+      method === "PUT" ? json(body) : json({ threshold_percent: "5", comment_required: false }),
     );
     render(<InventorySettings />);
-    const input = await screen.findByLabelText(/Kommentar Pflicht ab Abweichung/);
+    const input = await screen.findByLabelText(/Auffällige Abweichung ab/);
     await waitFor(() => expect(input).toHaveValue("5"));
+    const box = screen.getByRole("checkbox", { name: /Kommentar bei auffälligen Abweichungen verlangen/ });
+    expect(box).not.toBeChecked();
     fireEvent.change(input, { target: { value: "7,5" } });
+    fireEvent.click(box);
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
-    await waitFor(() => expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ threshold_percent: "7.5" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ threshold_percent: "7.5", comment_required: true }),
+    );
+    await waitFor(() => expect(box).toBeChecked());
   });
 });

@@ -55,6 +55,8 @@ def _fail(err: core.InventoryError) -> HTTPException:
 
 class Settings(BaseModel):
     threshold_percent: Num = Field(ge=0, le=100)
+    #: Kommentar bei auffälligen Abweichungen Pflicht (0.8.1); fehlt er beim Ändern, bleibt er
+    comment_required: bool | None = None
 
 
 class HeaderIn(BaseModel):
@@ -87,6 +89,8 @@ class InventoryOut(BaseModel):
     warehouses: list[Ref]
     groups: list[Ref]
     threshold_percent: Num | None
+    #: Einstellung „Kommentar Pflicht“ – gilt sofort, auch für laufende Inventuren
+    comment_required: bool
     lines_total: int
     lines_counted: int
     lines_found: int
@@ -135,6 +139,8 @@ class LineOut(BaseModel):
     counted_at: datetime | None
     counted_by_me: bool
     comment: str | None
+    #: Abweichung ab der Schwelle (markiert); nur für Personen, die den Buchbestand sehen
+    notable: bool
     comment_required: bool
     recount: bool
     is_found: bool
@@ -232,6 +238,7 @@ def _out(db: Session, user: User, inv: ErpInventory) -> InventoryOut:
         ],
         groups=[Ref(id=g.id, name=g.name) for g in sorted(groups, key=lambda g: g.name)],
         threshold_percent=inv.threshold_percent,
+        comment_required=core.comment_mandatory(db),
         lines_total=len(lines),
         lines_counted=sum(1 for ln in lines if ln.counted_qty is not None),
         lines_found=sum(1 for ln in lines if ln.is_found),
@@ -283,7 +290,10 @@ def _line_out(db: Session, user: User, inv: ErpInventory, ln: ErpInventoryLine) 
         counted_at=ln.counted_at,
         counted_by_me=ln.counted_by == user.id,
         comment=ln.comment,
-        comment_required=core.comment_required(inv, ln) if sees else False,
+        notable=core.notable(inv, ln) if sees else False,
+        comment_required=(
+            core.comment_required(inv, ln, core.comment_mandatory(db)) if sees else False
+        ),
         recount=ln.recount,
         is_found=ln.is_found,
         unit_value=ln.unit_value if sees else None,
@@ -368,17 +378,21 @@ def _report_pdf(db: Session, user: User, inv: ErpInventory) -> bytes:
 
 @router.get("/settings", response_model=Settings, summary="Inventur-Einstellungen")
 def get_settings_(user: Read, db: DbSession) -> Settings:
-    return Settings(threshold_percent=core.threshold(db))
+    return Settings(
+        threshold_percent=core.threshold(db), comment_required=core.comment_mandatory(db)
+    )
 
 
 @router.put("/settings", response_model=Settings, summary="Inventur-Einstellungen ändern")
 def put_settings(body: Settings, user: CatalogsManage, db: DbSession) -> Settings:
     try:
-        core.set_threshold(db, body.threshold_percent, user)
+        core.set_threshold(db, body.threshold_percent, user, body.comment_required)
     except core.InventoryError as err:
         raise _fail(err) from err
     db.commit()
-    return Settings(threshold_percent=core.threshold(db))
+    return Settings(
+        threshold_percent=core.threshold(db), comment_required=core.comment_mandatory(db)
+    )
 
 
 # ------------------------------------------------------------------ Inventuren

@@ -9,6 +9,13 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.8.1] - 2026-12-22 – Inventur: Kommentar bei Abweichungen freiwillig
+
+### Geändert
+
+- Inventur (Nr. 85 d): Der Kommentar zu einer Abweichung ist freiwillig. Abweichungen ab der Inventurschwelle (vorbelegt 5 %, bei Buchbestand 0 jede) sind in der Prüfung als „auffällig“ markiert; die Übergabe zur Prüfung verlangt keinen Kommentar mehr.
+- Erp → Einstellungen → Inventurschwelle hat einen Schalter „Kommentar bei auffälligen Abweichungen verlangen“ (vorbelegt aus). Eingeschaltet gilt die Kommentarpflicht wie in 0.4.0; der Schalter wirkt sofort, auch auf laufende Inventuren, und steht im Audit-Protokoll.
+
 ## [0.8.0] - 2026-12-21 – Sachkonten, Auswahl von Gegenkonto und Kostenstelle, Arbeitsgruppe je Rückmeldung
 
 ### Hinzugefügt

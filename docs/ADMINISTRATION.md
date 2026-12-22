@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 0.8.0 · 21.12.2026
+Stand: Version 0.8.1 · 22.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -540,9 +540,11 @@ Damit geht die Probeinstallation in den Echtbetrieb, ohne alles neu einzurichten
   ERP-Administration) und „Inventur freigeben und buchen“ (`erp.inventory.release`; vorbelegt
   Lagerleitung, ERP-Administration). Beide wirken nur in Lagern, die die Person sieht. Für das
   Vier-Augen-Prinzip braucht es mindestens zwei Personen: Wer gezählt hat, darf nicht freigeben.
-- **Kommentarpflicht:** erp → Einstellungen → **Inventurschwelle** (vorbelegt 5 %). Sie wird beim
-  Start der Zählung in die Inventur übernommen; eine spätere Änderung wirkt auf laufende Inventuren
-  nicht.
+- **Schwelle und Kommentar:** erp → Einstellungen → **Inventurschwelle** (vorbelegt 5 %) legt
+  fest, ab wann eine Abweichung als auffällig markiert wird; sie wird beim Start der Zählung in die
+  Inventur übernommen. Der Kommentar ist freiwillig. Mit „Kommentar bei auffälligen Abweichungen
+  verlangen“ wird er Pflicht; dieser Schalter wirkt sofort, auch auf laufende Inventuren. Die
+  Änderung steht im Audit-Protokoll (`erp.inventory.settings_changed`).
 - **Sperre:** Ab dem Start der Zählung lehnt VAMIREO jede Buchung in den Lagern der Inventur ab
   (auch Wareneingang, Lieferschein, Fertigung, Retoure), bis sie gebucht oder abgebrochen ist.
   Eine zweite Inventur für dasselbe Lager lässt sich so lange nicht starten.
@@ -584,6 +586,8 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.8.1** – B14 Inventur: Kommentar freiwillig, Kommentarpflicht als Schalter. Keine
+  Migration.
 - **Version 0.8.0** – Nur Stand angepasst; die Änderungen betreffen die Bedienung
   (Benutzerhandbuch Kapitel 7, 18, 20 und 21). Migration 0008 legt die Tabelle der Sachkonten an und
   übernimmt Gegenkonten, die schon an Verkaufspreisen stehen, als Sachkonten (Bezeichnung

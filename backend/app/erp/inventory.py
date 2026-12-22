@@ -7,7 +7,8 @@ Ablauf einer Stichtagsinventur nach HGB §§ 240/241:
 2. **Zählung** – beim Start werden die Buchbestände je Artikel × Lagerplatz × Charge
    festgehalten und die Lager für alle anderen Buchungen gesperrt (INV-004). Gezählt wird blind
    (die Erfassung zeigt den Buchbestand nicht); Funde lassen sich ergänzen.
-3. **Prüfung** – Differenzliste; ab der eingestellten Abweichung ist ein Kommentar Pflicht. Die
+3. **Prüfung** – Differenzliste; Abweichungen ab der eingestellten Schwelle sind markiert. Ein
+   Kommentar ist freiwillig, außer die Pflicht ist in den Einstellungen eingeschaltet (0.8.1). Die
    Prüfung kann Nachzählungen anfordern (zurück in die Zählung).
 4. **Gebucht** – Freigabe und Buchung in einem Schritt, nur mit „Inventur freigeben“ und nicht
    durch jemanden, der in dieser Inventur gezählt hat (Vier-Augen-Prinzip). Gebucht wird genau
@@ -54,6 +55,8 @@ from app.models import User
 #: Einstellung: Schwelle für den Pflichtkommentar in Prozent (INV-007)
 THRESHOLD_KEY = "erp.inventory.threshold_percent"
 DEFAULT_THRESHOLD = Decimal(5)
+#: Kommentar bei auffälligen Abweichungen verlangen (0.8.1, Nr. 85 d); ohne Eintrag: freiwillig
+COMMENT_REQUIRED_KEY = "erp.inventory.comment_required"
 KIND_LABELS = {"full": "Vollinventur", "partial": "Teilinventur", "initial": "Erstinventur"}
 STATUS_LABELS = {
     "prepared": "Vorbereitet",
@@ -85,13 +88,22 @@ def threshold(db: Session) -> Decimal:
     return value if 0 <= value <= 100 else DEFAULT_THRESHOLD
 
 
-def set_threshold(db: Session, value: Decimal, actor: User) -> None:
+def comment_mandatory(db: Session) -> bool:
+    """Gilt sofort, auch für laufende Inventuren."""
+    return ORG.get(db, COMMENT_REQUIRED_KEY) == "1"
+
+
+def set_threshold(
+    db: Session, value: Decimal, actor: User, comment_required: bool | None = None
+) -> None:
     if value < 0 or value > 100:
         raise InventoryError("Die Schwelle muss zwischen 0 und 100 % liegen.", 422)
     ORG.put(db, THRESHOLD_KEY, format(value.normalize(), "f"), actor.id)
-    audit.record(
-        db, "erp.inventory.settings_changed", actor_id=actor.id, details={"threshold": str(value)}
-    )
+    details = {"threshold": str(value)}
+    if comment_required is not None:
+        ORG.put(db, COMMENT_REQUIRED_KEY, "1" if comment_required else "0", actor.id)
+        details["comment_required"] = comment_required
+    audit.record(db, "erp.inventory.settings_changed", actor_id=actor.id, details=details)
 
 
 # ------------------------------------------------------------------ Hilfen
@@ -145,8 +157,8 @@ def difference(line: ErpInventoryLine) -> Decimal | None:
     return (line.counted_qty - line.book_qty).quantize(core.SIX)
 
 
-def comment_required(inv: ErpInventory, line: ErpInventoryLine) -> bool:
-    """Kommentar Pflicht ab der Schwelle (INV-007); bei Buchbestand 0 jede Abweichung. Die
+def notable(inv: ErpInventory, line: ErpInventoryLine) -> bool:
+    """Auffällige Abweichung ab der Schwelle (INV-006); bei Buchbestand 0 jede Abweichung. Die
     Erstinventur hat keinen Vergleichswert – dort nie."""
     diff = difference(line)
     if inv.kind == "initial" or diff is None or diff == 0:
@@ -155,6 +167,11 @@ def comment_required(inv: ErpInventory, line: ErpInventoryLine) -> bool:
         return True
     limit = inv.threshold_percent if inv.threshold_percent is not None else DEFAULT_THRESHOLD
     return abs(diff) * 100 >= limit * abs(line.book_qty)
+
+
+def comment_required(inv: ErpInventory, line: ErpInventoryLine, mandatory: bool) -> bool:
+    """Kommentar Pflicht nur, wenn eingeschaltet und die Abweichung auffällig ist."""
+    return mandatory and notable(inv, line)
 
 
 def _check_warehouses(db: Session, ids: list[uuid.UUID], allowed: set | None) -> None:
@@ -527,7 +544,10 @@ def open_points(db: Session, inv: ErpInventory) -> list[str]:
     """Was vor der Übergabe zur Prüfung bzw. vor der Buchung noch fehlt."""
     lines = lines_of(db, inv)
     uncounted = [ln.position for ln in lines if ln.counted_qty is None]
-    missing = [ln.position for ln in lines if comment_required(inv, ln) and not ln.comment]
+    mandatory = comment_mandatory(db)
+    missing = [
+        ln.position for ln in lines if comment_required(inv, ln, mandatory) and not ln.comment
+    ]
     points = []
     if uncounted:
         points.append(
