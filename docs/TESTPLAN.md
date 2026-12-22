@@ -75,6 +75,17 @@ cd backend && pytest
   Rolle 403, unbekannter Artikel und zweites Löschen 404; Fertigungsauftrag ohne Lagerführung nennt
   die Abhilfe, nach dem Einschalten klappt er; Dienstleistung bleibt ohne Lagerführung.
   Oberfläche: `artikel-loeschen.test.tsx`.
+- **Sachkonten und Auswahl aus Listen** (`test_erp_sachkonten.py`, 0.8.0, Nr. 89): Sachkonten
+  anlegen (führende Null), umbenennen, Nummer ändern solange unbenutzt, deaktivieren, Audit;
+  Gegenkonto und Kostenstelle am Verkaufspreis und in der Rechnungsposition nur aus aktiven
+  Sachkonten bzw. Kostenstellen aktiver Arbeitsgruppen; gespeicherter Wert bleibt nach dem
+  Deaktivieren gültig; Arbeitsgruppe je Rückmeldung (vorbelegt aus dem Auftrag, je Rückmeldung
+  änderbar). Negativ: doppelte und nicht numerische Kontonummer, Nummer eines verwendeten Kontos
+  ändern (409), unbekannte Werte im Preis und in der Rechnung (422, „Pos. N“), Rückmeldung ohne,
+  mit unbekannter oder inaktiver Arbeitsgruppe (422), Lager, Revision und Konto ohne Rolle beim
+  Pflegen 403, unbekanntes Sachkonto 404. Kataloge bleiben bei `fachdaten-entfernen`
+  (`test_fachdaten.py`). Oberfläche: `kataloge.test.tsx`, `preisgruppe-fibu.test.tsx`,
+  `rechnungen.test.tsx`, `arbeitsgruppen.test.tsx`, `fertigung.test.tsx`.
 - **Einheiten & Gruppen, Rechnung berechnen** (`test_erp_kataloge_rechnung_berechnen.py`, 0.5.1,
   Nr. 87): Rechnungsentwurf berechnen ohne zu speichern (Preis, Steuersatz, Lohnanteil, Gegenkonto,
   Kostenstelle, Summen; nichts gespeichert, kein Audit; Ergebnis gleich dem späteren Speichern);

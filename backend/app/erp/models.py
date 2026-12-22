@@ -371,6 +371,19 @@ class ErpWorkGroup(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
+class ErpGlAccount(TimestampMixin, Base):
+    """Sachkonto (0.8.0, Nr. 89): Liste der Gegenkonten (Erlöskonten) für den Verkaufspreis und
+    die Rechnungsposition. Kontonummer ist Text (führende Nullen bleiben); verwendete Konten werden
+    deaktiviert, die Nummer ist dann gesperrt."""
+
+    __tablename__ = "erp_gl_accounts"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    number: Mapped[str] = mapped_column(String(20), unique=True)
+    name: Mapped[str] = mapped_column(String(100))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 class ErpItem(TimestampMixin, Base):
     """Artikel (ART-001 ff., Nr. 41). Artikelnummer und Barcode sind Text."""
 
@@ -1570,6 +1583,9 @@ class ErpProductionReport(Base):
     #: Röstmeldung (0.33.0, CH-ROE-001/002, ROAST-001/003): Röster, Zeitpunkt, Gewichte in kg,
     #: Einbrand in kg und % – gespeichert für Produktions- und Zollauswertungen
     machine_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_machines.id"))
+    #: Arbeitsgruppe dieser Rückmeldung (0.8.0, Nr. 89) – vorbelegt aus dem Auftrag, je
+    #: Rückmeldung wählbar; Pflicht für neue Rückmeldungen
+    work_group_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_work_groups.id"))
     roasted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     input_kg: Mapped[Decimal | None] = mapped_column(QTY)
     output_kg: Mapped[Decimal | None] = mapped_column(QTY)

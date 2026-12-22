@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, typ
 import { api, ApiError, can, formatDate, type Me } from "../api";
 import { Section, useSubmit } from "../components/admin/common";
 import { CustomerNumbers } from "./CustomerNumbers";
+import { FibuSelect, useFibuLists } from "./FibuSelect";
 import { ItemSuppliers } from "./ItemSuppliers";
 import { NO_SHARE, ShareCell, ShareFields, shareBody, shareFromPrice, type ShareInput } from "./PriceShares";
 import { Journal } from "./Journal";
@@ -1063,28 +1064,19 @@ type PriceForm = {
 
 type Fibu = { contra_account: string; cost_center: string };
 
-/** Gegenkonto und Kostenstelle eines Verkaufspreises (0.3.2, Nr. 84). */
+/** Gegenkonto und Kostenstelle eines Verkaufspreises (0.3.2, Nr. 84); seit 0.8.0 Auswahl aus Sachkonten und Arbeitsgruppen (Nr. 89). */
 function FibuFields({ idPrefix, value, onChange }: { idPrefix: string; value: Fibu; onChange: (next: Fibu) => void }) {
+  const lists = useFibuLists();
   return (
     <>
       <label htmlFor={`${idPrefix}-account`}>
-        Gegenkonto <span className="field-hint">optional, Erlöskonto für die Fibu – Ziffern, Buchstaben, . _ / -</span>
+        Gegenkonto <span className="field-hint">optional, Erlöskonto aus den Sachkonten</span>
       </label>
-      <input
-        id={`${idPrefix}-account`}
-        value={value.contra_account}
-        maxLength={20}
-        onChange={(e) => onChange({ ...value, contra_account: e.target.value })}
-      />
+      <FibuSelect kind="contra" id={`${idPrefix}-account`} lists={lists} value={value.contra_account} onChange={(v) => onChange({ ...value, contra_account: v })} />
       <label htmlFor={`${idPrefix}-cost`}>
-        Kostenstelle <span className="field-hint">optional – Ziffern, Buchstaben, . _ / -</span>
+        Kostenstelle <span className="field-hint">optional, aus den Arbeitsgruppen</span>
       </label>
-      <input
-        id={`${idPrefix}-cost`}
-        value={value.cost_center}
-        maxLength={20}
-        onChange={(e) => onChange({ ...value, cost_center: e.target.value })}
-      />
+      <FibuSelect kind="cost" id={`${idPrefix}-cost`} lists={lists} value={value.cost_center} onChange={(v) => onChange({ ...value, cost_center: v })} />
     </>
   );
 }

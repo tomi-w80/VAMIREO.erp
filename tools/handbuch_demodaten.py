@@ -433,6 +433,14 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
         body = {"kind": "sale", "price": value, "valid_from": str(TODAY - timedelta(days=60))}
         call(leo, "POST", f"{API}/items/{it['id']}/prices", json={**body, **extra})
 
+    # Sachkonten (0.8.0, Nr. 89): Gegenkonto am Preis nur aus dieser Liste
+    for number, name in (
+        ("8300", "Erlöse 7 % USt"),
+        ("8400", "Erlöse 19 % USt"),
+        ("8410", "Erlöse Lohnarbeiten 19 % USt"),
+    ):
+        call(leo, "POST", f"{API}/gl-accounts", json={"number": number, "name": name})
+
     # Material- und Lohnanteil (0.36.0): eine Angabe, die übrigen drei rechnet VAMIREO
     # Gegenkonto und Kostenstelle für den Rechnungsexport an die Fibu (0.3.2, Nr. 84)
     labor = {

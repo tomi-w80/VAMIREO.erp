@@ -62,7 +62,60 @@ describe("Einheiten & Gruppen", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Fibu" }));
     expect(await screen.findByRole("heading", { name: "Zahlungsarten" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Sachkonten" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Steuersätze" })).toBeInTheDocument();
+  });
+
+  it("pflegt Sachkonten: anlegen, umbenennen, Nummer gesperrt sobald verwendet (0.8.0, Nr. 89)", async () => {
+    let rows = [
+      { id: "a1", number: "08400", name: "Erlöse 19 %", is_active: true, usage: 2, number_locked: true },
+      { id: "a2", number: "8300", name: "Erlöse 7 %", is_active: true, usage: 0, number_locked: false },
+    ];
+    const calls = mockApi((url, method) => {
+      if (url.endsWith("/gl-accounts") && method === "POST") {
+        rows = [...rows, { id: "a3", number: "8410", name: "Lohnarbeiten", is_active: true, usage: 0, number_locked: false }];
+        return json(rows[2], 201);
+      }
+      if (url.endsWith("/gl-accounts/a2") && method === "PATCH") {
+        rows = rows.map((r) => (r.id === "a2" ? { ...r, is_active: false } : r));
+        return json(rows[1]);
+      }
+      if (url.endsWith("/gl-accounts")) return json(rows);
+      return json([]);
+    });
+    render(<Catalogs me={me(["erp.catalogs.manage"])} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Fibu" }));
+    const section = (await screen.findByRole("heading", { name: "Sachkonten" })).closest("section") as HTMLElement;
+    const used = (await within(section).findByText("08400")).closest("tr") as HTMLElement;
+    // verwendete Kontonummer nicht mehr änderbar, Bezeichnung schon
+    expect(within(used).queryByRole("button", { name: "Kontonummer 08400 ändern" })).toBeNull();
+    expect(within(used).getByRole("button", { name: "Bezeichnung des Sachkontos 08400 ändern" })).toBeInTheDocument();
+    expect(within(section).getByRole("button", { name: "Kontonummer 8300 ändern" })).toBeInTheDocument();
+
+    fireEvent.change(within(section).getByLabelText("Kontonummer"), { target: { value: "8410" } });
+    fireEvent.change(within(section).getByLabelText("Bezeichnung des Sachkontos"), { target: { value: "Lohnarbeiten" } });
+    fireEvent.click(within(section).getByRole("button", { name: "Anlegen" }));
+    expect(await within(section).findByText("Sachkonto angelegt.")).toBeInTheDocument();
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ number: "8410", name: "Lohnarbeiten" });
+    expect(await within(section).findByText("8410")).toBeInTheDocument();
+
+    const row = within(section).getByText("8300").closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Deaktivieren" }));
+    await waitFor(() => expect(within(row).getByText("inaktiv")).toBeInTheDocument());
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ is_active: false });
+  });
+
+  it("Revision sieht die Sachkonten, kann sie aber nicht ändern", async () => {
+    mockApi((url) =>
+      url.endsWith("/gl-accounts")
+        ? json([{ id: "a1", number: "8400", name: "Erlöse 19 %", is_active: true, usage: 0, number_locked: false }])
+        : json([]),
+    );
+    render(<Catalogs me={me(["erp.items.read"])} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Fibu" }));
+    expect(await screen.findByText("Erlöse 19 %")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Kontonummer 8400 ändern" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Anlegen" })).toBeNull();
   });
 
   it("ändert die Bezeichnung einer verwendeten Zahlungsbedingung", async () => {

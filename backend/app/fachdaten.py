@@ -39,6 +39,7 @@ KEEP_TABLES = frozenset(
         "erp_work_groups",
         "erp_item_groups",
         "erp_machines",
+        "erp_gl_accounts",  # Sachkonten (Nr. 89)
     }
 )
 #: Einstellungen (app_settings) der ERP-Daten: Firmendaten für Belege, Lieferadresse im Einkauf

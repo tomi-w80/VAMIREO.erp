@@ -16,6 +16,7 @@ from app import cli, fachdaten
 from app.core.config import get_settings
 from app.db.base import Base
 from app.erp.models import (
+    ErpGlAccount,
     ErpInvoice,
     ErpNumberRange,
     ErpPartnerTerm,
@@ -25,6 +26,7 @@ from app.erp.models import (
     ErpUserWarehouse,
 )
 from app.models import AppSetting, AuditEvent, Department, Role, User, UserRole
+from tests.fibu_listen import fibu_listen
 from tests.test_erp_angebote import SALES, verkauf  # noqa: F401
 from tests.test_erp_begleitpapiere import lines, upload
 from tests.test_erp_buchungen import API, lager  # noqa: F401
@@ -32,7 +34,7 @@ from tests.test_erp_erechnung import erechnung, free_invoice  # noqa: F401
 from tests.test_erp_lieferschein import lieferung  # noqa: F401
 from tests.test_erp_rechnungen import issue
 
-CATALOGS = (ErpUnit, ErpTaxRate, ErpPartnerTerm, ErpStockReason)
+CATALOGS = (ErpUnit, ErpTaxRate, ErpPartnerTerm, ErpStockReason, ErpGlAccount)
 
 
 def _files() -> Path:
@@ -58,6 +60,7 @@ def _probeinstallation(erechnung, db):  # noqa: ANN001, ANN202
     inv = sven.get(f"{SALES}/invoices/{inv['id']}").json()
     assert issue(sven, inv).status_code == 200
     assert cli.seed_demo() == 0
+    fibu_listen(db, accounts=("8400",))  # Sachkonto (Katalog, Nr. 89)
     db.expire_all()
     demo_admin = db.execute(select(User).where(User.username == "demo.admin")).scalar_one()
     # Einstellung in sys, zuletzt von der Demo-Administration geändert

@@ -23,7 +23,8 @@ vorgesehen; VAMIREO.erp startet mit leerer Datenbank und den Grunddaten (siehe u
 - **Nummern sind Text**, niemals Zahlen – führende Nullen bleiben erhalten (DB-001, CSV-002):
   Kunden- bzw. Partnernummer (`erp_partners.partner_number`, `VARCHAR(50)`, eindeutig),
   Artikelnummer (`erp_items.item_number`, `VARCHAR(50)`), Barcode (`VARCHAR(64)`),
-  Artikelnummer beim Lieferanten, Kostenstelle der Arbeitsgruppe (`VARCHAR(20)`), Leitweg-ID
+  Artikelnummer beim Lieferanten, Kostenstelle der Arbeitsgruppe (`VARCHAR(20)`), Kontonummer des
+  Sachkontos (`VARCHAR(20)`), Leitweg-ID
   (`VARCHAR(46)`), Lager- und Platzcodes, Belegnummern, Rufnummern und Postleitzahlen.
 - **Beträge und Mengen** sind Dezimalzahlen, nie Gleitkomma: Geld `NUMERIC(18,4)`, Mengen
   `NUMERIC(18,6)`.
@@ -86,7 +87,8 @@ vorgesehen; VAMIREO.erp startet mit leerer Datenbank und den Grunddaten (siehe u
 | `erp_partner_terms` | Zentral gepflegte Konditionen: Zahlungsbedingung, Versandbedingung, Zahlungsart; mit Kennung für den CSV-Import. |
 | `erp_tax_rates` | Umsatzsteuersätze; werden in Belegpositionen übernommen, spätere Änderungen wirken nicht zurück. |
 | `erp_stock_reasons` | Gründe für Handbuchungen (Zugang, Abgang, Umlagerung). |
-| `erp_work_groups` | Arbeitsgruppen mit Kostenstelle (Text), am Artikel hinterlegt und als Vorschlag im Fertigungsauftrag. |
+| `erp_work_groups` | Arbeitsgruppen mit Kostenstelle (Text), am Artikel hinterlegt, als Vorschlag im Fertigungsauftrag und je Rückmeldung; ihre Kostenstellen sind die Auswahl am Verkaufspreis und in der Rechnung. |
+| `erp_gl_accounts` | Sachkonten (Gegenkonten) für den Fibu-Export: Kontonummer (Text, eindeutig), Bezeichnung, aktiv; Auswahl des Gegenkontos am Verkaufspreis und in der Rechnung (Nr. 89). |
 | `erp_number_ranges` | Fortlaufende Belegnummern je Art und Jahr (z. B. `LB-2026-00001`). |
 
 ### Geschäftspartner (3)
@@ -145,7 +147,7 @@ vorgesehen; VAMIREO.erp startet mit leerer Datenbank und den Grunddaten (siehe u
 | `erp_production_orders` | Fertigungsaufträge; die Stückliste wird bei der Anlage als Materialliste festgeschrieben. |
 | `erp_production_components` | Materialpositionen eines Fertigungsauftrags (Abzug der Stücklistenzeile). |
 | `erp_production_reservations` | Reservierungen je Lagerplatz und Charge; verringern den freien, nicht den physischen Bestand. |
-| `erp_production_reports` | Rückmeldungen: Verbrauch und Zugang in einem Lagerbeleg. |
+| `erp_production_reports` | Rückmeldungen: Verbrauch und Zugang in einem Lagerbeleg, mit der Arbeitsgruppe, die gefertigt hat. |
 | `erp_production_proposals` | Fertigungsvorschläge aus der Bedarfsauflösung; je Artikel höchstens ein offener Vorschlag. |
 
 ### Einkauf (7)
@@ -232,6 +234,7 @@ Seit der Grundmigration hinzugekommen:
 | 0003 | 0.3.2 | `erp_price_groups.is_default`; `contra_account` und `cost_center` an `erp_item_prices` und `erp_invoice_lines`. |
 | 0004 | 0.4.0 | Inventur: `erp_inventories` (Kopf mit Nummer, Art, Stichtag, Zustand, festgeschriebenem Bericht und Prüfsumme), `erp_inventory_warehouses` und `erp_inventory_item_groups` (Umfang), `erp_inventory_lines` (Buchbestand, gezählte Menge, Kommentar, Zähler, Nachzählung, Fund, Hinweiswert); Buchungsart `inventory` in `erp_stock_movements`; Rechte „Inventur durchführen“ und „Inventur freigeben“. |
 | 0005 | 0.5.0 | Fibu-Export: `erp_partners.debtor_account` (Debitorenkonto, Text), `erp_tax_rates.datev_bu_key`, Tabelle `erp_fibu_exports` (Exportlauf mit Zeitraum, Anzahlen, Saldo, Datei und Prüfsumme), `erp_invoices.fibu_export_id`; Rechte „Fibu-Exporte ansehen“ und „An die Fibu exportieren“. E-Mail-Texte und DATEV-Einstellungen liegen in `app_settings`. |
+| 0008 | 0.8.0 | Tabelle `erp_gl_accounts` (Sachkonten), befüllt aus den Gegenkonten der Verkaufspreise; `erp_production_reports.work_group_id`, befüllt aus dem Auftrag. |
 
 
 Nur als neue Alembic-Migration mit Up und Down (`cd backend && alembic revision -m "…"`). Die

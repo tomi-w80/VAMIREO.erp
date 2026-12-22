@@ -7,16 +7,28 @@ lassen sich jederzeit ändern; ausgegebene Belege behalten den Text, der beim Au
 
 # ruff: noqa: F811 – Fixtures werden importiert und als Parameter verwendet
 
+import pytest
 from sqlalchemy import select
 
 from app.erp.models import ErpInvoiceLine
 from app.models import AuditEvent
+from tests.fibu_listen import fibu_listen
 from tests.test_erp_angebote import verkauf  # noqa: F401
 from tests.test_erp_buchungen import API, lager  # noqa: F401
 from tests.test_erp_erechnung import erechnung, free_invoice  # noqa: F401
 from tests.test_erp_lieferschein import lieferung  # noqa: F401
 from tests.test_erp_preisgruppe_fibu import laundry_customer, line, make_default, washing_item
 from tests.test_erp_rechnungen import INV, inv_body, issue, items
+
+
+@pytest.fixture(autouse=True)
+def _fibu_listen(db):
+    """Sachkonten und Kostenstellen, die diese Tests verwenden (0.8.0, Nr. 89)."""
+    fibu_listen(
+        db,
+        accounts=("08400", "8400", "8410", "8300"),
+        cost_centers=("4711-W", "0042", "200"),
+    )
 
 
 def test_rechnung_berechnen_ohne_speichern(erechnung, db):

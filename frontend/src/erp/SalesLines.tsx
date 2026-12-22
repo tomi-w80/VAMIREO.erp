@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api, formatDate, formatDateTime } from "../api";
 import { useSubmit } from "../components/admin/common";
 import { ItemPicker } from "./Boms";
+import { FibuSelect, useFibuLists } from "./FibuSelect";
 import { useMailText } from "./MailText";
 import {
   fmtMoney,
@@ -142,6 +143,9 @@ export function linesBody(lines: LineState[], withDelivery = false, withFibu = f
 type Update = (fn: (lines: LineState[]) => LineState[]) => void;
 
 /** Positionstabelle: bearbeitbar (Entwurf) oder festgeschrieben. */
+/** Leere Auswahl einer Rechnungsposition: Wert aus dem Verkaufspreis (Nr. 84, 89). */
+const fromPrice = (v: string | null | undefined) => (v ? `– aus dem Preis (${v}) –` : "– aus dem Preis –");
+
 export function LinesTable({
   editable,
   lines,
@@ -172,6 +176,7 @@ export function LinesTable({
   /** Kunde: Artikelsuche auch über die Kundenartikelnummer (0.7.0) */
   partnerId?: string | null;
 }) {
+  const fibuLists = useFibuLists(withFibu && editable);
   const setL = (key: string, patch: Partial<LineState>) =>
     onChange((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const move = (index: number, delta: number) =>
@@ -298,25 +303,27 @@ export function LinesTable({
                       <span className="fibu-fields">
                         <label>
                           <span aria-hidden="true">Gegenkonto</span>
-                          <input
-                            aria-label={`Gegenkonto ${label}`}
-                            maxLength={20}
-                            placeholder={fibuOf(c).contra_account ?? ""}
+                          <FibuSelect
+                            kind="contra"
+                            ariaLabel={`Gegenkonto ${label}`}
+                            lists={fibuLists}
+                            emptyLabel={fromPrice(fibuOf(c).contra_account)}
                             value={l.contra_account}
-                            onChange={(e) => setL(l.key, { contra_account: e.target.value })}
+                            onChange={(v) => setL(l.key, { contra_account: v })}
                           />
                         </label>
                         <label>
                           <span aria-hidden="true">Kostenstelle</span>
-                          <input
-                            aria-label={`Kostenstelle ${label}`}
-                            maxLength={20}
-                            placeholder={fibuOf(c).cost_center ?? ""}
+                          <FibuSelect
+                            kind="cost"
+                            ariaLabel={`Kostenstelle ${label}`}
+                            lists={fibuLists}
+                            emptyLabel={fromPrice(fibuOf(c).cost_center)}
                             value={l.cost_center}
-                            onChange={(e) => setL(l.key, { cost_center: e.target.value })}
+                            onChange={(v) => setL(l.key, { cost_center: v })}
                           />
                         </label>
-                        <span className="field-hint">leer = aus dem Verkaufspreis</span>
+                        <span className="field-hint">„aus dem Preis“ = Wert des Verkaufspreises</span>
                       </span>
                     )}
                     {withFibu && !editable && (l.contra_account || l.cost_center) && (

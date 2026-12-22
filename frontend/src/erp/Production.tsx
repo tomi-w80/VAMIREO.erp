@@ -1428,6 +1428,10 @@ function ReportForm({
   const [roastedAt, setRoastedAt] = useState(localNow());
   const [rawInput, setRawInput] = useState("");
   const [binId, setBinId] = useState(order.target_bin_id ?? "");
+  // Arbeitsgruppe je Rückmeldung (0.8.0, Nr. 89): vorbelegt aus dem Auftrag
+  const allGroups = useWorkGroups();
+  const activeGroups = allGroups.filter((g) => g.is_active);
+  const [groupId, setGroupId] = useState(order.work_group_id ?? "");
   const [bookingDate, setBookingDate] = useState("");
   const [bestBefore, setBestBefore] = useState("");
   const [note, setNote] = useState("");
@@ -1611,6 +1615,11 @@ function ReportForm({
           );
         if (roasting && !machineId)
           throw new ApiError(422, "Bitte den Röster wählen.");
+        if (activeGroups.length > 0 && !groupId)
+          throw new ApiError(
+            422,
+            "Bitte die Arbeitsgruppe dieser Rückmeldung wählen.",
+          );
         const bad = rows.find((r) => r.quantity.trim() && !isNum(r.quantity));
         if (bad) throw new ApiError(422, `Ungültige Menge bei ${bad.label}.`);
         const body = {
@@ -1619,6 +1628,7 @@ function ReportForm({
           scrap_quantity: scrap.trim() ? dec(scrap) : "0",
           bin_id: binId,
           booking_date: bookingDate || null,
+          work_group_id: groupId || null,
           consumptions: rows
             .filter((r) => r.quantity.trim() && Number(dec(r.quantity)) > 0)
             .map((r) => ({
@@ -1738,6 +1748,30 @@ function ReportForm({
             warehouses={warehouses}
           />
         </div>
+        {(activeGroups.length > 0 || groupId) && (
+          <div className="field">
+            <label htmlFor="rf-group">
+              Arbeitsgruppe{" "}
+              <span className="field-hint">wer hat gefertigt</span>
+            </label>
+            <select
+              id="rf-group"
+              value={groupId}
+              required={activeGroups.length > 0}
+              onChange={(e) => setGroupId(e.target.value)}
+            >
+              <option value="">– bitte wählen –</option>
+              {allGroups
+                .filter((g) => g.is_active || g.id === groupId)
+                .map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {workGroupLabel(g)}
+                    {g.is_active ? "" : " (nicht mehr aktiv)"}
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="rf-date">
             Buchungsdatum <span className="field-hint">leer = heute</span>
@@ -1987,6 +2021,7 @@ function Reports({
               </th>
               <th scope="col">Neue Charge</th>
               <th scope="col">Verbrauch</th>
+              <th scope="col">Arbeitsgruppe</th>
               <th scope="col">von</th>
               <th scope="col">Aktion</th>
             </tr>
@@ -2048,6 +2083,7 @@ function Reports({
                   </ul>
                   {r.note && <span className="field-hint block">{r.note}</span>}
                 </td>
+                <td>{r.work_group ?? "–"}</td>
                 <td>{r.reported_by ?? "–"}</td>
                 <td>
                   {r.can_reverse && (

@@ -1,4 +1,5 @@
-"""Kataloge: Einheiten, Artikelgruppen, Preisgruppen (ART-003), Konditionen, Steuersätze."""
+"""Kataloge: Einheiten, Artikelgruppen, Preisgruppen (ART-003), Konditionen, Steuersätze,
+Sachkonten (0.8.0, Nr. 89)."""
 
 import re
 import uuid
@@ -15,6 +16,8 @@ from app.api.erp.common import Num, conflict, not_found, text_fields
 from app.auth.deps import DbSession
 from app.erp.access import ErpUser
 from app.erp.models import (
+    ErpGlAccount,
+    ErpInvoiceLine,
     ErpItem,
     ErpItemGroup,
     ErpItemPrice,
@@ -530,3 +533,119 @@ def patch_tax_rate(
         )
         db.commit()
     return _rate_out(db, rate)
+
+
+# ------------------------------------------------------------- Sachkonten (0.8.0, Nr. 89)
+
+#: Kontonummer: nur Ziffern, Text (führende Nullen bleiben)
+GL_NUMBER = r"^[0-9]{1,20}$"
+
+
+class GlAccountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    number: str
+    name: str
+    is_active: bool
+    #: Verkaufspreise mit diesem Gegenkonto
+    usage: int = 0
+    #: Kontonummer änderbar, solange weder Preis noch Rechnungsposition sie nutzt
+    number_locked: bool = False
+
+
+class GlAccountIn(BaseModel):
+    number: str = Field(pattern=GL_NUMBER)
+    name: str = Field(min_length=1, max_length=100)
+
+    _clean = text_fields("name")
+
+
+class GlAccountPatch(BaseModel):
+    number: str | None = Field(default=None, pattern=GL_NUMBER)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    is_active: bool | None = None
+
+    _clean = text_fields("name")
+
+
+def _gl_out(db: Session, account: ErpGlAccount) -> GlAccountOut:
+    out = GlAccountOut.model_validate(account)
+    out.usage = db.execute(
+        select(func.count())
+        .select_from(ErpItemPrice)
+        .where(ErpItemPrice.contra_account == account.number)
+    ).scalar_one()
+    on_lines = db.execute(
+        select(ErpInvoiceLine.id).where(ErpInvoiceLine.contra_account == account.number).limit(1)
+    ).first()
+    out.number_locked = bool(out.usage or on_lines)
+    return out
+
+
+def _gl_clash(db: Session, number: str | None, own: uuid.UUID | None) -> bool:
+    if not number:
+        return False
+    stmt = select(ErpGlAccount.id).where(ErpGlAccount.number == number)
+    if own:
+        stmt = stmt.where(ErpGlAccount.id != own)
+    return db.execute(stmt).first() is not None
+
+
+@router.get("/gl-accounts", response_model=list[GlAccountOut], summary="Sachkonten")
+def list_gl_accounts(user: ErpUser, db: DbSession) -> list[GlAccountOut]:
+    rows = db.execute(select(ErpGlAccount).order_by(ErpGlAccount.number)).scalars()
+    return [_gl_out(db, a) for a in rows]
+
+
+@router.post(
+    "/gl-accounts", response_model=GlAccountOut, status_code=201, summary="Sachkonto anlegen"
+)
+def create_gl_account(body: GlAccountIn, actor: CatalogsManage, db: DbSession) -> GlAccountOut:
+    if _gl_clash(db, body.number, None):
+        raise conflict("Diese Kontonummer gibt es schon.")
+    account = ErpGlAccount(number=body.number, name=body.name, is_active=True)
+    db.add(account)
+    db.flush()
+    audit.record(
+        db,
+        "erp.gl_account.created",
+        actor_id=actor.id,
+        entity="erp_gl_account",
+        entity_id=account.id,
+    )
+    db.commit()
+    return _gl_out(db, account)
+
+
+@router.patch("/gl-accounts/{account_id}", response_model=GlAccountOut, summary="Sachkonto ändern")
+def patch_gl_account(
+    account_id: uuid.UUID, body: GlAccountPatch, actor: CatalogsManage, db: DbSession
+) -> GlAccountOut:
+    account = db.get(ErpGlAccount, account_id)
+    if account is None:
+        raise not_found("Sachkonto")
+    sent = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
+    if sent.get("number") == account.number:
+        sent.pop("number")
+    if "number" in sent:
+        if _gl_out(db, account).number_locked:
+            raise conflict(
+                "Die Kontonummer wird schon in Preisen oder Rechnungen verwendet und lässt sich "
+                "nicht mehr ändern. Legen Sie ein neues Sachkonto an und deaktivieren Sie dieses."
+            )
+        if _gl_clash(db, sent["number"], account.id):
+            raise conflict("Diese Kontonummer gibt es schon.")
+    for key, value in sent.items():
+        setattr(account, key, value)
+    if sent:
+        audit.record(
+            db,
+            "erp.gl_account.updated",
+            actor_id=actor.id,
+            entity="erp_gl_account",
+            entity_id=account.id,
+            details={"fields": sorted(sent)},
+        )
+        db.commit()
+    return _gl_out(db, account)

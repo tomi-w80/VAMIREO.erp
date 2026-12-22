@@ -11,13 +11,26 @@ import hashlib
 from datetime import date, timedelta
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import select
 
 from app.models import AuditEvent, Role
 from tests import factories as f
+from tests.fibu_listen import fibu_listen
 from tests.test_erp_angebote import SALES, TODAY, verkauf  # noqa: F401
 from tests.test_erp_buchungen import API, lager  # noqa: F401
 from tests.test_erp_rechnungen import COMPANY, INV, inv_body, issue, save
+
+
+@pytest.fixture(autouse=True)
+def _fibu_listen(db):
+    """Sachkonten und Kostenstellen, die diese Tests verwenden (0.8.0, Nr. 89)."""
+    fibu_listen(
+        db,
+        accounts=("8300", "8400"),
+        cost_centers=("100", "200"),
+    )
+
 
 FIBU = f"{SALES}/fibu"
 SETTINGS = {

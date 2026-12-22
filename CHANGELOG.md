@@ -9,6 +9,19 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.8.0] - 2026-12-21 – Sachkonten, Auswahl von Gegenkonto und Kostenstelle, Arbeitsgruppe je Rückmeldung
+
+### Hinzugefügt
+
+- Sachkonten (Nr. 89): neue Liste unter Einstellungen → Einheiten & Gruppen, Reiter Fibu, mit Kontonummer (nur Ziffern, führende Nullen bleiben), Bezeichnung und Aktivstatus. Die Kontonummer ist änderbar, solange kein Preis und keine Rechnung sie verwendet; die Bezeichnung jederzeit. Pflege mit dem Recht „Kataloge pflegen“.
+- Arbeitsgruppe je Rückmeldung eines Fertigungsauftrags: vorbelegt mit der Gruppe des Auftrags, je Rückmeldung änderbar, Pflicht sobald aktive Arbeitsgruppen gepflegt sind; die Liste der Rückmeldungen zeigt die Gruppe. Grundlage für eine spätere Auswertung des Erlöses je Arbeitsgruppe.
+- Datenbank: Migration 0008 (Tabelle der Sachkonten mit Übernahme der Gegenkonten aus den Verkaufspreisen, Arbeitsgruppe an der Rückmeldung mit Übernahme aus dem Auftrag).
+
+### Geändert
+
+- Gegenkonto und Kostenstelle am Verkaufspreis und in der Rechnungsposition werden aus Listen gewählt: Gegenkonto aus den aktiven Sachkonten, Kostenstelle aus den Kostenstellen der aktiven Arbeitsgruppen. Der Server lehnt andere Werte ab; ein gespeicherter Wert bleibt gültig, auch wenn sein Eintrag später deaktiviert wird. Rechnung, E-Rechnung und DATEV-Export bleiben unverändert.
+- `scripts/fachdaten-entfernen` lässt die Sachkonten als Katalog stehen.
+
 ## [0.7.1] - 2026-12-21 – Unbenutzte Artikel löschen, Lagerführung bei allen Artikelarten
 
 ### Hinzugefügt

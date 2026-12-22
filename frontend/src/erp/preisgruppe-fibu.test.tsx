@@ -128,6 +128,15 @@ describe("Preisgruppen und Fibu-Angaben (Nr. 84)", () => {
       if (url.endsWith(`/items/${ITEM}`)) return json(item);
       if (url.endsWith("/price-groups")) return json(GROUPS);
       if (url.includes("/stock/movements")) return json({ total: 0, movements: [] });
+      if (url.endsWith("/gl-accounts"))
+        return json([
+          { id: "a1", number: "08400", name: "Erlöse 19 %", is_active: true, usage: 0, number_locked: false },
+          { id: "a2", number: "8999", name: "Alt", is_active: false, usage: 0, number_locked: false },
+        ]);
+      if (url.endsWith("/work-groups"))
+        return json([
+          { id: "w1", name: "Wäscherei", cost_center: "4711-W", is_active: true, items: 0, production_orders: 0 },
+        ]);
       return json([]);
     });
     render(
@@ -147,7 +156,15 @@ describe("Preisgruppen und Fibu-Angaben (Nr. 84)", () => {
     );
     fireEvent.change(group, { target: { value: "g2" } });
     fireEvent.change(screen.getByLabelText("Preis"), { target: { value: "2,50" } });
-    fireEvent.change(screen.getByLabelText(/^Gegenkonto/), { target: { value: "08400" } });
+    // nur aktive Sachkonten zur Auswahl (0.8.0, Nr. 89)
+    const account = screen.getByLabelText(/^Gegenkonto/);
+    await waitFor(() =>
+      expect(within(account).getAllByRole("option").map((o) => o.textContent)).toEqual([
+        "– keines –",
+        "08400 – Erlöse 19 %",
+      ]),
+    );
+    fireEvent.change(account, { target: { value: "08400" } });
     fireEvent.change(screen.getByLabelText(/^Kostenstelle/), { target: { value: "4711-W" } });
     fireEvent.click(screen.getByRole("button", { name: "Preis speichern" }));
     await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toHaveLength(1));
