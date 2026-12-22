@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 0.8.0 |
-| Stand | Branch `claude/erp-0.8.0` (aufbauend auf `claude/erp-0.7.1`) |
+| Stand | Branch `claude/erp-0.8.0`, Commit `f16a7ff` (aufbauend auf 0.7.1) |
 | Datum | 21.12.2026 |
-| CI-Lauf | läuft erst mit dem Pull Request |
+| CI-Lauf | [Lauf 50988553526](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/50988553526) – alle 9 Jobs grün (backend, frontend, e2e, images, compose, probelauf, trivy, skripte, handbuch-hinweis) |
 | Geprüft von | Claude Code (lokal) |
 
 Sachkonten im Reiter Fibu; Gegenkonto und Kostenstelle am Verkaufspreis und in der Rechnung nur als
@@ -33,6 +33,7 @@ Auswahl aus Sachkonten und Arbeitsgruppen; Arbeitsgruppe je Rückmeldung (Nr. 89
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; neu in `kataloge.test.tsx` (Sachkonten pflegen, Revision nur lesen), `fertigung.test.tsx` (Arbeitsgruppe vorbelegt, änderbar, Pflicht; Anzeige in der Liste); angepasst `preisgruppe-fibu`, `rechnungen`, `arbeitsgruppen` (Auswahl statt Eingabe, inaktive Einträge) | 327 / 0 / 0 |
 | Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden; neu: Sachkonto anlegen (mit Barrierefreiheit) und am Verkaufspreis auswählen | 126 / 0 / 0 |
+| CI (PostgreSQL 17, SQLite, Frontend, Browser) | GitHub Actions | bestanden, auch der vollständige Backend-Lauf nach der Handbuchkorrektur; Backend SQLite 967 / 16 / 0, PostgreSQL 17 980 / 3 / 0 (auch der Schemavergleich nach Migration 0008), Frontend 327 / 0 / 0, Browser 126 / 0 / 0; Docker-Images, Compose, Probelauf, Trivy und ShellCheck bestanden | – |
 | Handbuchbilder | `tools/handbuch-bilder.cjs` | neu: Sachkonten; neu aufgenommen: Preis mit Anteilen und Fibu, Rechnungsentwurf, Rückmeldung; angesehen, nur Demodaten | – |
 
 ### Bekannte Abweichungen und offene Punkte
