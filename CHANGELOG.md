@@ -9,6 +9,13 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [1.0.0] - 2026-12-22 – Echtbetrieb
+
+### Geändert
+
+- VAMIREO.erp ist für den Echtbetrieb ab 01.01.2027 vorgesehen: Teil 1 und Teil 2 der Abnahme nach `docs/ABNAHME.md` sind bestanden; offen ist nur M13, der Probeimport der DATEV-Datei in die Fibu, der im Januar 2027 nachgetragen wird. Bis dahin den Fibu-Export nicht produktiv nutzen.
+- Keine Änderung an Funktionen oder Datenbank gegenüber 0.8.1; keine Migration.
+
 ## [0.8.1] - 2026-12-22 – Inventur: Kommentar bei Abweichungen freiwillig
 
 ### Geändert

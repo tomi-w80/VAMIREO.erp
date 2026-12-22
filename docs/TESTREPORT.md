@@ -9,14 +9,59 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 1.0.0
+
+| | |
+|---|---|
+| Version | 1.0.0 |
+| Stand | Branch `claude/erp-1.0.0`, Commit `80c3774` |
+| Datum | 22.12.2026 |
+| CI-Lauf | [Lauf 51092162899](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/51092162899) auf `80c3774`: alle 9 Jobs grün |
+| Geprüft von | Claude Code (lokal); Abnahme auf dem Server durch die Projektleitung |
+
+Version für den Echtbetrieb ab 01.01.2027. Gegenüber 0.8.1 ändern sich nur Versionsnummer und
+Dokumentation; keine Migration.
+
+### Abnahme auf dem Server ([`ABNAHME.md`](ABNAHME.md))
+
+| Teil | Ergebnis |
+|---|---|
+| Teil 1 – Grundausstattung nach TA §15 | alle Punkte erledigt laut Projektleitung (21.12.2026); die gemeinsame Anmeldung über den VAMIREO-Anmeldedienst entfällt wie bei VAMIREO.doku |
+| Teil 2 – M1 bis M12, M14 bis M16 | erledigt laut Projektleitung (15.12. bis 22.12.2026, Einzelheiten im Protokoll) |
+| Teil 2 – M13 (Probeimport der DATEV-Datei) | **offen**: E-Mail-Texte und Exportlauf geprüft; der Probeimport in die Fibu folgt im Januar 2027. Die Freigabe erfolgt mit diesem offenen Punkt (Entscheidung der Projektleitung vom 22.12.2026) |
+| Teil 3 – Inbetriebnahme und Freigabe | steht aus |
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Handbuch, Changelog und Grundschema (SQLite) | `pytest tests/test_handbuch.py tests/test_grundschema.py tests/test_mail.py` | bestanden (Stand 1.0.0 in beiden Handbüchern, Changelog-Format) | 42 / 2 / 0 |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden | 328 / 0 / 0 |
+| CI: Backend mit SQLite | Job `backend` | bestanden | 969 / 16 / 0 |
+| CI: Backend mit PostgreSQL 17 (mit Schemavergleich) | Job `backend` | bestanden | 982 / 3 / 0 |
+| CI: Frontend | Job `frontend` | bestanden | 328 / 0 / 0 |
+| CI: Browser-Tests | Job `e2e` | bestanden | 126 / 0 / 0 |
+| CI: Images, Compose, Probelauf, Trivy, ShellCheck | Jobs `images`, `compose`, `probelauf`, `trivy`, `skripte` | bestanden | – |
+
+Weitere Prüfungen entfallen lokal, weil sich am Code nichts geändert hat; die vollständigen Läufe
+von 0.8.1 stehen unten, die CI prüft alles erneut.
+
+### Bekannte Abweichungen und offene Punkte
+
+- M13 (Probeimport der DATEV-Datei), Januar 2027.
+- Weiter offen nach 1.0.0: B5, B6, B8, Nr. 80, Nr. 81, der Deadlock-Fehler bei gleichzeitiger
+  Freigabe eines Bestellvorschlags.
+
+---
+
 ## Version 0.8.1
 
 | | |
 |---|---|
 | Version | 0.8.1 |
-| Stand | Branch `claude/erp-0.8.1` |
+| Stand | Branch `claude/erp-0.8.1`, Commit `2f774f2`, gemergt als `c62b800` (Tag `v0.8.1`) |
 | Datum | 22.12.2026 |
-| CI-Lauf | läuft erst mit dem Pull Request |
+| CI-Lauf | [Lauf 51070618838](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/51070618838) auf `2f774f2`: alle 9 Jobs grün |
 | Geprüft von | Claude Code (lokal) |
 
 Inventur: Kommentar bei Abweichungen freiwillig, auffällige Abweichungen ab der Schwelle markiert;
@@ -27,12 +72,17 @@ Kommentarpflicht als Schalter in der Inventurschwelle (Nr. 85 d, geändert). Kei
 | Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
 |---|---|---|---|
 | Inventur-Tests (SQLite) | `pytest tests/test_erp_inventur.py` | bestanden; neu: Kommentar ohne Einstellung freiwillig, Abweichung nur markiert (nur sichtbar mit Buchbestand), Übergabe und Buchung ohne Kommentar; Pflicht eingeschaltet lehnt die Übergabe ab; Ausschalten wirkt sofort auf eine laufende Inventur; Einstellung ohne Recht 403, ohne Angabe bleibt die Pflicht unverändert | 22 / 0 / 0 |
-| Backend-Tests mit SQLite | `cd backend && pytest` | beim Anlegen des Pull Requests noch nicht abgeschlossen; Ergebnis wird nachgetragen | – |
-| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | beim Anlegen des Pull Requests noch nicht abgeschlossen; Ergebnis wird nachgetragen | – |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (nachgetragen mit 1.0.0; beim Anlegen des Pull Requests lief der Lauf noch) | 969 / 16 / 0 |
+| Backend-Tests mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden bis auf `test_migrated_schema_matches_source`, der PostgreSQL 17 verlangt (nachgetragen mit 1.0.0) | 981 / 3 / 1 |
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden; `inventur.test.tsx`: Einstellung mit Schalter, Prüfung zeigt „auffällig“ ohne Pflicht und „Kommentar fehlt“ mit Pflicht | 328 / 0 / 0 |
 | Browser-Tests mit frischer Datenbank (lokal) | `npx playwright test` | bestanden | 126 / 0 / 0 |
 | Handbuchbilder | `tools/handbuch-bilder.cjs` | Inventur in der Zählung und gebuchte Inventur neu aufgenommen; angesehen, nur Demodaten | – |
+| CI: Backend mit SQLite | Job `backend` | bestanden | 969 / 16 / 0 |
+| CI: Backend mit PostgreSQL 17 (mit Schemavergleich) | Job `backend` | bestanden | 982 / 3 / 0 |
+| CI: Frontend | Job `frontend` | bestanden | 328 / 0 / 0 |
+| CI: Browser-Tests | Job `e2e` | bestanden | 126 / 0 / 0 |
+| CI: Images, Compose, Probelauf, Trivy, ShellCheck | Jobs `images`, `compose`, `probelauf`, `trivy`, `skripte` | bestanden | – |
 
 ### Bekannte Abweichungen und offene Punkte
 
