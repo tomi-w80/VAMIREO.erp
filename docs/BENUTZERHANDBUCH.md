@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.8.1 · 22.12.2026
+Stand: Version 1.0.0 · 22.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -1985,6 +1985,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 1.0.0** – Nur Stand angepasst; keine Änderung an Funktionen gegenüber 0.8.1.
 - **Version 0.8.1** – Kapitel 10 (Inventur): Kommentar bei Abweichungen freiwillig, auffällige
   Abweichungen markiert, Bild neu; Kapitel 21: Schalter „Kommentar bei auffälligen Abweichungen
   verlangen“.

@@ -19,11 +19,12 @@ VAMIREO.erp startet mit leerer Datenbank.
 
 ## Status
 
-**Version 0.8.1 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
-der Abnahme ([`docs/ABNAHME.md`](docs/ABNAHME.md)), geplant ab 01.01.2027
-([`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md)).
+**Version 1.0.0 – für den Echtbetrieb ab 01.01.2027.** Abnahme nach
+[`docs/ABNAHME.md`](docs/ABNAHME.md); offen ist nur der Probeimport der DATEV-Datei in die Fibu
+(M13, Januar 2027). Bis dahin den Fibu-Export nicht produktiv nutzen. Was nach 1.0.0 kommt, steht
+in [`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md).
 
-Vorhanden in 0.8.1:
+Vorhanden in 1.0.0:
 
 - Alle ERP-Funktionen wie in VAMIREO 0.37.5: Artikel, Lager und Lagerplätze, Buchen, Bestände,
   Bewegungen, Stücklisten, Kunden und Lieferanten, Preise, Bestellvorschläge, Bestellungen,
@@ -35,8 +36,8 @@ Vorhanden in 0.8.1:
 - Standard-Preisgruppe für Kunden ohne eigene Preisgruppe; Gegenkonto und Kostenstelle am
   Verkaufspreis, in die Rechnungsposition übernommen (für den späteren Fibu-Export)
 - Inventur als Voll-, Teil- oder Erstinventur: Inventurliste je Lager (PDF), blinde Erfassung auch
-  auf Tablet und Telefon, Sperre der Lager während der Zählung, Prüfung mit Pflichtkommentar und
-  Nachzählung, Freigabe nach dem Vier-Augen-Prinzip, Inventurbericht als PDF und CSV
+  auf Tablet und Telefon, Sperre der Lager während der Zählung, Prüfung mit Kommentar (Pflicht
+  wählbar) und Nachzählung, Freigabe nach dem Vier-Augen-Prinzip, Inventurbericht als PDF und CSV
 - E-Mail-Texte der Belege als Vorlagen je Belegart, beim Senden vorbelegt und für den einzelnen
   Versand änderbar
 - Fibu-Export der Ausgangsrechnungen als DATEV-Buchungsstapel: Debitorenkonto am Kunden,
@@ -77,7 +78,7 @@ Vorhanden in 0.8.1:
 
 Noch **nicht** vorhanden (geplante Version):
 
-- Echtbetrieb (1.0.0) nach der Abnahme auf dem Server der Einrichtung
+- Probeimport der DATEV-Datei in die Fibu (Abnahme M13): Januar 2027
 - Fachliche Erweiterungen ab VAMIREO 0.38.0 (z. B. Mischen und Abfüllen) sowie Rücklieferung und
   Schwund bei der Lohnfertigung: nach 1.0.0
 
