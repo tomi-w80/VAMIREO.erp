@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 0.8.0 · 21.12.2026
+Stand: Version 0.8.1 · 22.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -536,13 +536,15 @@ Feldern für die gezählte Menge, freien Zeilen für **Funde** und Unterschrifte
   Lagerplatz, Menge und bei chargenpflichtigen Artikeln die Charge oder **Neue Charge anlegen**.
 - **Chargenpflichtige Artikel ohne Charge** (z. B. in der Erstinventur): Position mit 0 bestätigen
   und die Ware je Charge als Fund erfassen.
-- Ab einer Abweichung von **5 %** (einstellbar, Kapitel 21) – bei Buchbestand 0 bei jeder
-  Abweichung – braucht die Position einen **Kommentar**. Die Erfassung zeigt dann, welche
-  Positionen noch fehlen.
+- Der **Kommentar** ist freiwillig. Abweichungen ab **5 %** (einstellbar, Kapitel 21) – bei
+  Buchbestand 0 jede Abweichung – sind in der Prüfung als **auffällig** markiert. Ist in den
+  Einstellungen „Kommentar bei auffälligen Abweichungen verlangen“ eingeschaltet, braucht jede
+  auffällige Position einen Kommentar; die Prüfung zeigt dann „Kommentar fehlt“.
 
 ![Mengen erfassen am Bildschirm: Hinweis auf die Sperre, noch offene Positionen, Suche und Scannen (Demodaten)](bilder/inventur-zaehlung.jpg)
 
-**4. Zur Prüfung übergeben**, sobald alle Positionen gezählt und kommentiert sind.
+**4. Zur Prüfung übergeben**, sobald alle Positionen gezählt sind (und, wenn die Kommentarpflicht
+eingeschaltet ist, alle auffälligen Abweichungen kommentiert).
 
 **5. Prüfen** (Recht „Inventur freigeben und buchen“, Lagerleitung und ERP-Administration): Die
 **Differenzliste** zeigt Buchbestand, Gezählt, Differenz, Wert und Kommentar; „Nur Positionen mit
@@ -1836,9 +1838,12 @@ Im Bereich erp unter **Einstellungen**:
   Verpackungscharge VP und Fertigwarencharge FE (sofort freigegeben). Nicht mehr benötigte
   Chargenarten deaktivieren Sie; bestehende Chargen behalten ihre Art.
 - **Lagerzuordnung** – wer welche Lager sieht (direkt oder über Lagergruppen).
-- **Inventurschwelle** – ab welcher Abweichung in Prozent eine gezählte Position einen Kommentar
-  braucht (vorbelegt 5 %; bei Buchbestand 0 gilt jede Abweichung). Die Schwelle wird beim Start der
-  Zählung in die Inventur übernommen. Pflege: ERP-Administration.
+- **Inventurschwelle** – ab welcher Abweichung in Prozent eine gezählte Position als auffällig
+  markiert wird (vorbelegt 5 %; bei Buchbestand 0 jede Abweichung). Die Schwelle wird beim Start der
+  Zählung in die Inventur übernommen. Darunter **Kommentar bei auffälligen Abweichungen verlangen**:
+  ausgeschaltet (vorbelegt) ist der Kommentar freiwillig, eingeschaltet braucht jede auffällige
+  Position vor der Übergabe zur Prüfung einen Kommentar. Der Schalter gilt sofort, auch für laufende
+  Inventuren. Pflege: ERP-Administration.
 - **Einkauf** – die **Lieferadresse**, die auf jeder neuen Bestellung steht (bereits erstellte
   Bestellungen behalten ihre Adresse), und **Nach der Prüfung umbuchen nach**: der Lagerplatz, in
   den geprüfte Wareneingänge umgebucht werden (Kapitel 16; leer = keine Umbuchung; Wareneingangs-,
@@ -1980,6 +1985,9 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.8.1** – Kapitel 10 (Inventur): Kommentar bei Abweichungen freiwillig, auffällige
+  Abweichungen markiert, Bild neu; Kapitel 21: Schalter „Kommentar bei auffälligen Abweichungen
+  verlangen“.
 - **Version 0.8.0** – Kapitel 7: Gegenkonto und Kostenstelle am Verkaufspreis als Auswahl aus
   Sachkonten und Arbeitsgruppen, Bild neu; Kapitel 18: dieselbe Auswahl in der Rechnungsposition,
   Bild neu; Kapitel 20: Arbeitsgruppe je Rückmeldung, Bild neu; Kapitel 21: neuer Abschnitt

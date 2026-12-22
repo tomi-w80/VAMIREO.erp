@@ -45,8 +45,8 @@ cd backend && pytest
   AT-21): Vollinventur über zwei Lager mit Nullbeständen, Bestand 100 gezählt 96 bucht −4 als
   Inventurdifferenz, Sperre aller Buchungen während Zählung und Prüfung und Aufhebung danach,
   doppelte Buchung, Freigabe ohne Recht und durch die zählende Person (Vier-Augen), Teilinventur
-  nach Artikelgruppen, Erstinventur als Anfangsbestand, Funde mit neuer Charge, Pflichtkommentar ab
-  der Schwelle, Nachzählung, Abbruch, Hinweiswerte, Bericht PDF mit Prüfsumme und CSV, Lagerzuordnung.
+  nach Artikelgruppen, Erstinventur als Anfangsbestand, Funde mit neuer Charge, Kommentar ab der
+  Schwelle freiwillig und nur markiert, als Pflicht einschaltbar und sofort wirksam (0.8.1), Nachzählung, Abbruch, Hinweiswerte, Bericht PDF mit Prüfsumme und CSV, Lagerzuordnung.
   Oberfläche: `inventur.test.tsx`; Browser: Ablauf mit zwei Personen, Barrierefreiheit, Erfassung
   auf dem Telefon.
 - **Beistellung** (`test_erp_beistellung.py`, 0.6.0, Nr. 64): Anlegen mit Eigentümer (Kunde),

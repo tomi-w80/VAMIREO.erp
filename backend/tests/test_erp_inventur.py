@@ -233,10 +233,32 @@ def test_warehouses_locked_during_counting(inv):
 # ------------------------------------------------------------------ Prüfung (INV-006, INV-010)
 
 
-def test_comment_required_from_threshold(inv):
+def test_comment_optional_by_default(inv):
+    """0.8.1: Ohne Einstellung ist der Kommentar freiwillig; die Abweichung ist nur markiert."""
     h = inv["http"]
     started_inv = started(inv)
+    assert started_inv["comment_required"] is False
+    count_all(inv, started_inv, {"KAFFEE-ROH-01": 120, "BEUTEL-250": 40})  # 11,8 % ≥ 5 %
+    row = by_item(lines(h["leo"], started_inv), inv["item"])
+    assert row["notable"] is True and row["comment_required"] is False
+    # wer den Buchbestand nicht sieht, sieht auch die Markierung nicht
+    assert by_item(lines(h["lisa"], started_inv), inv["item"])["notable"] is False
+    assert h["lisa"].post(f"{INV}/{started_inv['id']}/submit").status_code == 200
+    assert h["leo"].post(f"{INV}/{started_inv['id']}/book").status_code == 200
+
+
+def test_comment_required_from_threshold(inv):
+    h = inv["http"]
+    assert (
+        h["leo"]
+        .put(f"{INV}/settings", json={"threshold_percent": "5", "comment_required": True})
+        .status_code
+        == 200
+    )
+    started_inv = started(inv)
+    assert started_inv["comment_required"] is True
     count_all(inv, started_inv, {"KAFFEE-ROH-01": 120, "BEUTEL-250": 40})
+    assert by_item(lines(h["leo"], started_inv), inv["item"])["comment_required"] is True
     refused = h["lisa"].post(f"{INV}/{started_inv['id']}/submit")
     assert refused.status_code == 422 and "Kommentar" in refused.json()["detail"]
     row = by_item(lines(h["lisa"], started_inv), inv["item"])
@@ -244,8 +266,19 @@ def test_comment_required_from_threshold(inv):
     assert h["lisa"].post(f"{INV}/{started_inv['id']}/submit").status_code == 200
 
 
+def test_switching_obligation_off_applies_to_running_inventory(inv):
+    h = inv["http"]
+    h["leo"].put(f"{INV}/settings", json={"threshold_percent": "5", "comment_required": True})
+    started_inv = started(inv)
+    count_all(inv, started_inv, {"KAFFEE-ROH-01": 120, "BEUTEL-250": 40})
+    assert h["lisa"].post(f"{INV}/{started_inv['id']}/submit").status_code == 422
+    h["leo"].put(f"{INV}/settings", json={"threshold_percent": "5", "comment_required": False})
+    assert h["lisa"].post(f"{INV}/{started_inv['id']}/submit").status_code == 200
+
+
 def test_small_difference_needs_no_comment_and_uncounted_blocks(inv):
     h = inv["http"]
+    h["leo"].put(f"{INV}/settings", json={"threshold_percent": "5", "comment_required": True})
     started_inv = started(inv)
     row = by_item(lines(h["lisa"], started_inv), inv["item"])
     count(h["lisa"], started_inv, row, 133)  # 2,9 % < 5 %
@@ -524,10 +557,27 @@ def test_values_from_purchase_price(inv, db):
 
 def test_threshold_setting(inv):
     h = inv["http"]
-    assert h["lisa"].get(f"{INV}/settings").json() == {"threshold_percent": "5"}
+    assert h["lisa"].get(f"{INV}/settings").json() == {
+        "threshold_percent": "5",
+        "comment_required": False,
+    }
     assert h["lisa"].put(f"{INV}/settings", json={"threshold_percent": "10"}).status_code == 403
+    assert (
+        h["lisa"]
+        .put(f"{INV}/settings", json={"threshold_percent": "5", "comment_required": False})
+        .status_code
+        == 403
+    )
     assert h["leo"].put(f"{INV}/settings", json={"threshold_percent": "150"}).status_code == 422
-    assert h["leo"].put(f"{INV}/settings", json={"threshold_percent": "10"}).status_code == 200
+    assert (
+        h["leo"]
+        .put(f"{INV}/settings", json={"threshold_percent": "10", "comment_required": True})
+        .json()["comment_required"]
+        is True
+    )
+    # ohne Angabe bleibt die Pflicht unverändert
+    unchanged = h["leo"].put(f"{INV}/settings", json={"threshold_percent": "10"})
+    assert unchanged.status_code == 200 and unchanged.json()["comment_required"] is True
     started_inv = started(inv)
     assert started_inv["threshold_percent"] == "10"
     count_all(inv, started_inv, {"KAFFEE-ROH-01": 125, "BEUTEL-250": 40})  # 8,8 % < 10 %
