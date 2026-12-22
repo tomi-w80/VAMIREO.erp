@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 1.0.0 |
-| Stand | Branch `claude/erp-1.0.0` |
+| Stand | Branch `claude/erp-1.0.0`, Commit `80c3774` |
 | Datum | 22.12.2026 |
-| CI-Lauf | läuft erst mit dem Pull Request |
+| CI-Lauf | [Lauf 51092162899](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/51092162899) auf `80c3774`: alle 9 Jobs grün |
 | Geprüft von | Claude Code (lokal); Abnahme auf dem Server durch die Projektleitung |
 
 Version für den Echtbetrieb ab 01.01.2027. Gegenüber 0.8.1 ändern sich nur Versionsnummer und
@@ -37,6 +37,11 @@ Dokumentation; keine Migration.
 |---|---|---|---|
 | Handbuch, Changelog und Grundschema (SQLite) | `pytest tests/test_handbuch.py tests/test_grundschema.py tests/test_mail.py` | bestanden (Stand 1.0.0 in beiden Handbüchern, Changelog-Format) | 42 / 2 / 0 |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden | 328 / 0 / 0 |
+| CI: Backend mit SQLite | Job `backend` | bestanden | 969 / 16 / 0 |
+| CI: Backend mit PostgreSQL 17 (mit Schemavergleich) | Job `backend` | bestanden | 982 / 3 / 0 |
+| CI: Frontend | Job `frontend` | bestanden | 328 / 0 / 0 |
+| CI: Browser-Tests | Job `e2e` | bestanden | 126 / 0 / 0 |
+| CI: Images, Compose, Probelauf, Trivy, ShellCheck | Jobs `images`, `compose`, `probelauf`, `trivy`, `skripte` | bestanden | – |
 
 Weitere Prüfungen entfallen lokal, weil sich am Code nichts geändert hat; die vollständigen Läufe
 von 0.8.1 stehen unten, die CI prüft alles erneut.
