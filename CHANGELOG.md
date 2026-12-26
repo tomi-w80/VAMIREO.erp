@@ -13,7 +13,7 @@ lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile
 
 ### Geändert
 
-- VAMIREO.erp ist für den Echtbetrieb ab 01.01.2027 vorgesehen: Teil 1 und Teil 2 der Abnahme nach `docs/ABNAHME.md` sind bestanden; offen ist nur M13, der Probeimport der DATEV-Datei in die Fibu, der im Januar 2027 nachgetragen wird. Bis dahin den Fibu-Export nicht produktiv nutzen.
+- VAMIREO.erp ist für den Echtbetrieb ab 01.01.2027 freigegeben (Freigabe durch die Projektleitung am 26.12.2026, HL-701): Die Abnahme nach `docs/ABNAHME.md` ist bestanden; offen ist nur M13, der Probeimport der DATEV-Datei in die Fibu, der im Januar 2027 nachgetragen wird. Bis dahin den Fibu-Export nicht produktiv nutzen.
 - Keine Änderung an Funktionen oder Datenbank gegenüber 0.8.1; keine Migration.
 
 ## [0.8.1] - 2026-12-22 – Inventur: Kommentar bei Abweichungen freiwillig

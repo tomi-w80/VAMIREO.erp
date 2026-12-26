@@ -30,7 +30,7 @@ er gilt nur, solange der Umfang beim fachlichen Stand von VAMIREO 0.37.5 bleibt.
 | 0.7.1 | 21.12.2026 | **fertig** | Unbenutzte Artikel löschen (Preise, Lieferanten und Kundenartikelnummern werden mitgelöscht, sonst Hinweis auf „passiv“); Häkchen „Lagerführung“ bei allen Artikelarten außer Dienstleistung; klarere Meldung im Fertigungsauftrag | ART-005 | 0,5 AT |
 | 0.8.0 | 21.12.2026 | **fertig** | Sachkonten (Reiter Fibu); Gegenkonto und Kostenstelle am Verkaufspreis und in der Rechnung nur als Auswahl aus Sachkonten und Arbeitsgruppen; Arbeitsgruppe je Rückmeldung (Pflicht, Auswertung nach 1.0.0) | Nr. 89 | 1 AT |
 | 0.8.1 | 22.12.2026 | **fertig** | Inventur: Kommentar bei Abweichungen freiwillig, auffällige Abweichungen markiert; Kommentarpflicht als Schalter in der Inventurschwelle | Nr. 85 (d) | 0,25 AT |
-| 1.0.0 | 22.12.2026 | **vorbereitet**; Inbetriebnahme (Abnahme Teil 3) und Freigabe stehen aus | Freigabe, ERP-Daten der Probezeit entfernt (oder leer neu installiert), Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
+| 1.0.0 | 22.12.2026 | **fertig**; freigegeben am 26.12.2026 (M13 folgt im Januar 2027) | Freigabe, ERP-Daten der Probezeit entfernt (oder leer neu installiert), Echtbetrieb ab 01.01.2027; danach Löschen der bisherigen VAMIREO-Instanz | HL-701 | 0,5 AT |
 
 ## Nach 1.0.0
 

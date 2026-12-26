@@ -19,7 +19,7 @@ VAMIREO.erp startet mit leerer Datenbank.
 
 ## Status
 
-**Version 1.0.0 – für den Echtbetrieb ab 01.01.2027.** Abnahme nach
+**Version 1.0.0 – abgenommen und für den Echtbetrieb ab 01.01.2027 freigegeben (26.12.2026).** Abnahme nach
 [`docs/ABNAHME.md`](docs/ABNAHME.md); offen ist nur der Probeimport der DATEV-Datei in die Fibu
 (M13, Januar 2027). Bis dahin den Fibu-Export nicht produktiv nutzen. Was nach 1.0.0 kommt, steht
 in [`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md).
