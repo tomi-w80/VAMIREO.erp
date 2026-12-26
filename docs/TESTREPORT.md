@@ -29,7 +29,7 @@ Dokumentation; keine Migration.
 | Teil 1 – Grundausstattung nach TA §15 | alle Punkte erledigt laut Projektleitung (21.12.2026); die gemeinsame Anmeldung über den VAMIREO-Anmeldedienst entfällt wie bei VAMIREO.doku |
 | Teil 2 – M1 bis M12, M14 bis M16 | erledigt laut Projektleitung (15.12. bis 22.12.2026, Einzelheiten im Protokoll) |
 | Teil 2 – M13 (Probeimport der DATEV-Datei) | **offen**: E-Mail-Texte und Exportlauf geprüft; der Probeimport in die Fibu folgt im Januar 2027. Die Freigabe erfolgt mit diesem offenen Punkt (Entscheidung der Projektleitung vom 22.12.2026) |
-| Teil 3 – Inbetriebnahme und Freigabe | steht aus |
+| Teil 3 – Inbetriebnahme und Freigabe | erledigt laut Projektleitung, gemeldet am 26.12.2026: Probedaten mit `scripts/fachdaten-entfernen` entfernt und geprüft, Checkliste vor echten Daten vollständig, erste Sicherung angelegt, bisherige VAMIREO-Instanz gelöscht; **Freigabe am 26.12.2026** mit M13 als offenem Punkt |
 
 ### Automatische Prüfungen
 

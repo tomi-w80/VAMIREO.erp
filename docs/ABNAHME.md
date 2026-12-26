@@ -75,13 +75,13 @@ bei der Abnahme.
 
 | | Punkt | Erledigt (Datum, Kürzel) |
 |---|---|---|
-| ☐ | ERP-Daten und Demokonten entfernt mit `scripts/fachdaten-entfernen` nach [`INSTALLATION.md`](INSTALLATION.md), Abschnitt 16, Schritt 2a – oder leer neu installiert (Schritt 2b) und die Einstellungen neu eingetragen | |
-| ☐ | Geprüft: keine Artikel, Belege und Demokonten mehr; Einstellungen, eigene Konten und Kataloge vorhanden; Eintrag `fachdaten.removed` im Audit-Protokoll | |
-| ☐ | [Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten) vollständig | |
-| ☐ | Erste Sicherung nach der Inbetriebnahme | |
-| ☐ | **Freigabe durch die Projektleitung** | |
-| ☐ | Bisherige VAMIREO-Instanz gelöscht (nach eigener Sicherung, Nr. 79 g) | |
+| ☑ | ERP-Daten und Demokonten entfernt mit `scripts/fachdaten-entfernen` nach [`INSTALLATION.md`](INSTALLATION.md), Abschnitt 16, Schritt 2a – oder leer neu installiert (Schritt 2b) und die Einstellungen neu eingetragen | erledigt laut Projektleitung, gemeldet am 26.12.2026 (Schritt 2a, mit 1.0.0) |
+| ☑ | Geprüft: keine Artikel, Belege und Demokonten mehr; Einstellungen, eigene Konten und Kataloge vorhanden; Eintrag `fachdaten.removed` im Audit-Protokoll | erledigt laut Projektleitung, gemeldet am 26.12.2026 |
+| ☑ | [Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten) vollständig | erledigt laut Projektleitung, gemeldet am 26.12.2026 |
+| ☑ | Erste Sicherung nach der Inbetriebnahme | erledigt laut Projektleitung, gemeldet am 26.12.2026 |
+| ☑ | **Freigabe durch die Projektleitung** | 26.12.2026, mit M13 als offenem Punkt (Probeimport im Januar 2027) |
+| ☑ | Bisherige VAMIREO-Instanz gelöscht (nach eigener Sicherung, Nr. 79 g) | erledigt laut Projektleitung, gemeldet am 26.12.2026 |
 
 Nach der Freigabe trägt der Pull Request für 1.0.0 dieses Protokoll in den Testreport ein und setzt
-die Version auf 1.0.0 – vorbereitet mit 1.0.0 (Testreport, Abschnitt „Version 1.0.0“). M13 wird nach dem
+die Version auf 1.0.0 – erledigt mit 1.0.0 (Testreport, Abschnitt „Version 1.0.0“); Teil 3 nachgetragen am 26.12.2026. M13 wird nach dem
 Probeimport im Januar 2027 nachgetragen.
