@@ -66,6 +66,13 @@ NEW_COLUMNS = {
     ("erp_delivery_note_lines", "sales_order_id"): ("uuid", None, "YES", "Nr. 88"),
     # Arbeitsgruppe je Rückmeldung (0.8.0)
     ("erp_production_reports", "work_group_id"): ("uuid", None, "YES", "Nr. 89"),
+    # Hinweis Lohnanteil auf Angebot und Auftrag (1.1.0)
+    ("erp_quotes", "labor_template_id"): ("uuid", None, "YES", "Nr. 91"),
+    ("erp_quotes", "labor_total"): ("numeric", None, "NO", "Nr. 91"),
+    ("erp_quotes", "labor_text"): ("text", None, "YES", "Nr. 91"),
+    ("erp_sales_orders", "labor_template_id"): ("uuid", None, "YES", "Nr. 91"),
+    ("erp_sales_orders", "labor_total"): ("numeric", None, "NO", "Nr. 91"),
+    ("erp_sales_orders", "labor_text"): ("text", None, "YES", "Nr. 91"),
 }
 #: Spalten der Quelle, die sich geändert haben: (Tabelle, Spalte) → (Typ, Länge, nullbar, Anf.)
 CHANGED_COLUMNS = {

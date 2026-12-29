@@ -852,6 +852,7 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
     call(leo, "POST", f"{API}/production-proposals/check")
     call(leo, "POST", f"{P}/proposals/check")
     inventories(erik, leo, lisa, site, groups, bag, label, box)
+    photos(leo, blend, gift)
     # Kundenartikelnummern (0.7.0, Nr. 88): Bestellnummern der Kunden, führende Nullen bleiben
     call(
         erik,
@@ -870,6 +871,42 @@ def erp(app) -> None:  # noqa: ANN001, PLR0915
         f"{API}/items/{blend['id']}/customer-numbers",
         json={"entries": [{"partner_id": shop["id"], "customer_item_number": "WL-0230"}]},
     )
+
+
+def product_picture(kind: str) -> bytes:
+    """Gezeichnetes Produktbild (keine echte Aufnahme): Kaffeebeutel bzw. Geschenkkarton."""
+    import io
+
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (1200, 900), (238, 232, 220))
+    d = ImageDraw.Draw(img)
+    d.ellipse([200, 760, 1000, 860], fill=(214, 206, 192))
+    if kind == "beutel":
+        d.polygon([(420, 170), (780, 170), (820, 800), (380, 800)], fill=(92, 62, 40))
+        d.rectangle([420, 130, 780, 190], fill=(70, 46, 30))
+        d.rounded_rectangle([450, 380, 750, 560], radius=18, fill=(240, 236, 226))
+        d.ellipse([560, 420, 640, 520], fill=(0, 105, 180))
+    else:
+        d.polygon([(260, 330), (640, 250), (940, 330), (560, 410)], fill=(196, 160, 112))
+        d.polygon([(260, 330), (560, 410), (560, 800), (260, 710)], fill=(170, 132, 88))
+        d.polygon([(560, 410), (940, 330), (940, 710), (560, 800)], fill=(150, 114, 74))
+        d.rectangle([395, 290, 425, 770], fill=(0, 105, 180))
+        d.polygon([(720, 360), (750, 352), (750, 735), (720, 742)], fill=(0, 105, 180))
+    out = io.BytesIO()
+    img.save(out, format="JPEG", quality=88)
+    return out.getvalue()
+
+
+def photos(leo, blend, gift) -> None:  # noqa: ANN001
+    """Produktfotos (1.1.0, Nr. 90): Hauptfoto der Hausmischung und des Geschenksets."""
+    for it, kind in ((blend, "beutel"), (gift, "karton"), (gift, "beutel")):
+        call(
+            leo,
+            "POST",
+            f"{API}/items/{it['id']}/photos",
+            files={"file": (f"{kind}.jpg", product_picture(kind), "image/jpeg")},
+        )
 
 
 def returns(sven, leo, note, bins) -> None:  # noqa: ANN001

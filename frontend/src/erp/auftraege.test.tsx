@@ -211,6 +211,43 @@ describe("Auftragseditor", () => {
     ).toBeInTheDocument();
   });
 
+  it("zeigt den Lohnanteil und sendet die gewählte Vorlage", async () => {
+    const withLabor = order({
+      labor_template_id: null,
+      totals: { ...totals, labor_total: "37.2", labor_text: null },
+    });
+    const calls = mockApi((url) => {
+      if (url.includes("/sales/texts")) return json([
+          {
+            id: "lt",
+            kind: "labor",
+            kind_label: "Hinweis Lohnanteil",
+            name: "WfbM-Hinweis",
+            text: "Darin Arbeitsleistung {lohnanteil}.",
+            is_active: true,
+            is_default: true,
+          },
+        ]);
+      if (url.endsWith(`/orders/${ID}`)) return json(withLabor);
+      return undefined;
+    });
+    render(<SalesOrders me={SALES_ME} initial={ID} onOpen={() => {}} />);
+    expect(await screen.findByText("darin Arbeitsleistung (netto)")).toBeInTheDocument();
+    expect(screen.getByText("37,20 €")).toBeInTheDocument();
+    await screen.findByRole("option", { name: "WfbM-Hinweis (Vorschlag)" });
+    const select = screen.getByLabelText(/Hinweis Lohnanteil/);
+    expect(select).toHaveValue("");
+    fireEvent.change(select, { target: { value: "lt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "PUT")).toBe(true),
+    );
+    const put = calls.find((c) => c.method === "PUT")?.body as {
+      labor_template_id: string | null;
+    };
+    expect(put.labor_template_id).toBe("lt");
+  });
+
   it("zeigt einen bestätigten Auftrag schreibgeschützt mit Fassungen", async () => {
     mockApi(() => json(order(CONFIRMED)));
     render(<SalesOrders me={SALES_ME} initial={ID} onOpen={() => {}} />);

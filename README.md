@@ -24,7 +24,11 @@ VAMIREO.erp startet mit leerer Datenbank.
 (M13, Januar 2027). Bis dahin den Fibu-Export nicht produktiv nutzen. Was nach 1.0.0 kommt, steht
 in [`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md).
 
-Vorhanden in 1.0.0:
+**Version 1.1.0** ergänzt Produktfotos je Artikel und das Kartonetikett mit Foto (Nr. 90) sowie
+den Hinweis Lohnanteil auf Angebot und Auftragsbestätigung und zweizeilige Belegpositionen
+(Nr. 91). Die Abnahme dafür ist M17 und M18 in [`docs/ABNAHME.md`](docs/ABNAHME.md).
+
+Vorhanden in 1.1.0:
 
 - Alle ERP-Funktionen wie in VAMIREO 0.37.5: Artikel, Lager und Lagerplätze, Buchen, Bestände,
   Bewegungen, Stücklisten, Kunden und Lieferanten, Preise, Bestellvorschläge, Bestellungen,
@@ -35,6 +39,10 @@ Vorhanden in 1.0.0:
   Versand als eigene Dateien nach der Rechnung, in der E-Rechnung als zusätzliche Belege
 - Standard-Preisgruppe für Kunden ohne eigene Preisgruppe; Gegenkonto und Kostenstelle am
   Verkaufspreis, in die Rechnungsposition übernommen (für den späteren Fibu-Export)
+- Produktfotos: bis zu 5 Fotos je Artikel mit Hauptfoto, kleines Bild in Artikelliste, Suche,
+  Buchen und Belegpositionen; Kartonetikett mit Artikelnummer, QR-Code, Foto und Bezeichnungen
+- Hinweis Lohnanteil (Summe und Hinweistext) auf Angebot, Auftragsbestätigung und Rechnung;
+  Belegpositionen zweizeilig mit der Beschreibung über die ganze Breite
 - Inventur als Voll-, Teil- oder Erstinventur: Inventurliste je Lager (PDF), blinde Erfassung auch
   auf Tablet und Telefon, Sperre der Lager während der Zählung, Prüfung mit Kommentar (Pflicht
   wählbar) und Nachzählung, Freigabe nach dem Vier-Augen-Prinzip, Inventurbericht als PDF und CSV

@@ -188,6 +188,51 @@ describe("Angebotseditor", () => {
     expect(put.lines[0]).toMatchObject({ quantity: "12", unit_price: null });
   });
 
+  it("zeigt den Lohnanteil, zweizeilige Positionen und speichert die Vorlage", async () => {
+    const withLabor = quote({
+      labor_template_id: "lt",
+      totals: {
+        ...totals,
+        labor_total: "33.48",
+        labor_text: "Darin Arbeitsleistung 33,48 EUR.",
+      },
+    });
+    const calls = mockApi((url) => {
+      if (url.includes("/sales/texts")) return json([
+          {
+            id: "lt",
+            kind: "labor",
+            kind_label: "Hinweis Lohnanteil",
+            name: "WfbM-Hinweis",
+            text: "Darin Arbeitsleistung {lohnanteil}.",
+            is_active: true,
+            is_default: true,
+          },
+        ]);
+      if (url.endsWith(`/quotes/${ID}`)) return json(withLabor);
+      return undefined;
+    });
+    render(<Quotes me={SALES_ME} initial={ID} onOpen={() => {}} />);
+    expect(await screen.findByText("darin Arbeitsleistung (netto)")).toBeInTheDocument();
+    expect(screen.getByText("33,48 €")).toBeInTheDocument();
+    expect(screen.getByText("Darin Arbeitsleistung 33,48 EUR.")).toBeInTheDocument();
+    // Beschreibung in eigener Zeile unter der Position
+    const desc = screen.getByLabelText("Beschreibung 300010");
+    expect(desc.closest("tr")).toHaveClass("line-desc");
+    await screen.findByRole("option", { name: "WfbM-Hinweis (Vorschlag)" });
+    const select = screen.getByLabelText(/Hinweis Lohnanteil/);
+    expect(select).toHaveValue("lt");
+    fireEvent.change(select, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "PUT")).toBe(true),
+    );
+    const put = calls.find((c) => c.method === "PUT")?.body as {
+      labor_template_id: string | null;
+    };
+    expect(put.labor_template_id).toBeNull();
+  });
+
   it("übernimmt einen Textbaustein als Kopftext und fügt Freitextzeilen hinzu", async () => {
     const calls = mockApi(() => undefined);
     render(<Quotes me={SALES_ME} initial={ID} onOpen={() => {}} />);

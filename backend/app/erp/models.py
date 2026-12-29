@@ -1117,6 +1117,11 @@ class ErpQuote(TimestampMixin, Base):
     net_total: Mapped[Decimal] = mapped_column(MONEY, default=Decimal(0))
     tax_total: Mapped[Decimal] = mapped_column(MONEY, default=Decimal(0))
     gross_total: Mapped[Decimal] = mapped_column(MONEY, default=Decimal(0))
+    #: Hinweis Lohnanteil (1.1.0, Nr. 65/91): Textvorlage; Summe netto und Text werden beim
+    #: Festschreiben gespeichert, im Entwurf live berechnet
+    labor_template_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_text_templates.id"))
+    labor_total: Mapped[Decimal] = mapped_column(MONEY, default=Decimal(0))
+    labor_text: Mapped[str | None] = mapped_column(Text)
     #: bei der Ausgabe festgeschrieben
     recipient_address: Mapped[str | None] = mapped_column(Text)
     contact_name: Mapped[str | None] = mapped_column(String(200))
@@ -1232,6 +1237,11 @@ class ErpSalesOrder(TimestampMixin, Base):
     net_total: Mapped[Decimal] = mapped_column(MONEY, default=Decimal(0))
     tax_total: Mapped[Decimal] = mapped_column(MONEY, default=Decimal(0))
     gross_total: Mapped[Decimal] = mapped_column(MONEY, default=Decimal(0))
+    #: Hinweis Lohnanteil (1.1.0, Nr. 65/91): Textvorlage; Summe netto und Text werden beim
+    #: Festschreiben gespeichert, im Entwurf live berechnet
+    labor_template_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("erp_text_templates.id"))
+    labor_total: Mapped[Decimal] = mapped_column(MONEY, default=Decimal(0))
+    labor_text: Mapped[str | None] = mapped_column(Text)
     #: bei der Bestätigung festgeschrieben
     recipient_address: Mapped[str | None] = mapped_column(Text)
     delivery_address: Mapped[str | None] = mapped_column(Text)

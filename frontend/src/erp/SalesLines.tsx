@@ -211,7 +211,7 @@ export function LinesTable({
           <thead>
             <tr>
               <th scope="col">Pos.</th>
-              <th scope="col">Artikel / Beschreibung</th>
+              <th scope="col">Artikel</th>
               <th scope="col" className="num">
                 Menge
               </th>
@@ -236,8 +236,7 @@ export function LinesTable({
               )}
             </tr>
           </thead>
-          <tbody>
-            {lines.map((l, index, all) => {
+          {lines.map((l, index, all) => {
               const c = shown[index];
               const itemNo = all
                 .slice(0, index + 1)
@@ -245,7 +244,8 @@ export function LinesTable({
               const label = l.item_number ?? itemNo.toString();
               if (l.kind === "text") {
                 return (
-                  <tr key={l.key} className="text-line">
+                  <tbody key={l.key} className="line-group">
+                  <tr className="text-line">
                     <td>–</td>
                     <td colSpan={columns - 1 - (editable ? 1 : 0)}>
                       {editable ? (
@@ -270,12 +270,14 @@ export function LinesTable({
                       />
                     )}
                   </tr>
+                  </tbody>
                 );
               }
               return (
-                <tr key={l.key}>
-                  <td>{itemNo}</td>
-                  <td>
+                <tbody key={l.key} className="line-group">
+                <tr className="line-main">
+                  <td rowSpan={2}>{itemNo}</td>
+                  <td className="line-item">
                     {l.item_id && (
                       <ItemThumb
                         item={{ id: l.item_id, item_number: l.item_number ?? "", photo_id: photos[l.item_id] }}
@@ -291,60 +293,6 @@ export function LinesTable({
                     {c?.customer_item_number && (
                       <span className="muted"> · Ihre Art.-Nr. {c.customer_item_number}</span>
                     )}
-                    {editable ? (
-                      <textarea
-                        aria-label={`Beschreibung ${label}`}
-                        rows={2}
-                        placeholder={
-                          c?.description ?? "Bezeichnung aus dem Artikel"
-                        }
-                        value={l.description}
-                        onChange={(e) =>
-                          setL(l.key, { description: e.target.value })
-                        }
-                      />
-                    ) : (
-                      <span className="pre-line"> {l.description}</span>
-                    )}
-                    {withFibu && editable && (
-                      <span className="fibu-fields">
-                        <label>
-                          <span aria-hidden="true">Gegenkonto</span>
-                          <FibuSelect
-                            kind="contra"
-                            ariaLabel={`Gegenkonto ${label}`}
-                            lists={fibuLists}
-                            emptyLabel={fromPrice(fibuOf(c).contra_account)}
-                            value={l.contra_account}
-                            onChange={(v) => setL(l.key, { contra_account: v })}
-                          />
-                        </label>
-                        <label>
-                          <span aria-hidden="true">Kostenstelle</span>
-                          <FibuSelect
-                            kind="cost"
-                            ariaLabel={`Kostenstelle ${label}`}
-                            lists={fibuLists}
-                            emptyLabel={fromPrice(fibuOf(c).cost_center)}
-                            value={l.cost_center}
-                            onChange={(v) => setL(l.key, { cost_center: v })}
-                          />
-                        </label>
-                        <span className="field-hint">„aus dem Preis“ = Wert des Verkaufspreises</span>
-                      </span>
-                    )}
-                    {withFibu && !editable && (l.contra_account || l.cost_center) && (
-                      <span className="field-hint block">
-                        {[l.contra_account && `Gegenkonto ${l.contra_account}`, l.cost_center && `Kostenstelle ${l.cost_center}`]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    )}
-                    {c?.problems?.map((p) => (
-                      <span key={p} className="error block">
-                        {p}
-                      </span>
-                    ))}
                   </td>
                   <td className="num">
                     {editable ? (
@@ -489,14 +437,73 @@ export function LinesTable({
                     <LineActions
                       index={index}
                       count={lines.length}
+                      rowSpan={2}
                       onMove={move}
                       onRemove={() => remove(l.key)}
                     />
                   )}
                 </tr>
+                <tr className="line-desc">
+                  <td colSpan={columns - 1 - (editable ? 1 : 0)}>
+                    {editable ? (
+                      <textarea
+                        aria-label={`Beschreibung ${label}`}
+                        rows={2}
+                        placeholder={
+                          c?.description ?? "Bezeichnung aus dem Artikel"
+                        }
+                        value={l.description}
+                        onChange={(e) =>
+                          setL(l.key, { description: e.target.value })
+                        }
+                      />
+                    ) : (
+                      <span className="pre-line"> {l.description}</span>
+                    )}
+                    {withFibu && editable && (
+                      <span className="fibu-fields">
+                        <label>
+                          <span aria-hidden="true">Gegenkonto</span>
+                          <FibuSelect
+                            kind="contra"
+                            ariaLabel={`Gegenkonto ${label}`}
+                            lists={fibuLists}
+                            emptyLabel={fromPrice(fibuOf(c).contra_account)}
+                            value={l.contra_account}
+                            onChange={(v) => setL(l.key, { contra_account: v })}
+                          />
+                        </label>
+                        <label>
+                          <span aria-hidden="true">Kostenstelle</span>
+                          <FibuSelect
+                            kind="cost"
+                            ariaLabel={`Kostenstelle ${label}`}
+                            lists={fibuLists}
+                            emptyLabel={fromPrice(fibuOf(c).cost_center)}
+                            value={l.cost_center}
+                            onChange={(v) => setL(l.key, { cost_center: v })}
+                          />
+                        </label>
+                        <span className="field-hint">„aus dem Preis“ = Wert des Verkaufspreises</span>
+                      </span>
+                    )}
+                    {withFibu && !editable && (l.contra_account || l.cost_center) && (
+                      <span className="field-hint block">
+                        {[l.contra_account && `Gegenkonto ${l.contra_account}`, l.cost_center && `Kostenstelle ${l.cost_center}`]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    )}
+                    {c?.problems?.map((p) => (
+                      <span key={p} className="error block">
+                        {p}
+                      </span>
+                    ))}
+                  </td>
+                </tr>
+                </tbody>
               );
             })}
-          </tbody>
         </table>
       </div>
       {editable && (
@@ -643,16 +650,18 @@ function FragmentRow({ label, value }: { label: string; value: string }) {
 function LineActions({
   index,
   count,
+  rowSpan,
   onMove,
   onRemove,
 }: {
   index: number;
   count: number;
+  rowSpan?: number;
   onMove: (i: number, d: number) => void;
   onRemove: () => void;
 }) {
   return (
-    <td className="line-actions">
+    <td className="line-actions" rowSpan={rowSpan}>
       <button
         type="button"
         className="small"
@@ -680,6 +689,54 @@ function LineActions({
         ✕
       </button>
     </td>
+  );
+}
+
+/** Auswahl „Hinweis Lohnanteil“ im Belegkopf (Angebot und Auftrag, 1.1.0, Nr. 91). */
+export function LaborSelect({
+  id,
+  value,
+  templates,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  templates: TextTemplate[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <>
+      <label htmlFor={id}>
+        Hinweis Lohnanteil{" "}
+        <span className="field-hint">Textvorlage, Summe wird eingesetzt</span>
+      </label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">– ohne Hinweistext –</option>
+        {templates.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+            {t.is_default ? " (Vorschlag)" : ""}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+
+/** Summe Lohnanteil netto und Hinweistext unter den Summen (wie auf dem PDF). */
+export function LaborTotals({ totals }: { totals: QuoteTotals }) {
+  return (
+    <>
+      {totals.labor_total && totals.labor_total !== "0" && (
+        <dl className="totals labor-total">
+          <dt>darin Arbeitsleistung (netto)</dt>
+          <dd>{money(totals.labor_total)}</dd>
+        </dl>
+      )}
+      {totals.labor_text && (
+        <p className="pre-line labor-text">{totals.labor_text}</p>
+      )}
+    </>
   );
 }
 

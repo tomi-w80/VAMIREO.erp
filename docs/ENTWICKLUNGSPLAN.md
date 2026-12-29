@@ -34,6 +34,10 @@ er gilt nur, solange der Umfang beim fachlichen Stand von VAMIREO 0.37.5 bleibt.
 
 ## Nach 1.0.0
 
+| Version | Datum | Status | Inhalt | Bezug | Aufwand |
+|---|---|---|---|---|---|
+| 1.1.0 | 29.12.2026 | **fertig** | Produktfotos je Artikel (bis 5, Hauptfoto) mit kleinen Bildern in Liste, Suche, Buchen und Belegpositionen; Kartonetikett mit Foto (A6, 100 × 150 mm, A4 2 × 2); Hinweis Lohnanteil auf Angebot und Auftragsbestätigung, zweizeilige Belegpositionen | Nr. 90, Nr. 91 | 1,5 AT |
+
 **Abnahme:** M13, der Probeimport der DATEV-Datei in die Fibu, im Januar 2027 nachtragen
 (`ABNAHME.md`); bis dahin den Fibu-Export nicht produktiv nutzen.
 

@@ -49,6 +49,19 @@ cd backend && pytest
   Schwelle freiwillig und nur markiert, als Pflicht einschaltbar und sofort wirksam (0.8.1), Nachzählung, Abbruch, Hinweiswerte, Bericht PDF mit Prüfsumme und CSV, Lagerzuordnung.
   Oberfläche: `inventur.test.tsx`; Browser: Ablauf mit zwei Personen, Barrierefreiheit, Erfassung
   auf dem Telefon.
+- **Lohnanteil auf Angebot und Auftrag** (`test_erp_lohnanteil_belege.py`, 1.1.0, Nr. 91):
+  Vorschlagsvorlage, Summe und Text im Entwurf und in der Vorschau, Festschreiben beim Ausgeben und
+  Bestätigen (spätere Änderung der Vorlage wirkt nicht), PDF mit „darin Arbeitsleistung“, Übernahme
+  in den Auftrag aus dem Angebot und in die Kopie, ohne Vorlage nur Summe, ohne Lohnanteil keine Zeile,
+  falsche oder unbekannte Vorlage 422, Rechte unverändert.
+- **Produktfotos und Kartonetikett** (`test_erp_produktfotos.py`, 1.1.0, Nr. 90): Hochladen mit
+  Hauptfoto, Vorschaubild und Suche, Hauptfotos mehrerer Artikel auf einmal, Reihenfolge und
+  Löschen, höchstens 5 Fotos, EXIF entfernt und Audit ohne Dateinamen, Rechte und Objektprüfung
+  (Lesen für alle ERP-Rollen, Ändern nur mit „Artikel bearbeiten“, fremder Artikel 404), ohne
+  Anmeldung 401, falscher Dateityp, beschädigtes Bild, Virenfund, zu große Datei (413), Artikel
+  löschen entfernt die Fotos, Kartonetikett mit und ohne Foto (Bild im PDF, Seitengröße, A4 2 × 2),
+  kein Kartonetikett für Chargen. Oberfläche: `produktfotos.test.tsx`, `artikel-reiter.test.tsx`;
+  Browser: Foto hochladen, Kartonetikett drucken, Artikel mit Foto löschen.
 - **Beistellung** (`test_erp_beistellung.py`, 0.6.0, Nr. 64): Anlegen mit Eigentümer (Kunde),
   mit und ohne Lagerführung; negativ: ohne Kunde, Lieferant als Eigentümer, deaktivierter Kunde,
   Preis an einer Beistellung (API und CSV), Wechsel zur Beistellung mit vorhandenen Preisen, Kunde,

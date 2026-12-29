@@ -192,7 +192,7 @@ FORMATS: dict[str, LabelFormat] = {
         ),
         LabelFormat(
             "carton-a6",
-            "Kartonetikett mit Foto, Etikettendrucker, A6 105 × 148 mm",
+            "Kartonetikett mit Foto, A6 (105 × 148 mm)",
             105 * mm,
             148 * mm,
             cols=1,
@@ -205,7 +205,7 @@ FORMATS: dict[str, LabelFormat] = {
         ),
         LabelFormat(
             "carton-100x150",
-            "Kartonetikett mit Foto, Etikettendrucker, 100 × 150 mm",
+            "Kartonetikett mit Foto, 100 × 150 mm",
             100 * mm,
             150 * mm,
             cols=1,
@@ -218,7 +218,7 @@ FORMATS: dict[str, LabelFormat] = {
         ),
         LabelFormat(
             "carton-a4-2x2",
-            "Kartonetikett mit Foto, A4-Bogen, 2 × 2 Etiketten à 105 × 148 mm",
+            "Kartonetikett mit Foto, A4-Bogen 2 × 2 (je A6)",
             *A4,
             cols=2,
             rows=2,

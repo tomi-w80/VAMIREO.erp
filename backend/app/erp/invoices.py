@@ -222,6 +222,24 @@ def _default_labor_template(db: Session) -> uuid.UUID | None:
     ).scalar()
 
 
+#: auch für Angebot und Auftrag (1.1.0, Nr. 91)
+default_labor_template = _default_labor_template
+
+
+def is_labor_template(db: Session, template_id: uuid.UUID) -> bool:
+    template = db.get(ErpTextTemplate, template_id)
+    return template is not None and template.kind == "labor"
+
+
+def labor_of(
+    db: Session, template_id: uuid.UUID | None, result: S.Result, currency: str
+) -> tuple[Decimal, str | None]:
+    """Lohnanteil eines Angebots oder Auftrags im Entwurf (1.1.0, Nr. 91): Summe netto aus den
+    Anteilen der Preistabelle und der Hinweistext der Vorlage."""
+    amount = labor_total(result, [line.labor_percent for line in result.lines])
+    return amount, labor_text(db, template_id, amount, currency)
+
+
 # ===================================================================== Berechnung
 
 

@@ -263,6 +263,36 @@ async function step(label, fn) {
     await p.evaluate(() => window.scrollBy(0, -20));
     await shot(p, "artikel-bestand");
   });
+  // Produktfotos (1.1.0, Nr. 90): Reiter Fotos mit Hauptfoto, Kartonetikett in der Auswahl
+  await step("artikel-fotos", async () => {
+    await nav(p, "Artikel", "Stammdaten");
+    await p.getByRole("button", { name: "500010" }).click();
+    await p.getByRole("tab", { name: "Fotos" }).click();
+    await p.getByText("Hauptfoto", { exact: true }).waitFor();
+    const size = p.viewportSize();
+    await p.setViewportSize({ width: size.width, height: 1200 });
+    await p.locator("#erp-item").evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await p.evaluate(() => window.scrollBy(0, -20));
+    await p.waitForTimeout(600);
+    await shot(p, "artikel-fotos");
+    await p.setViewportSize(size);
+  });
+  await step("artikel-liste-fotos", async () => {
+    await nav(p, "Artikel", "Stammdaten");
+    await p.getByLabel("Artikelgruppe").selectOption({ label: "Kaffee" });
+    await p.getByAltText("Foto 300010").waitFor();
+    await p.waitForTimeout(600);
+    await shot(p, "artikel-liste-fotos");
+  });
+  await step("etikett-karton", async () => {
+    await nav(p, "Artikel", "Stammdaten");
+    await p.getByRole("button", { name: "500010" }).click();
+    await p.getByRole("button", { name: "Etikett drucken" }).click();
+    await p.getByRole("option", { name: /^Kartonetikett mit Foto, A6/ }).waitFor({ state: "attached" });
+    await p.getByLabel("Format").selectOption("carton-a6");
+    await p.getByText(/Artikel ohne Foto erhalten das Etikett ohne Bild/).scrollIntoViewIfNeeded();
+    await shot(p, "etikett-karton");
+  });
   await p.context().close();
 
   p = await page(b);
@@ -399,6 +429,15 @@ async function step(label, fn) {
     await p.locator(".quote-lines").scrollIntoViewIfNeeded();
     await p.evaluate(() => window.scrollBy(0, -90));
     await shot(p, "angebot-bearbeiten");
+  });
+  // 1.1.0: Hinweis Lohnanteil auf dem Angebot (Nr. 91) – Summen, Hinweistext und Auswahl im Kopf
+  await step("angebot-lohnanteil", async () => {
+    await nav(p, "Angebote", "Auftragsbearbeitung");
+    await p.getByLabel("Status").selectOption("draft");
+    await p.getByRole("button", { name: /^AN-/ }).first().click();
+    await p.locator(".labor-text").evaluate((e) => e.scrollIntoView({ block: "end" }));
+    await p.evaluate(() => window.scrollBy(0, 60));
+    await shot(p, "angebot-lohnanteil");
   });
   await step("auftrag-bearbeiten", async () => {
     await nav(p, "Aufträge", "Auftragsbearbeitung");

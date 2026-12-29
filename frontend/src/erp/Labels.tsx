@@ -95,11 +95,6 @@ export function LabelPanel({
             </option>
           ))}
         </select>
-        {chosen?.carton && (
-          <p className="field-hint label-panel-note">
-            Mit Artikelnummer, QR-Code, Hauptfoto und Bezeichnungen. Artikel ohne Foto erhalten das Etikett ohne Bild.
-          </p>
-        )}
         {perPage > 1 && (
           <>
             <label htmlFor={`${uid}-start`}>
@@ -109,6 +104,11 @@ export function LabelPanel({
           </>
         )}
       </div>
+      {chosen?.carton && (
+        <p className="field-hint label-panel-note">
+          Mit Artikelnummer, QR-Code, Hauptfoto und Bezeichnungen. Artikel ohne Foto erhalten das Etikett ohne Bild.
+        </p>
+      )}
       <table className="label-table">
         <thead>
           <tr>
