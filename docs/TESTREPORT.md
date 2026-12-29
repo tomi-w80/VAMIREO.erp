@@ -14,9 +14,9 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | | |
 |---|---|
 | Version | 1.1.0 |
-| Stand | Branch `claude/erp-0.9.0`, Commit @COMMIT@ |
+| Stand | Branch `claude/erp-0.9.0`, Commit `6286460` (Code), Testreport im Folgecommit |
 | Datum | 29.12.2026 |
-| CI-Lauf | @CI@ |
+| CI-Lauf | wird beim Pull Request nachgetragen |
 | Geprüft von | Claude Code (lokal); Abnahme M17 auf dem Server durch die Projektleitung |
 
 Produktfotos je Artikel und Kartonetikett mit Foto (Nr. 90). Migration 0009 (`erp_item_photos`).
