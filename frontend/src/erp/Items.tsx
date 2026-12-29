@@ -3,6 +3,7 @@ import { api, ApiError, can, formatDate, type Me } from "../api";
 import { Section, useSubmit } from "../components/admin/common";
 import { CustomerNumbers } from "./CustomerNumbers";
 import { FibuSelect, useFibuLists } from "./FibuSelect";
+import { ItemPhotos, ItemThumb, MainPhoto } from "./ItemPhotos";
 import { ItemSuppliers } from "./ItemSuppliers";
 import { NO_SHARE, ShareCell, ShareFields, shareBody, shareFromPrice, type ShareInput } from "./PriceShares";
 import { Journal } from "./Journal";
@@ -242,6 +243,9 @@ export function Items({ me, initial, onOpenBoms }: { me: Me; initial?: string; o
                   onChange={(e) => togglePage(e.target.checked)}
                 />
               </th>
+              <th scope="col" className="thumb-col">
+                <span className="sr-only">Foto</span>
+              </th>
               <th scope="col">Artikelnr.</th>
               <th scope="col">Bezeichnung</th>
               <th scope="col">Art</th>
@@ -263,6 +267,9 @@ export function Items({ me, initial, onOpenBoms }: { me: Me; initial?: string; o
                     disabled={full && !picked.has(i.id)}
                     onChange={(e) => toggle(i, e.target.checked)}
                   />
+                </td>
+                <td className="thumb-col">
+                  <ItemThumb item={i} />
                 </td>
                 <td>
                   <button type="button" className="link" onClick={() => setSelected(i.id)}>
@@ -444,11 +451,12 @@ function toBody(f: Form) {
   };
 }
 
-type ItemTab = "main" | "units" | "purchase" | "prices" | "stock" | "journal";
+type ItemTab = "main" | "units" | "photos" | "purchase" | "prices" | "stock" | "journal";
 /** Reiter der Artikelkarte (0.37.3), gegliedert wie die Karte der Kunden und Lieferanten */
 const ITEM_TABS: [ItemTab, string][] = [
   ["main", "Stammdaten"],
   ["units", "Einheit und Verpackung"],
+  ["photos", "Fotos"],
   ["purchase", "Einkauf"],
   ["prices", "Preise"],
   ["stock", "Bestand"],
@@ -596,6 +604,7 @@ function ItemEditor({
           </button>
         }
       >
+        {item && <MainPhoto item={item} />}
         {item && <p className="muted">Version {item.version}{item.passive_now ? " · passiv" : ""}</p>}
         {item && (
           <div className="button-row tight">
@@ -615,7 +624,7 @@ function ItemEditor({
                 onClick={async () => {
                   if (
                     !window.confirm(
-                      `Artikel ${item.item_number} endgültig löschen? Das geht nur, solange er nirgends verwendet wird; Preise, Lieferanten und Kundenartikelnummern werden mitgelöscht.`,
+                      `Artikel ${item.item_number} endgültig löschen? Das geht nur, solange er nirgends verwendet wird; Fotos, Preise, Lieferanten und Kundenartikelnummern werden mitgelöscht.`,
                     )
                   )
                     return;
@@ -942,6 +951,12 @@ function ItemEditor({
               </div>
             </form>
           )}
+          {tab === "photos" &&
+            (!item ? (
+              <p className="muted">Legen Sie den Artikel zuerst an – danach können Sie hier Fotos hochladen.</p>
+            ) : (
+              <ItemPhotos item={item} editable={editable} onMainChange={(photo_id) => setItem({ ...item, photo_id })} />
+            ))}
           {tab === "purchase" &&
             (!item ? (
               <p className="muted">Legen Sie den Artikel zuerst an – danach können Sie hier Lieferanten und Preisstaffeln erfassen.</p>

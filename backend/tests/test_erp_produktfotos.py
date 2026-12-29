@@ -87,6 +87,11 @@ def test_hochladen_hauptfoto_vorschau_und_suche(lager, db):
     assert leo.get(f"{API}/items/{iid}").json()["photo_id"] == first["id"]
     other = leo.get(f"{API}/items?q=DL-1").json()["items"][0]
     assert other["photo_id"] is None
+    # Hauptfotos mehrerer Artikel auf einmal (Belegpositionen)
+    service = lager["service"]["id"]
+    bulk = leo.get(f"{API}/items/main-photos", params={"ids": [iid, service, iid]})
+    assert bulk.status_code == 200 and bulk.json() == {iid: first["id"]}
+    assert leo.get(f"{API}/items/main-photos").status_code == 422
 
 
 def test_ordnen_und_loeschen_nummeriert_neu(lager, db):
@@ -154,6 +159,7 @@ def test_rechte_und_objektbezug(lager, db):
     # Konto ohne Rolle sieht nichts
     assert h["anna"].get(f"{API}/items/{iid}/photo").status_code == 403
     assert h["anna"].get(f"{API}/items/{iid}/photos").status_code == 403
+    assert h["anna"].get(f"{API}/items/main-photos", params={"ids": [iid]}).status_code == 403
     # Foto über einen anderen Artikel abrufen oder löschen: nicht gefunden
     other = lager["service"]["id"]
     assert h["leo"].get(f"{API}/items/{other}/photos/{pid}").status_code == 404

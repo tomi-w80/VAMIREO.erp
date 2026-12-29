@@ -68,6 +68,20 @@ def _image(row: ErpItemPhoto, size: str) -> Response:
     )
 
 
+@router.get(
+    "/items/main-photos",
+    response_model=dict[uuid.UUID, uuid.UUID],
+    summary="Hauptfotos mehrerer Artikel (für Belegpositionen)",
+)
+def main_photos(
+    user: ItemsRead,
+    db: DbSession,
+    ids: Annotated[list[uuid.UUID], Query(min_length=1, max_length=200)],
+) -> dict[uuid.UUID, uuid.UUID]:
+    """Artikel-ID → ID des Hauptfotos; Artikel ohne Foto fehlen in der Antwort."""
+    return P.main_photo_ids(db, list(dict.fromkeys(ids)))
+
+
 @router.get("/items/{item_id}/photos", response_model=PhotoList, summary="Produktfotos")
 def list_photos(item_id: uuid.UUID, user: ItemsRead, db: DbSession) -> PhotoList:
     _item(db, item_id)
@@ -157,7 +171,10 @@ def main_photo(
     row = P.main_photo(db, item_id)
     if row is None:
         raise not_found("Foto")
-    return _image(row, size)
+    response = _image(row, size)
+    # Das Hauptfoto kann wechseln – nur kurz zwischenspeichern
+    response.headers["Cache-Control"] = "private, max-age=60"
+    return response
 
 
 @router.get("/items/{item_id}/photos/{photo_id}", summary="Foto abrufen")

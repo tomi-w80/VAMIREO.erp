@@ -300,6 +300,59 @@ test.describe("Lagerleitung", () => {
     expect(liste.total).toBe(0);
   });
 
+  // Produktfotos (1.1.0, Nr. 90): hochladen, Hauptfoto groß und klein in der Liste, Kartonetikett, löschen
+  test("Produktfoto hochladen, Kartonetikett drucken, Artikel mit Foto löschen", async ({ page }) => {
+    const nummer = `FOTO-${Date.now().toString().slice(-7)}`;
+    // kleines synthetisches PNG (8 × 8 Pixel, blau)
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGNkyNzCgA0wYRUdtBIA4sIBLTMbfj0AAAAASUVORK5CYII=",
+      "base64",
+    );
+    await page.goto("/");
+    await navigiere(page, "Artikel", "Stammdaten");
+    await page.getByRole("button", { name: "+ Neuer Artikel" }).click();
+    await page.getByLabel("Artikelnummer").fill(nummer);
+    await page.getByLabel("Bezeichnung 1").fill("Röstkaffee Hausmischung");
+    await page.getByLabel("Artikelart").selectOption("manufactured");
+    await page.getByRole("tab", { name: "Einheit und Verpackung" }).click();
+    await page.getByLabel("Einheit", { exact: true }).selectOption({ label: "Stk – Stück" });
+    await page.getByRole("button", { name: "Artikel anlegen" }).click();
+    await expect(page.getByRole("heading", { name: `Artikel ${nummer}` })).toBeVisible();
+
+    await page.getByRole("tab", { name: "Fotos" }).click();
+    await expect(page.getByText("Noch keine Fotos.")).toBeVisible();
+    await page.getByLabel(/Fotos hinzufügen/).setInputFiles([
+      { name: "kaffee.png", mimeType: "image/png", buffer: png },
+      { name: "datenblatt.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") },
+    ]);
+    await expect(page.getByText("Foto hinzugefügt.")).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("„datenblatt.pdf“");
+    await expect(page.getByText("Hauptfoto", { exact: true })).toBeVisible();
+    const gross = page.getByAltText(`Produktfoto ${nummer} Röstkaffee Hausmischung`);
+    await expect(gross).toBeVisible();
+    const bild = await page.request.get((await gross.getAttribute("src"))!);
+    expect(bild.status()).toBe(200);
+    expect(bild.headers()["content-type"]).toBe("image/png");
+    await pruefeBarrierefreiheit(page, "Artikel, Reiter Fotos");
+
+    // Kartonetikett mit Foto
+    const ich = await (await page.request.get("/api/auth/me")).json();
+    const artikel = (await (await page.request.get(`/api/erp/v1/items?q=${nummer}`)).json()).items[0];
+    expect(artikel.photo_id).toBeTruthy();
+    const etikett = await page.request.get(`/api/erp/v1/labels/items.pdf?items=${artikel.id}&format=carton-a6`);
+    expect(etikett.status()).toBe(200);
+    expect(etikett.headers()["content-type"]).toContain("application/pdf");
+
+    // Vorschaubild in der Liste
+    await page.getByRole("button", { name: "← Zurück zur Liste" }).first().click();
+    await page.locator("#erp-q").fill(nummer);
+    await expect(page.getByAltText(`Foto ${nummer}`)).toBeVisible();
+
+    // Artikel mit Foto lässt sich löschen (Foto geht mit)
+    const weg = await page.request.delete(`/api/erp/v1/items/${artikel.id}`, { headers: { "X-CSRF-Token": ich.csrf_token } });
+    expect(weg.status()).toBe(204);
+  });
+
   // Sachkonten (0.8.0, Nr. 89): im Reiter Fibu anlegen, am Verkaufspreis als Auswahl
   test("Sachkonto anlegen und am Verkaufspreis auswählen", async ({ page }) => {
     const konto = `9${Date.now().toString().slice(-6)}`;

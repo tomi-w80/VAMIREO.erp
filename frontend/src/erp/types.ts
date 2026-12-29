@@ -86,6 +86,8 @@ export type ItemSummary = {
   /** Beistellung (0.6.0, Nr. 64): Kunde, dem die Teile gehören */
   owner_partner_id?: string | null;
   owner?: string | null;
+  /** Hauptfoto (1.1.0, Nr. 90) für Vorschaubilder */
+  photo_id?: string | null;
 };
 
 export type Price = {

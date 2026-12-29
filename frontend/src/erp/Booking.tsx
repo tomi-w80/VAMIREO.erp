@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, can, formatDate, type Me } from "../api";
 import { Section } from "../components/admin/common";
+import { ItemThumb } from "./ItemPhotos";
 import { LabelPanel } from "./Labels";
 import { findItemByCode, ScanButton } from "./Scanner";
 import {
@@ -342,6 +343,7 @@ export function Booking({ me, initial }: { me: Me; initial?: string }) {
           <label htmlFor="bk-item">Artikel</label>
           {draft.item ? (
             <div className="chosen">
+              <ItemThumb item={draft.item} size="medium" />
               <strong>{draft.item.item_number}</strong> {draft.item.name1}
               {draft.item.name2 && <span className="muted"> · {draft.item.name2}</span>}
               <button type="button" className="link" disabled={step === "confirm"} onClick={() => set({ item: null, bin: "", toBin: "", unit: "base", batchId: "" })}>
@@ -373,6 +375,7 @@ export function Booking({ me, initial }: { me: Me; initial?: string }) {
                   {hits.map((h) => (
                     <li key={h.id}>
                       <button type="button" onClick={() => set({ item: h })}>
+                        <ItemThumb item={h} />
                         <strong>{h.item_number}</strong> {h.name1} <span className="muted">{h.unit}</span>
                       </button>
                     </li>

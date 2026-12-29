@@ -82,7 +82,7 @@ describe("Artikelkarte in Reitern", () => {
     mockFetch(ITEM);
     render(<Items me={LEAD} initial={ITEM_ID} />);
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Stammdaten", "Einheit und Verpackung", "Einkauf", "Preise"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Stammdaten", "Einheit und Verpackung", "Fotos", "Einkauf", "Preise"]);
     expect(screen.getByRole("tab", { name: "Stammdaten" })).toHaveAttribute("aria-selected", "true");
     // Stammdaten enthalten den Status
     expect(screen.getByLabelText("Bezeichnung 1")).toHaveValue("Rohkaffee Peru");
@@ -99,6 +99,8 @@ describe("Artikelkarte in Reitern", () => {
 
     // Pfeiltasten wechseln den Reiter (WAI-ARIA)
     fireEvent.keyDown(screen.getByRole("tab", { name: "Einheit und Verpackung" }), { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "Fotos" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Fotos" }), { key: "ArrowRight" });
     expect(screen.getByRole("tab", { name: "Einkauf" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "Einkauf" })).toHaveFocus();
     expect(screen.getByText(/Lieferanten gibt es nur bei Einkaufsteilen/)).toBeInTheDocument();
@@ -140,7 +142,7 @@ describe("Artikelkarte in Reitern", () => {
     const calls = mockFetch(ITEM);
     render(<Items me={me(["erp_lead"], [...LEAD.permissions, "erp.stock.read"])} initial={ITEM_ID} />);
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Stammdaten", "Einheit und Verpackung", "Einkauf", "Preise", "Bestand", "Bewegungen"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Stammdaten", "Einheit und Verpackung", "Fotos", "Einkauf", "Preise", "Bestand", "Bewegungen"]);
     // erst beim Öffnen des Reiters geladen
     expect(calls.some((c) => c.url.includes("/stock/items/"))).toBe(false);
     fireEvent.click(screen.getByRole("tab", { name: "Bestand" }));
@@ -155,14 +157,14 @@ describe("Artikelkarte in Reitern", () => {
     mockFetch({ ...ITEM, item_type: "service", stock_managed: false });
     render(<Items me={me(["erp_lead"], [...LEAD.permissions, "erp.stock.read"])} initial={ITEM_ID} />);
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Stammdaten", "Einheit und Verpackung", "Einkauf", "Preise"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Stammdaten", "Einheit und Verpackung", "Fotos", "Einkauf", "Preise"]);
   });
 
-  it("ohne Einkaufs- und Preisrecht nur zwei Reiter, Felder gesperrt", async () => {
+  it("ohne Einkaufs- und Preisrecht nur Stammdaten, Einheit und Fotos, Felder gesperrt", async () => {
     mockFetch({ ...ITEM, prices: null });
     render(<Items me={STOCK} initial={ITEM_ID} />);
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Stammdaten", "Einheit und Verpackung"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Stammdaten", "Einheit und Verpackung", "Fotos"]);
     expect(screen.getByLabelText("Bezeichnung 1")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Speichern" })).toBeNull();
   });

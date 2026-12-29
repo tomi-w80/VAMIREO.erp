@@ -3,7 +3,7 @@ import { api } from "../api";
 import { ERP } from "./types";
 
 export type LabelItem = { id: string; item_number: string; name1: string; copies?: number };
-type LabelFormat = { key: string; label: string; per_page: number };
+type LabelFormat = { key: string; label: string; per_page: number; carton?: boolean };
 
 const STORAGE = "vamireo.erp.labelFormat";
 
@@ -54,8 +54,15 @@ export function LabelPanel({
     Object.fromEntries(items.map((i) => [i.id, String(i.copies ?? 1)])),
   );
   useEffect(() => {
-    api<LabelFormat[]>(`${ERP}/labels/formats`).then(setFormats).catch(() => setFormats([]));
-  }, []);
+    api<LabelFormat[]>(`${ERP}/labels/formats`)
+      // Kartonetiketten mit Foto (1.1.0) gibt es nur für Artikel
+      .then((all) => {
+        const usable = all.filter((f) => kind === "items" || !f.carton);
+        setFormats(usable);
+        setFormat((current) => (usable.some((f) => f.key === current) ? current : (usable[0]?.key ?? current)));
+      })
+      .catch(() => setFormats([]));
+  }, [kind]);
   const chosen = formats.find((f) => f.key === format);
   const perPage = chosen?.per_page ?? 1;
   const list = items
@@ -88,6 +95,11 @@ export function LabelPanel({
             </option>
           ))}
         </select>
+        {chosen?.carton && (
+          <p className="field-hint label-panel-note">
+            Mit Artikelnummer, QR-Code, Hauptfoto und Bezeichnungen. Artikel ohne Foto erhalten das Etikett ohne Bild.
+          </p>
+        )}
         {perPage > 1 && (
           <>
             <label htmlFor={`${uid}-start`}>

@@ -9,6 +9,7 @@ import {
 } from "../api";
 import { Section, useSubmit } from "../components/admin/common";
 import { ItemPicker } from "./Boms";
+import { ItemThumb, useMainPhotos } from "./ItemPhotos";
 import { INVOICE_STATUS_CLASS, INVOICES, invoiceLabel } from "./Invoices";
 import { RETURN_STATUS_CLASS, ReturnForm } from "./Returns";
 import { MailPanel, type Open } from "./SalesLines";
@@ -529,6 +530,7 @@ function DeliveryEditor({
   }, [id, apply]);
 
   const editable = !!note?.can_edit;
+  const photos = useMainPhotos((editable ? lines : (note?.lines ?? [])).map((l) => l.item_id));
   const pickable = !!note?.can_pick;
   const partnerId = note?.partner_id;
   useEffect(() => {
@@ -945,6 +947,9 @@ function DeliveryEditor({
                 <td>
                   {l.kind === "item" && (
                     <span className="field-hint block">
+                      {l.item_id && (
+                        <ItemThumb item={{ id: l.item_id, item_number: l.item_number ?? "", photo_id: photos[l.item_id] }} />
+                      )}
                       {l.item_number}
                       {l.order_position
                         ? ` · Auftragsposition ${l.order_position}`

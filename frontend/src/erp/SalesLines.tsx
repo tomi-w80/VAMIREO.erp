@@ -7,6 +7,7 @@ import { api, formatDate, formatDateTime } from "../api";
 import { useSubmit } from "../components/admin/common";
 import { ItemPicker } from "./Boms";
 import { FibuSelect, useFibuLists } from "./FibuSelect";
+import { ItemThumb, useMainPhotos } from "./ItemPhotos";
 import { useMailText } from "./MailText";
 import {
   fmtMoney,
@@ -177,6 +178,7 @@ export function LinesTable({
   partnerId?: string | null;
 }) {
   const fibuLists = useFibuLists(withFibu && editable);
+  const photos = useMainPhotos(lines.map((l) => l.item_id));
   const setL = (key: string, patch: Partial<LineState>) =>
     onChange((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const move = (index: number, delta: number) =>
@@ -274,6 +276,11 @@ export function LinesTable({
                 <tr key={l.key}>
                   <td>{itemNo}</td>
                   <td>
+                    {l.item_id && (
+                      <ItemThumb
+                        item={{ id: l.item_id, item_number: l.item_number ?? "", photo_id: photos[l.item_id] }}
+                      />
+                    )}
                     <button
                       type="button"
                       className="link"
