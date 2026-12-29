@@ -16,6 +16,7 @@ from reportlab.graphics.shapes import Drawing
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
@@ -144,6 +145,8 @@ class LabelFormat:
     top: float
     gap_x: float = 0
     gap_y: float = 0
+    #: Kartonetikett mit Produktfoto (1.1.0, Nr. 90) – nur für Artikel, nicht für Chargen
+    carton: bool = False
 
     @property
     def per_page(self) -> int:
@@ -187,6 +190,44 @@ FORMATS: dict[str, LabelFormat] = {
             left=0,
             top=0,
         ),
+        LabelFormat(
+            "carton-a6",
+            "Kartonetikett mit Foto, Etikettendrucker, A6 105 × 148 mm",
+            105 * mm,
+            148 * mm,
+            cols=1,
+            rows=1,
+            w=105 * mm,
+            h=148 * mm,
+            left=0,
+            top=0,
+            carton=True,
+        ),
+        LabelFormat(
+            "carton-100x150",
+            "Kartonetikett mit Foto, Etikettendrucker, 100 × 150 mm",
+            100 * mm,
+            150 * mm,
+            cols=1,
+            rows=1,
+            w=100 * mm,
+            h=150 * mm,
+            left=0,
+            top=0,
+            carton=True,
+        ),
+        LabelFormat(
+            "carton-a4-2x2",
+            "Kartonetikett mit Foto, A4-Bogen, 2 × 2 Etiketten à 105 × 148 mm",
+            *A4,
+            cols=2,
+            rows=2,
+            w=105 * mm,
+            h=148 * mm,
+            left=0,
+            top=0.5 * mm,
+            carton=True,
+        ),
     )
 }
 DEFAULT_FORMAT = "a4-3x8"
@@ -197,6 +238,8 @@ class LabelData:
     item_number: str
     name1: str
     name2: str | None
+    #: Hauptfoto (JPG/PNG) – nur auf Kartonetiketten; ohne Foto bleibt das Bildfeld weg
+    photo: bytes | None = None
 
 
 def _fit(text: str, font: str, size: float, width: float, max_lines: int) -> list[str]:
@@ -275,6 +318,78 @@ def _draw_label(c: rl_canvas.Canvas, data: LabelData, x: float, y: float, fmt: L
                 return
             c.drawString(tx, cursor, line)
             cursor -= small_size * 1.2
+
+
+def _draw_qr(c: rl_canvas.Canvas, value: str, x: float, y: float, side: float) -> None:
+    widget = QrCodeWidget(value, barLevel="M", barBorder=2)
+    bx0, by0, bx1, by1 = widget.getBounds()
+    drawing = Drawing(side, side, transform=[side / (bx1 - bx0), 0, 0, side / (by1 - by0), 0, 0])
+    drawing.add(widget)
+    renderPDF.draw(drawing, c, x, y)
+
+
+def _draw_carton_label(
+    c: rl_canvas.Canvas, data: LabelData, x: float, y: float, fmt: LabelFormat
+) -> None:
+    """Kartonetikett (1.1.0, Nr. 90): oben Artikelnummer und QR-Code, in der Mitte das
+    Produktfoto, unten Bezeichnung 1 und 2. Ohne Foto rücken die Bezeichnungen nach oben."""
+    pad = 5 * mm
+    side = 30 * mm
+    inner_w = fmt.w - 2 * pad
+    top = y + fmt.h - pad
+    _draw_qr(c, data.item_number, x + fmt.w - pad - side + 1.5 * mm, top - side + 1.5 * mm, side)
+    text_w = inner_w - side - 3 * mm
+    number_size = _shrink(data.item_number, "Helvetica-Bold", 24, 10, text_w)
+    c.setFillColor(colors.black)
+    c.setFont("Helvetica-Bold", number_size)
+    c.drawString(x + pad, top - number_size, data.item_number)
+    c.setFont("Helvetica", 8)
+    c.setFillColor(GREY)
+    c.drawString(x + pad, top - number_size - 12, "Artikelnummer")
+    rule = top - side - 2 * mm
+    c.setStrokeColor(BLUE)
+    c.setLineWidth(0.8)
+    c.line(x + pad, rule, x + fmt.w - pad, rule)
+
+    name_size, small_size = 15.0, 10.5
+    names = _fit(data.name1, "Helvetica-Bold", name_size, inner_w, 3)
+    extra = _fit(data.name2, "Helvetica", small_size, inner_w, 2) if data.name2 else []
+    block = len(names) * name_size * 1.2 + len(extra) * small_size * 1.25
+    if data.photo:
+        # Bezeichnungen unten, Foto dazwischen (Seitenverhältnis bleibt)
+        cursor = y + pad + block - name_size
+        area_top = rule - 3 * mm
+        area_bottom = y + pad + block + 3 * mm
+        try:
+            image = ImageReader(io.BytesIO(data.photo))
+            iw, ih = image.getSize()
+        except Exception:  # noqa: BLE001 – beschädigtes Foto: Etikett ohne Bild
+            image = None
+        if image is not None and area_top - area_bottom > 10 * mm:
+            box_h = area_top - area_bottom
+            scale = min(inner_w / iw, box_h / ih)
+            w, h = iw * scale, ih * scale
+            c.drawImage(
+                image,
+                x + pad + (inner_w - w) / 2,
+                area_bottom + (box_h - h) / 2,
+                w,
+                h,
+                mask="auto",
+            )
+    else:
+        cursor = rule - 4 * mm - name_size
+    c.setFillColor(colors.black)
+    c.setFont("Helvetica-Bold", name_size)
+    for line in names:
+        c.drawString(x + pad, cursor, line)
+        cursor -= name_size * 1.2
+    cursor += name_size * 1.2 - small_size * 1.3
+    c.setFont("Helvetica", small_size)
+    c.setFillColor(GREY)
+    for line in extra:
+        c.drawString(x + pad, cursor, line)
+        cursor -= small_size * 1.25
 
 
 @dataclass(frozen=True)
@@ -361,6 +476,8 @@ def render_labels(
         y = fmt.page_h - fmt.top - (row + 1) * fmt.h - row * fmt.gap_y
         if isinstance(data, BatchLabelData):
             _draw_batch_label(c, data, x, y, fmt)
+        elif fmt.carton:
+            _draw_carton_label(c, data, x, y, fmt)
         else:
             _draw_label(c, data, x, y, fmt)
         slot += 1

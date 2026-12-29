@@ -251,7 +251,19 @@ def test_item_labels_pdf(bom_data):
     """ART-007: QR-Code mit Artikelnummer, Bezeichnung 1 und 2; Anzahl, Format, Start."""
     h, i = bom_data["http"], bom_data["items"]
     formats = h["lisa"].get(f"{API}/labels/formats").json()
-    assert {f["key"] for f in formats} == {"a4-3x8", "a4-2x4", "roll-100x50"}
+    assert {f["key"] for f in formats} == {
+        "a4-3x8",
+        "a4-2x4",
+        "roll-100x50",
+        "carton-a6",
+        "carton-100x150",
+        "carton-a4-2x2",
+    }
+    assert {f["key"] for f in formats if f["carton"]} == {
+        "carton-a6",
+        "carton-100x150",
+        "carton-a4-2x2",
+    }
     resp = h["lisa"].get(
         f"{API}/labels/items.pdf",
         params={"items": [f"{i['A']['id']}:3"], "format": "a4-3x8"},

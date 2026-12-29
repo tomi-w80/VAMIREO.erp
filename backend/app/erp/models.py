@@ -492,6 +492,37 @@ class ErpItemCustomerNumber(TimestampMixin, Base):
     )
 
 
+class ErpItemPhoto(Base):
+    """Produktfoto eines Artikels (1.1.0, Nr. 90): bis zu fünf je Artikel, JPG oder PNG.
+
+    Position 1 ist das Hauptfoto (Artikelansicht, Vorschaubilder, Kartonetikett). Gespeichert
+    werden das geprüfte Bild ohne Metadaten, auf höchstens 2000 Pixel verkleinert, und ein
+    Vorschaubild als JPG. Mit dem Artikel gelöscht.
+    """
+
+    __tablename__ = "erp_item_photos"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("erp_items.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    filename: Mapped[str] = mapped_column(String(200))
+    content_type: Mapped[str] = mapped_column(String(100))
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    thumb: Mapped[bytes] = mapped_column(LargeBinary)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    scan_status: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+    __table_args__ = (
+        CheckConstraint("content_type IN ('image/png', 'image/jpeg')", name="content_type"),
+        CheckConstraint("position >= 1", name="position"),
+    )
+
+
 class ErpItemPrice(TimestampMixin, Base):
     """Preistabelle (Nr. 41): Einkaufspreise (je Lieferant) und Verkaufspreise (je Preisgruppe,
     z. B. intern/Kunde, oder je Kunde), mit Gültigkeit und Staffel."""

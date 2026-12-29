@@ -34,6 +34,7 @@ NEW_TABLES = {
     "erp_fibu_exports": "Nr. 86",
     "erp_item_customer_numbers": "Nr. 88",
     "erp_gl_accounts": "Nr. 89",
+    "erp_item_photos": "Nr. 90",
 }
 #: Spalten, die es in der Quelle nicht gab: (Tabelle, Spalte) → (Datentyp, Länge, nullbar, Anf.)
 NEW_COLUMNS = {

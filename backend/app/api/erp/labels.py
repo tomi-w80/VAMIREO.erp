@@ -1,4 +1,5 @@
-"""Artikeletiketten als PDF: QR-Code mit Artikelnummer, Bezeichnung 1 und 2 (ART-007)."""
+"""Artikeletiketten als PDF: QR-Code mit Artikelnummer, Bezeichnung 1 und 2 (ART-007); als
+Kartonetikett zusätzlich mit Produktfoto (1.1.0, Nr. 90)."""
 
 import uuid
 from typing import Annotated
@@ -7,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import BaseModel
 
 from app.auth.deps import DbSession
+from app.erp import item_photos
 from app.erp.models import ErpItem
 from app.permissions import Perm
 from app.reports import erp_pdf
@@ -21,12 +23,15 @@ class FormatOut(BaseModel):
     key: str
     label: str
     per_page: int
+    #: Kartonetikett mit Produktfoto (1.1.0) – nur für Artikel
+    carton: bool = False
 
 
 @router.get("/formats", response_model=list[FormatOut], summary="Etikettenformate")
 def formats(user: ItemsRead) -> list[FormatOut]:
     return [
-        FormatOut(key=f.key, label=f.label, per_page=f.per_page) for f in erp_pdf.FORMATS.values()
+        FormatOut(key=f.key, label=f.label, per_page=f.per_page, carton=f.carton)
+        for f in erp_pdf.FORMATS.values()
     ]
 
 
@@ -67,7 +72,11 @@ def item_labels(
         item = db.get(ErpItem, item_id)
         if item is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Artikel nicht gefunden.")
-        labels += [erp_pdf.LabelData(item.item_number, item.name1, item.name2)] * copies
+        photo = None
+        if fmt.carton:
+            main = item_photos.main_photo(db, item.id)
+            photo = item_photos.label_image(main) if main is not None else None
+        labels += [erp_pdf.LabelData(item.item_number, item.name1, item.name2, photo)] * copies
         if len(labels) > MAX_LABELS:
             raise _bad(f"Höchstens {MAX_LABELS} Etiketten je Druck.")
     content = erp_pdf.render_labels(labels, fmt, start)

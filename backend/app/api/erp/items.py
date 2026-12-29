@@ -15,7 +15,7 @@ from app import audit
 from app.api.erp.common import Num, conflict, fibu_fields, not_found, text_fields
 from app.api.erp.work_groups import work_group_label
 from app.auth.deps import DbSession
-from app.erp import batches, fibu_lists, organic, purchase
+from app.erp import batches, fibu_lists, item_photos, organic, purchase
 from app.erp import items as rules
 from app.erp.models import (
     ErpBatchType,
@@ -85,6 +85,8 @@ class ItemSummary(BaseModel):
     owner: str | None = None
     #: nur bei der Suche für einen Kunden (`partner_id`): seine Artikelnummer (0.7.0, Nr. 88)
     customer_item_number: str | None = None
+    #: Hauptfoto (1.1.0, Nr. 90), für Vorschaubilder
+    photo_id: uuid.UUID | None = None
 
 
 class CustomerNumberOut(BaseModel):
@@ -297,6 +299,7 @@ def _default_batch_type(db: Session, item: ErpItem) -> None:
 
 def _detail(db: Session, user: User, item: ErpItem) -> ItemDetail:
     out = _summary(db, item, _codes(db), ItemDetail)
+    out.photo_id = item_photos.main_photo_ids(db, [item.id]).get(item.id)
     if item.batch_type_id:
         kind = db.get(ErpBatchType, item.batch_type_id)
         out.batch_type = f"{kind.name} ({kind.prefix})" if kind else None
@@ -401,8 +404,10 @@ def list_items(
     codes = _codes(db)
     items = [_summary(db, r, codes) for r in rows]
     found = rules.customer_numbers(db, partner_id, {i.id for i in items})
+    photos = item_photos.main_photo_ids(db, [i.id for i in items])
     for entry in items:
         entry.customer_item_number = found.get(entry.id)
+        entry.photo_id = photos.get(entry.id)
     return ItemPage(total=total, items=items)
 
 
@@ -465,6 +470,7 @@ def delete_item(item_id: uuid.UUID, actor: ItemsEdit, db: DbSession) -> Response
             "prices": removed["erp_item_prices"],
             "suppliers": removed["erp_item_suppliers"],
             "customer_numbers": removed["erp_item_customer_numbers"],
+            "photos": removed["erp_item_photos"],
         },
     )
     db.commit()
