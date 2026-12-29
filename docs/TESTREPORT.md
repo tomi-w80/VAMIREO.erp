@@ -16,7 +16,7 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 | Version | 1.1.0 |
 | Stand | Branch `claude/erp-0.9.0`, Commit `6286460` (Code), Testreport im Folgecommit |
 | Datum | 29.12.2026 |
-| CI-Lauf | wird beim Pull Request nachgetragen |
+| CI-Lauf | [Lauf 52565745143](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/52565745143) auf `82617ac`: alle 9 Jobs grün |
 | Geprüft von | Claude Code (lokal); Abnahme M17 auf dem Server durch die Projektleitung |
 
 Produktfotos je Artikel und Kartonetikett mit Foto (Nr. 90). Migration 0009 (`erp_item_photos`).
@@ -35,6 +35,11 @@ Hinweis: Der Testreport von 0.8.1 wurde bereits mit 1.0.0 vervollständigt (sieh
 | Migration 0010 auf PostgreSQL | `alembic upgrade head`, `downgrade 0009`, `upgrade head`, Schemavergleich | bestanden, keine Abweichung zwischen Modell und Migration | – |
 | Migration 0009 auf PostgreSQL | `alembic upgrade head`, `downgrade 0008`, `upgrade head`, Schemavergleich der Tabelle | bestanden, keine Abweichung zwischen Modell und Migration | – |
 | Lint und Format | `ruff check . && ruff format --check .` | bestanden | – |
+| CI: Backend mit SQLite | Job `backend` | bestanden | 990 / 16 / 0 |
+| CI: Backend mit PostgreSQL 17 (mit Schemavergleich) | Job `backend` | bestanden | 1003 / 3 / 0 |
+| CI: Frontend | Job `frontend` | bestanden | 336 / 0 / 0 |
+| CI: Browser-Tests | Job `e2e` | bestanden | 127 / 0 / 0 |
+| CI: Images, Compose, Probelauf, Trivy, ShellCheck | Jobs `images`, `compose`, `probelauf`, `trivy`, `skripte` | bestanden | – |
 | Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden (neu: `produktfotos.test.tsx` mit 6 Tests, je ein Test für Lohnanteil und zweizeilige Positionen in Angebot und Auftrag) | 336 / 0 / 0 |
 | Browser-Tests mit frischer Datenbank | `npx playwright test` | bestanden (neu: Foto hochladen, PDF abgelehnt, Kartonetikett drucken, Artikel mit Foto löschen) | 127 / 0 / 0 |
 | Handbuchbilder | `tools/handbuch_demodaten.py`, `tools/handbuch-bilder.cjs` | neu: `artikel-fotos`, `artikel-liste-fotos`, `etikett-karton`, `kartonetikett-pdf`, `angebot-lohnanteil`; Artikel-, Buchungs- und Belegbilder sowie `angebot-pdf` und `auftragsbestaetigung-pdf` neu aufgenommen; alle angesehen, nur Demodaten und gezeichnete Produktbilder | – |
