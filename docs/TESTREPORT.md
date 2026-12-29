@@ -9,6 +9,51 @@ Die Testreports der Herkunftsversionen stehen in den jeweiligen Repositories: VA
 
 ---
 
+## Version 1.1.0
+
+| | |
+|---|---|
+| Version | 1.1.0 |
+| Stand | Branch `claude/erp-0.9.0`, Commit `6286460` (Code), Testreport im Folgecommit |
+| Datum | 29.12.2026 |
+| CI-Lauf | [Lauf 52565745143](https://github.com/tomi-w80/VAMIREO.erp/actions/runs/52565745143) auf `82617ac`: alle 9 Jobs grün |
+| Geprüft von | Claude Code (lokal); Abnahme M17 auf dem Server durch die Projektleitung |
+
+Produktfotos je Artikel und Kartonetikett mit Foto (Nr. 90). Migration 0009 (`erp_item_photos`).
+Hinweis Lohnanteil auf Angebot und Auftragsbestätigung, zweizeilige Belegpositionen (Nr. 91).
+Migration 0010 (Lohnanteil an `erp_quotes` und `erp_sales_orders`).
+Hinweis: Der Testreport von 0.8.1 wurde bereits mit 1.0.0 vervollständigt (siehe unten).
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Backend mit SQLite | `pytest` | bestanden | 990 / 16 / 0 |
+| Backend mit PostgreSQL 16 (lokal) | `LH_TEST_DATABASE_URL=… pytest` | bestanden bis auf die Versionsprüfung (PostgreSQL 17 nötig, lokal 16) | 1002 / 3 / 1 |
+| Produktfotos und Kartonetikett (neu) | `pytest tests/test_erp_produktfotos.py` | bestanden (13 neue Tests: Hochladen, Hauptfoto, Reihenfolge, höchstens 5, EXIF, Rechte, 401/403/404, Dateityp, beschädigt, Virus, 413, Löschen mit Artikel, Kartonetikett mit/ohne Foto, A4 2 × 2, nicht für Chargen) | 13 / 0 / 0 |
+| Lohnanteil auf Angebot und Auftrag (neu) | `pytest tests/test_erp_lohnanteil_belege.py` | bestanden (3 neue Tests: Vorschlagsvorlage, Summe und Text im Entwurf, Vorschau und PDF, Festschreiben beim Ausgeben und Bestätigen, Übernahme in Auftrag und Kopie, ohne Vorlage, ohne Lohnanteil, falsche Vorlage 422, Rechte) – SQLite und PostgreSQL | 3 / 0 / 0 |
+| Migration 0010 auf PostgreSQL | `alembic upgrade head`, `downgrade 0009`, `upgrade head`, Schemavergleich | bestanden, keine Abweichung zwischen Modell und Migration | – |
+| Migration 0009 auf PostgreSQL | `alembic upgrade head`, `downgrade 0008`, `upgrade head`, Schemavergleich der Tabelle | bestanden, keine Abweichung zwischen Modell und Migration | – |
+| Lint und Format | `ruff check . && ruff format --check .` | bestanden | – |
+| CI: Backend mit SQLite | Job `backend` | bestanden | 990 / 16 / 0 |
+| CI: Backend mit PostgreSQL 17 (mit Schemavergleich) | Job `backend` | bestanden | 1003 / 3 / 0 |
+| CI: Frontend | Job `frontend` | bestanden | 336 / 0 / 0 |
+| CI: Browser-Tests | Job `e2e` | bestanden | 127 / 0 / 0 |
+| CI: Images, Compose, Probelauf, Trivy, ShellCheck | Jobs `images`, `compose`, `probelauf`, `trivy`, `skripte` | bestanden | – |
+| Frontend: Typprüfung, Lint, Tests, Build | `npx tsc --noEmit && npm run lint && npx vitest run && npm run build` | bestanden (neu: `produktfotos.test.tsx` mit 6 Tests, je ein Test für Lohnanteil und zweizeilige Positionen in Angebot und Auftrag) | 336 / 0 / 0 |
+| Browser-Tests mit frischer Datenbank | `npx playwright test` | bestanden (neu: Foto hochladen, PDF abgelehnt, Kartonetikett drucken, Artikel mit Foto löschen) | 127 / 0 / 0 |
+| Handbuchbilder | `tools/handbuch_demodaten.py`, `tools/handbuch-bilder.cjs` | neu: `artikel-fotos`, `artikel-liste-fotos`, `etikett-karton`, `kartonetikett-pdf`, `angebot-lohnanteil`; Artikel-, Buchungs- und Belegbilder sowie `angebot-pdf` und `auftragsbestaetigung-pdf` neu aufgenommen; alle angesehen, nur Demodaten und gezeichnete Produktbilder | – |
+
+Der lokale PostgreSQL-Lauf nutzt Version 16; der Schemavergleich `test_migrated_schema_matches_source`
+braucht PostgreSQL 17 und läuft nur in der CI.
+
+### Bekannte Abweichungen und offene Punkte
+
+- Abnahme M17 (Produktfotos und Kartonetikett auf dem Etikettendrucker) steht aus.
+- Nr. 90 (d)–(i) und Nr. 91 (e)–(h) sind vorläufig festgelegt und von der Projektleitung zu bestätigen.
+- Abnahme M18 (Lohnanteil auf Angebot und Auftragsbestätigung, zweizeilige Positionen) steht aus.
+- M13 (Probeimport der DATEV-Datei) weiterhin offen, Januar 2027.
+
 ## Version 1.0.0
 
 | | |

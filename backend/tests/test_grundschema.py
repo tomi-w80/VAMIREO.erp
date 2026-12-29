@@ -34,6 +34,7 @@ NEW_TABLES = {
     "erp_fibu_exports": "Nr. 86",
     "erp_item_customer_numbers": "Nr. 88",
     "erp_gl_accounts": "Nr. 89",
+    "erp_item_photos": "Nr. 90",
 }
 #: Spalten, die es in der Quelle nicht gab: (Tabelle, Spalte) → (Datentyp, Länge, nullbar, Anf.)
 NEW_COLUMNS = {
@@ -65,6 +66,13 @@ NEW_COLUMNS = {
     ("erp_delivery_note_lines", "sales_order_id"): ("uuid", None, "YES", "Nr. 88"),
     # Arbeitsgruppe je Rückmeldung (0.8.0)
     ("erp_production_reports", "work_group_id"): ("uuid", None, "YES", "Nr. 89"),
+    # Hinweis Lohnanteil auf Angebot und Auftrag (1.1.0)
+    ("erp_quotes", "labor_template_id"): ("uuid", None, "YES", "Nr. 91"),
+    ("erp_quotes", "labor_total"): ("numeric", None, "NO", "Nr. 91"),
+    ("erp_quotes", "labor_text"): ("text", None, "YES", "Nr. 91"),
+    ("erp_sales_orders", "labor_template_id"): ("uuid", None, "YES", "Nr. 91"),
+    ("erp_sales_orders", "labor_total"): ("numeric", None, "NO", "Nr. 91"),
+    ("erp_sales_orders", "labor_text"): ("text", None, "YES", "Nr. 91"),
 }
 #: Spalten der Quelle, die sich geändert haben: (Tabelle, Spalte) → (Typ, Länge, nullbar, Anf.)
 CHANGED_COLUMNS = {

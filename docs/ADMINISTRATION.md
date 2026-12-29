@@ -1,6 +1,6 @@
 # VAMIREO.erp – Administrationshandbuch
 
-Stand: Version 1.0.0 · 22.12.2026
+Stand: Version 1.1.0 · 29.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -491,13 +491,30 @@ mit der Rechnung in **einer** E-Mail. Die Grenzen stehen in `.env` und in `compo
 - Jede Datei durchläuft die Virenprüfung (B10). Ist ClamAV nicht erreichbar, lehnt VAMIREO.erp das
   Hochladen ab („Virenprüfung nicht erreichbar“).
 
+### Produktfotos der Artikel (1.1.0, Nr. 90)
+
+Produktfotos (Benutzerhandbuch Kapitel 7) haben feste Grenzen ohne eigene Variable: höchstens
+**5 Fotos je Artikel**, **JPG oder PNG**, je höchstens **10 MB** beim Hochladen. Die Variablen
+`LH_PHOTO_*` oben gelten nur für Profilfotos.
+
+- VAMIREO.erp speichert jedes Foto auf höchstens 2.000 Pixel Kantenlänge verkleinert, ohne
+  Kamera-Metadaten (EXIF), dazu ein kleines Vorschaubild (320 Pixel). Für das Kartonetikett wird
+  beim Druck eine Fassung mit höchstens 1.200 Pixeln erzeugt.
+- Die Fotos liegen in der Datenbank (Tabelle `erp_item_photos`, Migration 0009) und sind damit Teil
+  jeder Sicherung. Ein Foto belegt nach dem Verkleinern meist 0,2–1 MB; bei 1.000 Artikeln mit je
+  einem Foto sind das grob 0,5 GB mehr Datenbank und Sicherung.
+- Jede Datei durchläuft die Virenprüfung (B10). Ist ClamAV nicht erreichbar, lehnt VAMIREO.erp das
+  Hochladen ab. Das Audit-Protokoll nennt Position, Typ und Größe, aber keine Dateinamen.
+- `client_max_body_size 30m` im nginx der Einrichtung reicht; jedes Foto wird einzeln hochgeladen.
+
 ## B12. Datensicherung
 
 Sicherung und Wiederherstellung laufen über die Skripte `scripts/backup` und `scripts/restore`
 (HL-507). Die Schritte stehen in `docs/INSTALLATION.md`, Abschnitt 9; das Verfahren begründet ADR 0016.
 
 - Eine Sicherung enthält **Datenbank und Dateiablage**. In der Datenbank liegen auch das Archiv der
-  ausgegebenen Rechnungen mit E-Rechnung, ihre Begleitpapiere und die Formulare für Belege; in der Dateiablage
+  ausgegebenen Rechnungen mit E-Rechnung, ihre Begleitpapiere, die Formulare für Belege und die
+  Produktfotos der Artikel; in der Dateiablage
   Profilfotos, Lieferpapiere des Wareneingangs und das Organisationslogo. Ein VM-Snapshot allein reicht nicht.
 - Sie ist mit GnuPG (AES-256) verschlüsselt. Die Passphrase steht in `secrets/backup-passphrase`
   und gehört **getrennt** von den Sicherungen in den Passwort-Tresor; ohne sie ist keine
@@ -514,7 +531,7 @@ Damit geht die Probeinstallation in den Echtbetrieb, ohne alles neu einzurichten
 `scripts/fachdaten-entfernen` entfernt alle ERP-Daten und die Demokonten; die Schritte stehen in
 `docs/INSTALLATION.md`, Abschnitt 16 (Schritt 2a).
 
-- **Entfernt:** Artikel mit Preisen und Stücklisten, Kunden und Lieferanten, Standorte, Lager,
+- **Entfernt:** Artikel mit Fotos, Preisen und Stücklisten, Kunden und Lieferanten, Standorte, Lager,
   Lagerplätze und Lagerzuordnungen, Bestände und Buchungen, Bestellungen und Wareneingänge mit
   Lieferpapieren, Angebote, Aufträge, Lieferscheine, Retouren, Rechnungen mit Begleitpapieren,
   Chargen, Fertigungsaufträge, Inventuren mit Berichten, Fibu-Exportläufe, Formulare für Belege und
@@ -586,6 +603,10 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 1.1.0** – B11: neuer Abschnitt „Produktfotos der Artikel“ (Grenzen, Speicherbedarf,
+  Virenprüfung); B12 und B13: Produktfotos genannt. Migration 0009 legt die Tabelle
+  `erp_item_photos` an, Migration 0010 ergänzt Angebot und Auftrag um den Hinweis Lohnanteil
+  (bestehende Entwürfe erhalten die Vorschlagsvorlage, Ausgegebenes bleibt unverändert).
 - **Version 1.0.0** – Nur Stand angepasst; keine Änderung an Funktionen gegenüber 0.8.1.
 - **Version 0.8.1** – B14 Inventur: Kommentar freiwillig, Kommentarpflicht als Schalter. Keine
   Migration.

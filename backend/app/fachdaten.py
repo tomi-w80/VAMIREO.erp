@@ -47,6 +47,7 @@ SETTING_KEYS = ("erp_company", "erp_delivery_address")
 #: Lesbare Namen für die Ausgabe
 LABELS = {
     "erp_items": "Artikel",
+    "erp_item_photos": "Produktfotos",
     "erp_partners": "Kunden und Lieferanten",
     "erp_warehouses": "Lager",
     "erp_stock_movements": "Lagerbuchungen",

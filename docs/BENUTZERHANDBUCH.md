@@ -1,6 +1,6 @@
 # VAMIREO.erp – Benutzerhandbuch
 
-Stand: Version 1.0.0 · 22.12.2026
+Stand: Version 1.1.0 · 29.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.erp so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -195,7 +195,8 @@ haben):
 ## 7. Artikel
 
 - **Suche** nach Artikelnummer, Bezeichnung oder Barcode; Filter nach Artikelart, **Artikelgruppe**
-  (auch „Ohne Artikelgruppe“) und aktiv/passiv. Die Liste zeigt die Gruppe in einer eigenen Spalte.
+  (auch „Ohne Artikelgruppe“) und aktiv/passiv. Die Liste zeigt die Gruppe in einer eigenen Spalte
+  und links das **Hauptfoto** als kleines Bild, wenn der Artikel eines hat.
 - **Etiketten für mehrere Artikel:** Artikel links ankreuzen – auch auf mehreren Seiten und mit
   wechselnden Filtern; das Kästchen im Tabellenkopf wählt die ganze Seite. Über der Liste erscheint
   die Auswahl mit **Etiketten drucken** und **Auswahl aufheben** (siehe Kapitel 15).
@@ -208,6 +209,7 @@ haben):
   - **Einheit und Verpackung** – Einheit, Verpackung und Steuersatz; **Bestand und Vorschläge**
     (Mindest- und Zielbestand, **Mindestlos** und **Rundungswert**); bei Fertigungs- und
     Halbfertigteilen die **Fertigung**; die **Chargen**.
+  - **Fotos** – die Produktfotos des Artikels (siehe „Produktfotos“ unten).
   - **Einkauf** – die Lieferanten eines Einkaufsteils mit Preisstaffeln (Kapitel 16). Sichtbar mit
     dem Recht, den Einkauf zu sehen.
   - **Preise** – Verkaufs- und Einkaufspreise. Sichtbar für Lagerleitung, Auftragsbearbeitung und
@@ -239,7 +241,8 @@ Bestand hat.
 
 **Artikel löschen** (mit dem Recht, Artikel zu bearbeiten): Ein Artikel, der noch nirgends
 verwendet wird, lässt sich über **Artikel löschen** oben in der Artikelkarte endgültig entfernen,
-etwa nach einem Tippfehler. Seine Preise, Lieferanten und Kundenartikelnummern werden mitgelöscht.
+etwa nach einem Tippfehler. Seine Fotos, Preise, Lieferanten und Kundenartikelnummern werden
+mitgelöscht.
 Hat der Artikel schon Bestand, Buchungen, Chargen oder steht er in einem Beleg (Angebot, Auftrag,
 Lieferschein, Rechnung, Bestellung, Retoure), einer Stückliste, einem Fertigungsauftrag oder einer
 Inventur, lehnt VAMIREO das Löschen ab und nennt, wo er verwendet wird. Setzen Sie ihn dann
@@ -304,6 +307,40 @@ Einlagerungen folgen sofort der Regel.
 ![Artikelkarte eines Rohkaffees, Reiter Einheit und Verpackung mit Bestand und Vorschlägen sowie Chargen (Demodaten)](bilder/artikel-einheit.jpg)
 
 ![Artikelkarte eines Rohkaffees, Reiter Bestand je Lagerplatz mit Summe (Demodaten)](bilder/artikel-bestand.jpg)
+
+### Produktfotos
+
+Jeder Artikel – gleich welcher Artikelart – kann bis zu **5 Produktfotos** haben. Das **erste Foto
+ist das Hauptfoto**. Es steht beim Aufruf des Artikels immer oben in der Artikelkarte (ein Klick
+öffnet es in voller Größe) und erscheint als kleines Bild:
+
+- in der **Artikelliste** und in der **Artikelsuche** (z. B. in den Stücklisten),
+- beim **Buchen** (Kapitel 8) – zum gewählten Artikel und in den Suchtreffern, auch nach dem
+  Kamera-Scan, als Kontrolle am Lager,
+- in den **Positionen** von Angebot, Auftrag, Lieferschein und Rechnung in der Anwendung
+  (Kapitel 17 und 18). In die PDF-Belege kommen keine Fotos.
+
+Außerdem druckt das **Kartonetikett** das Hauptfoto mit (Kapitel 15).
+
+**Fotos pflegen** (Lagerleitung und ERP-Administration, Recht „Artikel bearbeiten“): Reiter
+**Fotos** in der Artikelkarte.
+
+1. Unter **Fotos hinzufügen** eine oder mehrere Dateien wählen – **JPG oder PNG**, je höchstens
+   **10 MB**. Jedes Foto wird beim Hochladen auf Schadsoftware geprüft. VAMIREO dreht es nach der
+   Kameraausrichtung, verkleinert es auf höchstens 2.000 Pixel Kantenlänge und entfernt dabei die
+   Bildinformationen der Kamera (z. B. Aufnahmeort). Das erste hochgeladene Foto wird Hauptfoto.
+2. **Als Hauptfoto** macht ein anderes Foto zum Hauptfoto; die Pfeile **←** und **→** ändern die
+   Reihenfolge.
+3. **Löschen** entfernt ein Foto nach Rückfrage; die übrigen rücken nach.
+
+Abgelehnt werden andere Dateiarten, beschädigte Bilder, zu große Dateien und ein sechstes Foto
+(„Höchstens 5 Fotos je Artikel.“); die Meldung nennt die Datei. Alle anderen Rollen sehen die Fotos,
+können sie aber nicht ändern. Hochladen, Löschen und Umsortieren stehen im Audit-Protokoll (ohne
+Dateinamen).
+
+![Artikelkarte eines Geschenksets, Reiter Fotos mit Hauptfoto und einem zweiten Foto, oben das Hauptfoto (Demodaten)](bilder/artikel-fotos.jpg)
+
+![Artikelliste mit Gruppe Kaffee: kleines Hauptfoto vor der Artikelnummer, leere Fläche bei Artikeln ohne Foto (Demodaten)](bilder/artikel-liste-fotos.jpg)
 
 ### Beistellung für die Lohnfertigung
 
@@ -426,7 +463,8 @@ Auftragsbearbeitung und ERP-Administration.
 Oben wählen Sie die Art: **Einlagern**, **Auslagern**, **Umlagern** – mit Lagerleitung zusätzlich
 **Anfangsbestand** und **Korrektur**.
 
-1. **Artikel** suchen oder mit **Scannen** den QR-Code lesen.
+1. **Artikel** suchen oder mit **Scannen** den QR-Code lesen. Hat der Artikel ein Produktfoto,
+   zeigt VAMIREO es neben dem gewählten Artikel und in den Suchtreffern (Kapitel 7).
 2. **Lagerplatz** wählen (beim Auslagern nur Plätze mit Bestand; beim Umlagern zusätzlich das Ziel).
 3. **Menge** eingeben – in der Artikeleinheit oder in der Verpackung (z. B. 2 Sack = 120 kg). Zahlen
    mit Komma (1,5).
@@ -749,8 +787,8 @@ Etiketten enthalten den QR-Code mit der Artikelnummer, die Artikelnummer sowie B
 Sie drucken sie aus der Artikelkarte (ein Artikel), aus der **Artikelliste** für alle angekreuzten
 Artikel, aus **Bestände** für die angezeigten Artikel oder direkt nach dem Einlagern.
 
-1. **Format** wählen: A4-Bogen 3 × 8 (70 × 37 mm), A4-Bogen 2 × 4 (105 × 74 mm) oder
-   Etikettendrucker 100 × 50 mm.
+1. **Format** wählen: A4-Bogen 3 × 8 (70 × 37 mm), A4-Bogen 2 × 4 (105 × 74 mm),
+   Etikettendrucker 100 × 50 mm oder ein **Kartonetikett mit Foto** (siehe unten).
 2. Bei Bögen: **Beginnen bei Etikett** – für angebrochene Bögen.
 3. **Anzahl** je Artikel eintragen (vorbelegt 1; 0 lässt einen Artikel weg).
 4. **PDF öffnen und drucken**.
@@ -762,6 +800,20 @@ Artikeln drucken Sie in mehreren Durchgängen. Etiketten für Chargen beschreibt
 ![Etikett drucken aus der Artikelkarte (Demodaten)](bilder/etiketten.jpg)
 
 ![Mehrere Artikel in der Artikelliste angekreuzt, Etiketten in einem Durchgang (Demodaten)](bilder/artikel-etiketten.jpg)
+
+**Kartonetikett mit Foto:** Für Kartons und Gebinde gibt es größere Etiketten mit **Artikelnummer**
+(groß), **QR-Code**, dem **Hauptfoto** des Artikels und **Bezeichnung 1 und 2**. Formate:
+
+- **A6 (105 × 148 mm)** für den Etikettendrucker,
+- **100 × 150 mm** für den Etikettendrucker,
+- **A4-Bogen 2 × 2** mit vier Etiketten in A6.
+
+Artikel ohne Foto erhalten das Etikett ohne Bild; die Bezeichnungen rücken dann unter den
+QR-Code. Kartonetiketten gibt es nur für Artikel, nicht für Chargen.
+
+![Etikett drucken aus der Artikelkarte mit dem Format Kartonetikett mit Foto, A6 (Demodaten)](bilder/etikett-karton.jpg)
+
+![Kartonetikett A6 eines Geschenksets mit Artikelnummer, QR-Code, Hauptfoto und Bezeichnungen (Demodaten)](bilder/kartonetikett-pdf.jpg)
 
 > Drucken Sie mit **„Tatsächliche Größe“ bzw. 100 %**, nicht „An Seite anpassen“ – sonst sitzen die
 > Etiketten versetzt.
@@ -992,12 +1044,26 @@ ERP-Administration und ERP-Revision lesen.
 4. Positionen: Mit **Artikel hinzufügen** suchen (Nummer, Bezeichnung, Barcode oder **Scannen**),
    mit **+ Freitextzeile** einen Text zwischen die Positionen setzen. Mit ↑ ↓ ändern Sie die
    Reihenfolge, mit ✕ entfernen Sie eine Zeile.
-5. Je Artikelposition: **Menge**, **Beschreibung** (leer = Bezeichnung aus dem Artikel),
-   **Einzelpreis**, **Rabatt %**, **Rabatt €** und **USt.** (Steuersatz aus dem Artikel, änderbar).
+5. Jede Artikelposition hat **zwei Zeilen**: oben Artikel (mit Foto), **Menge**, **Einzelpreis**,
+   **Rabatt %**, **Rabatt €** und **USt.** (Steuersatz aus dem Artikel, änderbar), darunter über die
+   ganze Breite die **Beschreibung** (leer = Bezeichnung aus dem Artikel). Das Feld wächst mit,
+   wenn Sie es größer ziehen.
 6. Unten **Gesamtrabatt** in % und/oder als Betrag.
 7. **Speichern**. Summen und Steuer rechnet VAMIREO schon beim Eingeben mit.
 
-![Angebotspositionen mit ermittelten Preisen, Rabatten und Steuersätzen (Demodaten)](bilder/angebot-bearbeiten.jpg)
+**Hinweis Lohnanteil**
+
+Wie auf der Rechnung (Kapitel 18, „Lohnanteil“) weist das Angebot die **Summe Lohnanteil netto**
+unter den Summen aus („darin Arbeitsleistung (netto)“), darunter den Text der im Kopf gewählten
+Vorlage **Hinweis Lohnanteil**. Vorgeschlagen ist die Vorlage, die als Vorschlag markiert ist;
+**– ohne Hinweistext –** druckt nur die Summe. Im Entwurf rechnet VAMIREO laufend mit, **Ausgeben**
+schreibt Summe und Text fest. Kommt kein Lohnanteil zusammen, entfällt die Zeile. Die mitgelieferte
+Vorlage spricht vom „Rechnungsbetrag“ – für Angebote und Auftragsbestätigungen können Sie unter
+Einstellungen → Textbausteine eine eigene Vorlage mit neutralem Wortlaut anlegen und hier wählen.
+
+![Angebotsentwurf mit Summe Lohnanteil netto und Hinweistext unter den Summen (Demodaten)](bilder/angebot-lohnanteil.jpg)
+
+![Zweizeilige Angebotspositionen mit Foto, ermittelten Preisen, Rabatten, Steuersätzen und der Beschreibung darunter (Demodaten)](bilder/angebot-bearbeiten.jpg)
 
 ### Preise und Rechenweg
 
@@ -1026,7 +1092,7 @@ ERP-Administration und ERP-Revision lesen.
 - **PDF öffnen und drucken** – als Geschäftsbrief mit Briefkopf, Anschriftfeld, Positionen,
   Steuerausweis, Zahlungs- und Lieferbedingung und den Firmendaten in der Fußzeile. Vor dem Ausgeben
   zeigt die **PDF-Vorschau** das Wasserzeichen „ENTWURF“.
-![Ein ausgegebenes Angebot als PDF (Demodaten)](bilder/angebot-pdf.jpg)
+![Ein ausgegebenes Angebot als PDF mit Summe Lohnanteil und Hinweistext (Demodaten)](bilder/angebot-pdf.jpg)
 
 - Ein ausgegebenes Angebot markieren Sie als **Angenommen** oder **Abgelehnt** (mit optionaler
   Notiz). Nach Ablauf steht es auf **Abgelaufen**; eine verspätete Annahme bleibt möglich.
@@ -1066,6 +1132,8 @@ Preisfindung, Rabatte, Steuer). Zusätzlich gibt es:
   Kunden.
 - **Ihre Bestellung** – Bestellnummer oder -zeichen des Kunden.
 - **Liefertermin** für den ganzen Auftrag und je Position (optional, nicht vor dem Auftragsdatum).
+- **Hinweis Lohnanteil** wie beim Angebot. Aus einem Angebot übernimmt der Auftrag die dort gewählte
+  Vorlage; **Bestätigen** schreibt Summe und Text in die Fassung.
 - **Bestand** je Artikelposition: angezeigt wird der frei verfügbare Bestand (ohne Sperr- und
   Ausschusslager, ohne Ware in Quarantäne und ohne für Fertigungsaufträge reservierte Mengen). Ist
   die Auftragsmenge größer, steht dort „Fehlmenge“. Es wird **nichts reserviert** und nichts
@@ -1084,7 +1152,7 @@ Preisfindung, Rabatte, Steuer). Zusätzlich gibt es:
   Liefertermin(en), „Ihre Bestellung“ und „Unser Angebot“. Vor dem Bestätigen zeigt die
   **PDF-Vorschau** das Wasserzeichen „ENTWURF“.
 
-![Bestätigte Auftragsbestätigung als PDF mit Lieferanschrift (Demodaten)](bilder/auftragsbestaetigung-pdf.jpg)
+![Bestätigte Auftragsbestätigung als PDF mit Lieferanschrift und Lohnanteil (Demodaten)](bilder/auftragsbestaetigung-pdf.jpg)
 
 ### Ändern: neue Fassung
 
@@ -1170,6 +1238,9 @@ VAMIREO vergibt die Nummer (z. B. LS-2026-00001). Lieferscheine enthalten **kein
 - **Ohne Auftrag:** unter Lieferscheine Kunden wählen und **Lieferschein ohne Auftrag anlegen**.
   Positionen sind Artikel (**Artikel hinzufügen**) und **Freitextzeilen**. Ein solcher Lieferschein
   erzeugt keinen Bedarf in der Planung.
+
+Wie im Angebot hat jede Artikelposition zwei Zeilen: oben Artikel, Menge und Einheit, darunter über
+die ganze Breite die Beschreibung bzw. die Entnahmen.
 
 ![Sammellieferschein anlegen: Kunde gewählt, zwei offene Aufträge mit derselben Lieferanschrift (Demodaten)](bilder/sammellieferschein.jpg)
 
@@ -1865,8 +1936,8 @@ Im Bereich erp unter **Einstellungen**:
   ERP-Administration.
 - **Formulare für Belege** – eigenes Briefpapier als PDF (siehe unten). Pflege: ERP-Administration.
 - **Textbausteine** – Vorlagen für Kopftext, Schlusstext und Freitextzeilen sowie den **Hinweis
-  Lohnanteil** auf Rechnungen (mit Platzhalter `{lohnanteil}`; eine Vorlage lässt sich als
-  **Vorschlag für neue Rechnungen** markieren). Pflege: Auftragsbearbeitung und ERP-Administration.
+  Lohnanteil** auf Angeboten, Auftragsbestätigungen und Rechnungen (mit Platzhalter `{lohnanteil}`;
+  eine Vorlage lässt sich als **Vorschlag** für neue Belege markieren). Pflege: Auftragsbearbeitung und ERP-Administration.
 - **E-Mail-Texte** – Betreff und Text der E-Mails, mit denen Belege versendet werden (siehe unten).
   Pflege: Recht „Kataloge pflegen“ (Lagerleitung, ERP-Administration).
 
@@ -1985,6 +2056,12 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 1.1.0** – Kapitel 7: neuer Abschnitt „Produktfotos“ (Reiter Fotos, Hauptfoto, kleine
+  Bilder in Liste, Suche, Buchen und Belegpositionen), Bilder neu; Kapitel 8: Foto beim Buchen;
+  Kapitel 15: Kartonetikett mit Foto, zwei Bilder neu; Kapitel 17: Positionen zweizeilig,
+  Hinweis Lohnanteil auf dem Angebot; Kapitel 18: Hinweis Lohnanteil auf der Auftragsbestätigung,
+  Lieferscheinpositionen zweizeilig; Kapitel 21: Textbausteine für alle drei Belegarten; Bilder der
+  Belegmasken und -PDFs neu.
 - **Version 1.0.0** – Nur Stand angepasst; keine Änderung an Funktionen gegenüber 0.8.1.
 - **Version 0.8.1** – Kapitel 10 (Inventur): Kommentar bei Abweichungen freiwillig, auffällige
   Abweichungen markiert, Bild neu; Kapitel 21: Schalter „Kommentar bei auffälligen Abweichungen

@@ -14,6 +14,7 @@ import {
   type ItemSummary,
   type Unit,
 } from "./types";
+import { ItemThumb } from "./ItemPhotos";
 import { findItemByCode, ScanButton } from "./Scanner";
 
 const HEAD_TYPES = ["manufactured", "semi_finished"];
@@ -220,6 +221,7 @@ export function ItemPicker({
           {hits.map((h) => (
             <li key={h.id}>
               <button type="button" onClick={() => pick(h)}>
+                <ItemThumb item={h} />
                 <strong>{h.item_number}</strong> {h.name1}{" "}
                 <span className="muted">
                   {h.customer_item_number ? `· Ihre Nr. ${h.customer_item_number} ` : ""}· {ITEM_TYPES[h.item_type]} · {h.unit}

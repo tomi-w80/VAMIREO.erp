@@ -39,6 +39,7 @@ from app.api.erp.sales import (
     _partner_label,
     _term,
     _totals,
+    check_labor_template,
     mail_list,
 )
 from app.auth.deps import DbSession
@@ -117,6 +118,9 @@ HEAD_FIELDS = (
     "footer_text",
     "discount_percent",
     "discount_amount",
+    "labor_template_id",
+    "labor_total",
+    "labor_text",
     "net_total",
     "tax_total",
     "gross_total",
@@ -158,6 +162,8 @@ class OrderBody(BaseModel):
     footer_text: str | None = Field(default=None, max_length=5000)
     discount_percent: Decimal | None = PercentField
     discount_amount: Decimal | None = MoneyField
+    #: Hinweis Lohnanteil (1.1.0, Nr. 91); nicht gesendet = unverändert
+    labor_template_id: uuid.UUID | None = None
     note: str | None = Field(default=None, max_length=5000)
     lines: list[OrderLineIn] = Field(default_factory=list, max_length=500)
 
@@ -246,6 +252,7 @@ class OrderDetail(OrderSummary):
     footer_text: str | None
     discount_percent: Num | None
     discount_amount: Num | None
+    labor_template_id: uuid.UUID | None = None
     recipient_address: str
     payment_terms: str | None
     shipping_terms: str | None
@@ -447,7 +454,8 @@ def _frozen_totals(order: ErpSalesOrder, rows: list[ErpSalesOrderLine]) -> Total
         for r in rows
     ]
     return _totals(
-        S.summarize(frozen, order.price_mode, order.discount_percent, order.discount_amount)
+        S.summarize(frozen, order.price_mode, order.discount_percent, order.discount_amount),
+        (order.labor_total, order.labor_text),
     )
 
 
@@ -495,7 +503,7 @@ def _detail(db: Session, user: User, order: ErpSalesOrder) -> OrderDetail:
         ]
         for line, row in zip(lines, rows, strict=True):
             line.line_key = row.line_key
-        totals = _totals(result)
+        totals = _totals(result, I.labor_of(db, order.labor_template_id, result, order.currency))
         head = _live_head(db, order)
     else:
         lines = [_stored_line(db, r) for r in rows]
@@ -538,6 +546,7 @@ def _detail(db: Session, user: User, order: ErpSalesOrder) -> OrderDetail:
         footer_text=order.footer_text,
         discount_percent=order.discount_percent,
         discount_amount=order.discount_amount,
+        labor_template_id=order.labor_template_id,
         recipient_address=head["recipient_address"] or "",
         payment_terms=head["payment_terms"],
         shipping_terms=head["shipping_terms"],
@@ -639,6 +648,7 @@ def _check_body(db: Session, body: OrderBody, order: ErpSalesOrder | None) -> Er
         contact = db.get(ErpPartnerContact, body.contact_id)
         if contact is None or contact.partner_id != partner.id:
             raise HTTPException(422, detail="Der Ansprechpartner gehört nicht zu diesem Kunden.")
+    check_labor_template(db, body.labor_template_id)
     if body.delivery_address_id is not None:
         address = db.get(ErpPartnerAddress, body.delivery_address_id)
         if address is None or address.partner_id != partner.id:
@@ -900,6 +910,7 @@ def create_order(body: OrderCreate, actor: OrdersEdit, db: DbSession) -> OrderDe
         price_mode=partner.price_display,
         currency="EUR",
         discount_percent=partner.default_discount_percent,
+        labor_template_id=I.default_labor_template(db),
         version=1,
         created_by=actor.id,
         updated_by=actor.id,
@@ -956,6 +967,7 @@ def order_from_quote(quote_id: uuid.UUID, actor: OrdersEdit, db: DbSession) -> O
         footer_text=quote.footer_text,
         discount_percent=quote.discount_percent,
         discount_amount=quote.discount_amount,
+        labor_template_id=quote.labor_template_id,
         net_total=quote.net_total,
         tax_total=quote.tax_total,
         gross_total=quote.gross_total,
@@ -1022,8 +1034,9 @@ def calculate_order(body: OrderBody, user: OrdersEdit, db: DbSession) -> OrderCa
         body.discount_percent,
         body.discount_amount,
     )
+    labor = I.labor_of(db, body.labor_template_id, result, "EUR")
     return OrderCalcOut(
-        **_totals(result).model_dump(),
+        **_totals(result, labor).model_dump(),
         lines=[
             _live_line(db, line, None, raw.delivery_date)
             for line, raw in zip(result.lines, body.lines, strict=True)
@@ -1051,6 +1064,8 @@ def update_order(
         except F.FormError as exc:
             raise HTTPException(422, detail=str(exc)) from None
         order.form_id = body.form_id
+    if "labor_template_id" in body.model_fields_set:
+        order.labor_template_id = body.labor_template_id
     keys = _line_keys(db, order, body.lines)
     for key in (
         "partner_id",
@@ -1117,6 +1132,10 @@ def confirm_order(order_id: uuid.UUID, actor: OrdersEdit, db: DbSession) -> Orde
     for key, value in _live_head(db, order).items():
         setattr(order, key, value)
     _set_totals(order, result)
+    # Lohnanteil und Hinweistext festschreiben (1.1.0, Nr. 91)
+    order.labor_total, order.labor_text = I.labor_of(
+        db, order.labor_template_id, result, order.currency
+    )
     order.status = "confirmed"
     order.revision += 1
     order.confirmed_at = utcnow()
@@ -1129,7 +1148,7 @@ def confirm_order(order_id: uuid.UUID, actor: OrdersEdit, db: DbSession) -> Orde
             revision=order.revision,
             confirmed_at=order.confirmed_at,
             confirmed_by=actor.id,
-            data=_snapshot(order, rows, _totals(result)),
+            data=_snapshot(order, rows, _totals(result, (order.labor_total, order.labor_text))),
         )
     )
     _record(db, "erp.order.confirmed", actor, order, revision=order.revision)
@@ -1428,6 +1447,8 @@ def _doc_from(db: Session, data: dict, *, draft: bool, notice: str | None) -> sa
         header_text=head.get("header_text"),
         footer_text=head.get("footer_text"),
         terms=terms,
+        labor_total=num(totals.get("labor_total")) or None,
+        labor_text=totals.get("labor_text"),
         draft=draft,
         notice=notice,
     )

@@ -893,6 +893,13 @@ button.danger { background: var(--danger); border-color: var(--danger); color: v
 .quote-lines .tax-cell { white-space: nowrap; }
 .quote-lines .text-line td { background: var(--surface-2, transparent); }
 .line-actions { white-space: nowrap; }
+/* Positionen zweizeilig (1.1.0): oben Artikel und Werte, darunter die Beschreibung in voller Breite */
+.quote-lines tr.line-main > td, .delivery-lines tr.line-main > td { border-bottom: none; padding-bottom: 0.2rem; }
+.quote-lines tr.line-main > td[rowspan], .delivery-lines tr.line-main > td[rowspan] { border-bottom: 1px solid var(--border); }
+.quote-lines tr.line-desc > td, .delivery-lines tr.line-desc > td { padding-top: 0; }
+.quote-lines tr.line-desc textarea, .delivery-lines tr.line-desc textarea { min-width: 0; width: 100%; margin-top: 0; }
+.delivery-lines textarea { width: 100%; }
+.quote-lines td.line-item .item-thumb, .delivery-lines td.line-item .item-thumb { vertical-align: middle; margin-right: 0.35rem; }
 .line-actions button { margin: 0 0.1rem; padding: 0.1rem 0.45rem; }
 .add-lines { display: grid; gap: 0.5rem; margin: 0.6rem 0 1rem; }
 .quote-totals { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; align-items: flex-start; margin: 0.5rem 0 1rem; }
@@ -1133,3 +1140,18 @@ td.strong { font-weight: 700; }
   .count-row-form input.qty { width: 100%; flex: 1 1 100%; font-size: 1.15rem; }
   .count-row-form select, .count-row-form button { flex: 1 1 45%; }
 }
+
+/* Produktfotos (1.1.0, Nr. 90) */
+.item-thumb { display: inline-block; flex: none; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-soft); background: var(--surface-2); vertical-align: middle; margin-right: 0.5rem; }
+.item-thumb--small { width: 36px; height: 36px; }
+.item-thumb--medium { width: 64px; height: 64px; }
+.item-thumb--empty { border-color: transparent; background: transparent; }
+.pick-list .item-thumb--empty, .quote-lines .item-thumb--empty, .delivery-lines .item-thumb--empty { display: none; }
+.thumb-col { width: 48px; }
+.item-main-photo { display: inline-block; margin: 0 0 0.75rem; }
+.item-main-photo img { display: block; max-width: min(100%, 360px); max-height: 240px; object-fit: contain; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.photo-grid { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; }
+.photo-grid li { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.photo-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--surface-2); border-radius: 4px; }
+.photo-grid li:first-child { border-color: var(--primary, #0069B4); }
+.label-panel-note { margin: 0.5rem 0 0; }

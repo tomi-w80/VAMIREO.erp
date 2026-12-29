@@ -856,6 +856,8 @@ def batch_labels(
     fmt = erp_pdf.FORMATS.get(label_format)
     if fmt is None:
         raise HTTPException(422, detail="Unbekanntes Etikettenformat.")
+    if fmt.carton:
+        raise HTTPException(422, detail="Kartonetiketten gibt es nur für Artikel.")
     if start > fmt.per_page:
         raise HTTPException(422, detail=f"Startposition 1 bis {fmt.per_page}.")
     allowed = visible_warehouses(db, user)

@@ -19,6 +19,7 @@ from app.erp.models import (
     ErpItem,
     ErpItemCustomerNumber,
     ErpItemGroup,
+    ErpItemPhoto,
     ErpItemPrice,
     ErpItemSupplier,
     ErpPartner,
@@ -482,6 +483,7 @@ USAGES = (
 
 # Gehören nur zum Artikel und werden mit ihm entfernt (Planungsvorschläge entstehen neu).
 OWNED = (
+    ErpItemPhoto,
     ErpItemPrice,
     ErpItemSupplier,
     ErpItemCustomerNumber,
@@ -500,7 +502,8 @@ def usages(db: Session, item_id: uuid.UUID) -> list[str]:
 
 
 def delete(db: Session, item: ErpItem) -> dict[str, int]:
-    """Unbenutzten Artikel mit Preisen, Lieferanten, Kundenartikelnummern und Vorschlägen löschen.
+    """Unbenutzten Artikel mit Fotos, Preisen, Lieferanten, Kundenartikelnummern und Vorschlägen
+    löschen.
 
     Wirft ItemError (409), wenn er schon verwendet wird; dann bleibt nur „passiv setzen“."""
     used = usages(db, item.id)

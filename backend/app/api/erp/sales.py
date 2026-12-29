@@ -20,6 +20,7 @@ from app import audit
 from app.api.erp.common import Num, conflict, not_found, text_fields
 from app.auth.deps import DbSession
 from app.erp import forms as F
+from app.erp import invoices as I
 from app.erp import mail_texts as MT
 from app.erp import sales as S
 from app.erp import sales_mail as M
@@ -266,6 +267,8 @@ class QuoteBody(BaseModel):
     footer_text: str | None = Field(default=None, max_length=5000)
     discount_percent: Decimal | None = PercentField
     discount_amount: Decimal | None = MoneyField
+    #: Hinweis Lohnanteil (1.1.0, Nr. 91); nicht gesendet = unverändert
+    labor_template_id: uuid.UUID | None = None
     note: str | None = Field(default=None, max_length=5000)
     lines: list[LineIn] = Field(default_factory=list, max_length=500)
 
@@ -317,6 +320,9 @@ class Totals(BaseModel):
     gross_total: Num
     taxes: list[TaxOut]
     problems: list[str]
+    #: Lohnanteil netto und Hinweistext (Angebot und Auftrag, 1.1.0, Nr. 91)
+    labor_total: Num = Decimal(0)
+    labor_text: str | None = None
 
 
 class CalcOut(Totals):
@@ -361,6 +367,7 @@ class QuoteDetail(QuoteSummary):
     footer_text: str | None
     discount_percent: Num | None
     discount_amount: Num | None
+    labor_template_id: uuid.UUID | None = None
     recipient_address: str
     payment_terms: str | None
     shipping_terms: str | None
@@ -458,8 +465,10 @@ def _calc(db: Session, quote: ErpQuote, lines: list[S.LineIn]) -> S.Result:
     )
 
 
-def _totals(result: S.Result) -> Totals:
+def _totals(result: S.Result, labor: tuple[Decimal, str | None] = (Decimal(0), None)) -> Totals:
     return Totals(
+        labor_total=labor[0],
+        labor_text=labor[1],
         subtotal=result.subtotal,
         discount_total=result.discount_total,
         net_total=result.net_total,
@@ -542,7 +551,7 @@ def _detail(db: Session, user: User, quote: ErpQuote) -> QuoteDetail:
         # Entwurf: aktuelle Stammdaten und Live-Berechnung
         result = _calc(db, quote, _lines_in(rows))
         lines = [_line_out(line, row.id) for line, row in zip(result.lines, rows, strict=True)]
-        totals = _totals(result)
+        totals = _totals(result, I.labor_of(db, quote.labor_template_id, result, quote.currency))
         contact_name = contact.full_name if contact else None
         address = S.recipient_address(partner, contact_name)
         payment, shipping = (
@@ -562,7 +571,8 @@ def _detail(db: Session, user: User, quote: ErpQuote) -> QuoteDetail:
             for r in rows
         ]
         totals = _totals(
-            S.summarize(frozen, quote.price_mode, quote.discount_percent, quote.discount_amount)
+            S.summarize(frozen, quote.price_mode, quote.discount_percent, quote.discount_amount),
+            (quote.labor_total, quote.labor_text),
         )
         lines = _stored_lines(rows)
         contact_name, address = quote.contact_name, quote.recipient_address or ""
@@ -589,6 +599,7 @@ def _detail(db: Session, user: User, quote: ErpQuote) -> QuoteDetail:
         footer_text=quote.footer_text,
         discount_percent=quote.discount_percent,
         discount_amount=quote.discount_amount,
+        labor_template_id=quote.labor_template_id,
         recipient_address=address,
         payment_terms=payment,
         shipping_terms=shipping,
@@ -694,6 +705,7 @@ def create_quote(body: QuoteCreate, actor: QuotesEdit, db: DbSession) -> QuoteDe
         price_mode=partner.price_display,
         currency="EUR",
         discount_percent=partner.default_discount_percent,
+        labor_template_id=I.default_labor_template(db),
         version=1,
         created_by=actor.id,
         updated_by=actor.id,
@@ -725,6 +737,7 @@ def _check_body(db: Session, body: QuoteBody) -> ErpPartner:
         contact = db.get(ErpPartnerContact, body.contact_id)
         if contact is None or contact.partner_id != partner.id:
             raise HTTPException(422, detail="Der Ansprechpartner gehört nicht zu diesem Kunden.")
+    check_labor_template(db, body.labor_template_id)
     for line in body.lines:
         if line.kind == "item" and line.item_id is None:
             raise HTTPException(422, detail="Artikelposition ohne Artikel.")
@@ -733,6 +746,12 @@ def _check_body(db: Session, body: QuoteBody) -> ErpPartner:
         if line.item_id is not None and db.get(ErpItem, line.item_id) is None:
             raise HTTPException(422, detail="Artikel nicht gefunden.")
     return partner
+
+
+def check_labor_template(db: Session, template_id: uuid.UUID | None) -> None:
+    """Nur Textbausteine der Art „Hinweis Lohnanteil“ (Angebot und Auftrag, 1.1.0, Nr. 91)."""
+    if template_id is not None and not I.is_labor_template(db, template_id):
+        raise HTTPException(422, detail="Unbekannte Textvorlage für den Lohnanteil.")
 
 
 def _set_form(db: Session, actor: User, document, kind: str, form_id: uuid.UUID | None) -> None:  # noqa: ANN001
@@ -761,7 +780,10 @@ def calculate_quote(body: QuoteBody, user: QuotesEdit, db: DbSession) -> CalcOut
         body.discount_percent,
         body.discount_amount,
     )
-    return CalcOut(**_totals(result).model_dump(), lines=[_line_out(x) for x in result.lines])
+    labor = I.labor_of(db, body.labor_template_id, result, "EUR")
+    return CalcOut(
+        **_totals(result, labor).model_dump(), lines=[_line_out(x) for x in result.lines]
+    )
 
 
 @router.put("/quotes/{quote_id}", response_model=QuoteDetail, summary="Angebotsentwurf speichern")
@@ -776,6 +798,8 @@ def update_quote(
     partner = _check_body(db, body)
     if "form_id" in body.model_fields_set:
         _set_form(db, actor, quote, "quote", body.form_id)
+    if "labor_template_id" in body.model_fields_set:
+        quote.labor_template_id = body.labor_template_id
     for key in (
         "partner_id",
         "contact_id",
@@ -875,6 +899,10 @@ def issue_quote(quote_id: uuid.UUID, actor: QuotesEdit, db: DbSession) -> QuoteD
         result.tax_total,
         result.gross_total,
     )
+    # Lohnanteil und Hinweistext festschreiben (1.1.0, Nr. 91)
+    quote.labor_total, quote.labor_text = I.labor_of(
+        db, quote.labor_template_id, result, quote.currency
+    )
     quote.status = "issued"
     quote.issued_at = utcnow()
     quote.issued_by = actor.id
@@ -952,6 +980,7 @@ def copy_quote(quote_id: uuid.UUID, actor: QuotesEdit, db: DbSession) -> QuoteDe
         footer_text=source.footer_text,
         discount_percent=source.discount_percent,
         discount_amount=source.discount_amount,
+        labor_template_id=source.labor_template_id,
         net_total=source.net_total,
         tax_total=source.tax_total,
         gross_total=source.gross_total,
@@ -1082,6 +1111,8 @@ def _quote_pdf(db: Session, user: User, quote: ErpQuote) -> bytes:
         header_text=quote.header_text,
         footer_text=quote.footer_text,
         terms=terms,
+        labor_total=detail.totals.labor_total or None,
+        labor_text=detail.totals.labor_text,
         draft=quote.status == "draft",
     )
     logo = ORG.logo_path()

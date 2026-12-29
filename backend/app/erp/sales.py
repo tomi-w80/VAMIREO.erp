@@ -265,6 +265,8 @@ class LineOut:
     base_total: Decimal | None = None
     line_total: Decimal | None = None
     price_source: str | None = None
+    #: Lohnanteil in % laut Preistabelle (Nr. 65) – auch bei festem Preis aus der Tabelle
+    labor_percent: Decimal | None = None
     problems: list[str] = field(default_factory=list)
 
 
@@ -362,14 +364,13 @@ def calculate(  # noqa: C901, PLR0912, PLR0913
             line.tax_rate_id, line.tax_rate = rate.id, rate.rate
         line.discount_percent = raw.discount_percent or None
         line.discount_amount = raw.discount_amount or None
+        found, hint = sale_price(db, item, partner, raw.quantity, day, price_mode, line.tax_rate)
+        line.labor_percent = found.labor_percent if found else None
         if raw.unit_price is not None:
             line.unit_price = raw.unit_price
             line.per_quantity = raw.per_quantity or Decimal(1)
             line.price_source = "manuell"
         else:
-            found, hint = sale_price(
-                db, item, partner, raw.quantity, day, price_mode, line.tax_rate
-            )
             if found is None:
                 line.problems.append(hint)
                 continue

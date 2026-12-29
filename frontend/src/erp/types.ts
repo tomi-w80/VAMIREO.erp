@@ -86,6 +86,8 @@ export type ItemSummary = {
   /** Beistellung (0.6.0, Nr. 64): Kunde, dem die Teile gehören */
   owner_partner_id?: string | null;
   owner?: string | null;
+  /** Hauptfoto (1.1.0, Nr. 90) für Vorschaubilder */
+  photo_id?: string | null;
 };
 
 export type Price = {
@@ -869,6 +871,9 @@ export type QuoteTotals = {
   gross_total: string;
   taxes: { rate: string; net: string; tax: string; gross: string }[];
   problems: string[];
+  /** Lohnanteil netto und Hinweistext (Angebot und Auftrag, 1.1.0, Nr. 91) */
+  labor_total?: string;
+  labor_text?: string | null;
 };
 
 export type QuoteSummary = {
@@ -897,6 +902,7 @@ export type QuoteDetail = QuoteSummary & {
   footer_text: string | null;
   discount_percent: string | null;
   discount_amount: string | null;
+  labor_template_id?: string | null;
   recipient_address: string;
   payment_terms: string | null;
   shipping_terms: string | null;
@@ -990,6 +996,7 @@ export type SalesOrderDetail = SalesOrderSummary & {
   footer_text: string | null;
   discount_percent: string | null;
   discount_amount: string | null;
+  labor_template_id?: string | null;
   recipient_address: string;
   payment_terms: string | null;
   shipping_terms: string | null;

@@ -88,7 +88,7 @@ def test_unbenutzter_artikel_wird_mit_stammdaten_geloescht(verkauf, db):
     event = db.execute(
         select(AuditEvent).where(AuditEvent.action == "erp.item.deleted")
     ).scalar_one()
-    assert event.details == {"prices": 1, "suppliers": 1, "customer_numbers": 1}
+    assert event.details == {"prices": 1, "suppliers": 1, "customer_numbers": 1, "photos": 0}
     # keine Artikelnummer oder Bezeichnung im Audit-Protokoll (SEC-003)
     assert "LOE-1" not in str(event.details)
 

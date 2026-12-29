@@ -9,6 +9,7 @@ import {
 } from "../api";
 import { Section, useSubmit } from "../components/admin/common";
 import { ItemPicker } from "./Boms";
+import { ItemThumb, useMainPhotos } from "./ItemPhotos";
 import { INVOICE_STATUS_CLASS, INVOICES, invoiceLabel } from "./Invoices";
 import { RETURN_STATUS_CLASS, ReturnForm } from "./Returns";
 import { MailPanel, type Open } from "./SalesLines";
@@ -529,6 +530,7 @@ function DeliveryEditor({
   }, [id, apply]);
 
   const editable = !!note?.can_edit;
+  const photos = useMainPhotos((editable ? lines : (note?.lines ?? [])).map((l) => l.item_id));
   const pickable = !!note?.can_pick;
   const partnerId = note?.partner_id;
   useEffect(() => {
@@ -917,11 +919,11 @@ function DeliveryEditor({
         Lager genommen – vorher lässt sich der Entwurf als Packzettel drucken.
       </p>
       <div className="table-wrap">
-        <table>
+        <table className="delivery-lines">
           <thead>
             <tr>
               <th scope="col">Pos.</th>
-              <th scope="col">Artikel / Beschreibung</th>
+              <th scope="col">Artikel</th>
               <th scope="col" className="num">
                 Menge
               </th>
@@ -938,72 +940,92 @@ function DeliveryEditor({
               )}
             </tr>
           </thead>
-          <tbody>
-            {(editable ? lines : note.lines.map(toEditLine)).map((l, index) => (
-              <tr key={l.key}>
-                <td>{l.kind === "item" ? index + 1 : ""}</td>
-                <td>
-                  {l.kind === "item" && (
-                    <span className="field-hint block">
-                      {l.item_number}
-                      {l.order_position
-                        ? ` · Auftragsposition ${l.order_position}`
-                        : ""}
-                    </span>
-                  )}
-                  {editable ? (
-                    <textarea
-                      aria-label={`Beschreibung Position ${index + 1}`}
-                      rows={2}
-                      value={l.description}
-                      onChange={(e) =>
-                        setLine(l.key, { description: e.target.value })
-                      }
-                    />
-                  ) : (
-                    <span className="pre-line">{l.description}</span>
-                  )}
-                  {!editable && l.kind === "item" && l.id && (
-                    <PickList line={note.lines.find((x) => x.id === l.id)} />
-                  )}
-                </td>
-                <td className="num">
-                  {l.kind === "item" &&
-                    (editable ? (
-                      <input
-                        className="num"
-                        inputMode="decimal"
-                        aria-label={`Menge Position ${index + 1}`}
-                        value={l.quantity}
-                        onChange={(e) =>
-                          setLine(l.key, { quantity: e.target.value })
-                        }
-                      />
-                    ) : (
-                      l.quantity
-                    ))}
-                </td>
-                <td>{l.unit_code ?? ""}</td>
-                {draft && note.sales_order_id && (
-                  <td className="num">{l.open_quantity ?? ""}</td>
+          {(editable ? lines : note.lines.map(toEditLine)).map((l, index) => {
+            const item = l.kind === "item";
+            const span = 3 + (draft && note.sales_order_id ? 1 : 0);
+            const description = (
+              <>
+                {editable ? (
+                  <textarea
+                    aria-label={`Beschreibung Position ${index + 1}`}
+                    rows={2}
+                    value={l.description}
+                    onChange={(e) =>
+                      setLine(l.key, { description: e.target.value })
+                    }
+                  />
+                ) : (
+                  <span className="pre-line">{l.description}</span>
                 )}
-                {editable && (
-                  <td>
-                    <button
-                      type="button"
-                      className="link danger"
-                      onClick={() => {
-                        setLines(lines.filter((x) => x.key !== l.key));
-                        setDirty(true);
-                      }}
-                    >
-                      Entfernen
-                    </button>
-                  </td>
+                {!editable && item && l.id && (
+                  <PickList line={note.lines.find((x) => x.id === l.id)} />
                 )}
-              </tr>
-            ))}
-          </tbody>
+              </>
+            );
+            const actions = editable && (
+              <td rowSpan={item ? 2 : 1}>
+                <button
+                  type="button"
+                  className="link danger"
+                  onClick={() => {
+                    setLines(lines.filter((x) => x.key !== l.key));
+                    setDirty(true);
+                  }}
+                >
+                  Entfernen
+                </button>
+              </td>
+            );
+            return (
+              <tbody key={l.key} className="line-group">
+                {item ? (
+                  <>
+                    <tr className="line-main">
+                      <td rowSpan={2}>{index + 1}</td>
+                      <td className="line-item">
+                        {l.item_id && (
+                          <ItemThumb item={{ id: l.item_id, item_number: l.item_number ?? "", photo_id: photos[l.item_id] }} />
+                        )}
+                        {l.item_number}
+                        {l.order_position ? (
+                          <span className="muted"> · Auftragsposition {l.order_position}</span>
+                        ) : null}
+                      </td>
+                      <td className="num">
+                        {editable ? (
+                          <input
+                            className="num"
+                            inputMode="decimal"
+                            aria-label={`Menge Position ${index + 1}`}
+                            value={l.quantity}
+                            onChange={(e) =>
+                              setLine(l.key, { quantity: e.target.value })
+                            }
+                          />
+                        ) : (
+                          l.quantity
+                        )}
+                      </td>
+                      <td>{l.unit_code ?? ""}</td>
+                      {draft && note.sales_order_id && (
+                        <td className="num">{l.open_quantity ?? ""}</td>
+                      )}
+                      {actions}
+                    </tr>
+                    <tr className="line-desc">
+                      <td colSpan={span}>{description}</td>
+                    </tr>
+                  </>
+                ) : (
+                  <tr className="text-line">
+                    <td />
+                    <td colSpan={span}>{description}</td>
+                    {actions}
+                  </tr>
+                )}
+              </tbody>
+            );
+          })}
         </table>
       </div>
       {editable && (

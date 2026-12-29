@@ -9,6 +9,25 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [1.1.0] - 2026-12-29 – Produktfotos, Kartonetiketten, Lohnanteil auf Angebot und Auftrag
+
+### Hinzugefügt
+
+- Produktfotos (Nr. 90): Jeder Artikel, gleich welcher Artikelart, kann bis zu 5 Fotos haben (JPG oder PNG, je höchstens 10 MB). Neuer Reiter „Fotos“ in der Artikelkarte zum Hochladen, Löschen und Umsortieren; das erste Foto ist das Hauptfoto. Pflege mit dem Recht „Artikel bearbeiten“ (Lagerleitung, ERP-Administration), sehen dürfen alle ERP-Rollen.
+- Das Hauptfoto steht beim Aufruf eines Artikels oben in der Artikelkarte und erscheint als kleines Bild in der Artikelliste, in der Artikelsuche, beim Buchen (auch nach dem Kamera-Scan) und in den Positionen von Angebot, Auftrag, Lieferschein und Rechnung in der Anwendung. Die PDF-Belege bleiben ohne Fotos.
+- Kartonetikett mit Foto: drei neue Etikettenformate (A6 105 × 148 mm, 100 × 150 mm, A4-Bogen 2 × 2 je A6) mit Artikelnummer, QR-Code, Hauptfoto und Bezeichnung 1 und 2. Artikel ohne Foto erhalten das Etikett ohne Bild; für Chargen gibt es das Format nicht.
+- Migration 0009 legt die Tabelle `erp_item_photos` an.
+- Hinweis Lohnanteil auch auf Angebot und Auftragsbestätigung (Nr. 91): Auswahl „Hinweis Lohnanteil“ im Kopf (Vorschlag: die als Vorschlag markierte Vorlage), Summe „darin Arbeitsleistung (netto)“ und Hinweistext in der Maske und auf dem PDF wie bei der Rechnung. Ausgeben bzw. Bestätigen schreibt Summe und Text fest; ein Auftrag aus einem Angebot übernimmt dessen Vorlage, eine Angebotskopie ebenso.
+- Migration 0010 ergänzt Angebot und Auftrag um Vorlage, Summe und Text des Lohnanteils; bestehende Entwürfe erhalten die Vorschlagsvorlage, ausgegebene Angebote und bestätigte Aufträge bleiben unverändert.
+
+### Geändert
+
+- Hochgeladene Fotos werden auf Schadsoftware geprüft, nach der Kameraausrichtung gedreht, auf höchstens 2.000 Pixel verkleinert und ohne Kamera-Metadaten (EXIF) gespeichert; das Audit-Protokoll nennt Position, Typ und Größe, aber keine Dateinamen.
+- Positionen in Angebot, Auftrag, Rechnung und Lieferschein sind zweizeilig: oben Artikel, Menge, Preise und Steuer, darunter die Beschreibung über die ganze Breite.
+- Textbausteine „Hinweis Lohnanteil“ gelten für Angebot, Auftragsbestätigung und Rechnung; der Vorschlag gilt für alle neuen Belege.
+- Artikel löschen entfernt auch die Fotos; `scripts/fachdaten-entfernen` nennt sie in der Übersicht.
+- Handbuch-Demodaten und Handbuchbilder enthalten gezeichnete Produktfotos (keine echten Aufnahmen).
+
 ## [1.0.0] - 2026-12-22 – Echtbetrieb
 
 ### Geändert

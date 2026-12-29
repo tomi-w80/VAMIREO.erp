@@ -21,6 +21,8 @@ import {
   money,
   TextField,
   toLineState,
+  LaborSelect,
+  LaborTotals,
   TotalsBlock,
   type LineState,
   type Open,
@@ -284,6 +286,7 @@ type HeadState = {
   footer_text: string;
   discount_percent: string;
   discount_amount: string;
+  labor_template_id: string;
   note: string;
 };
 
@@ -300,6 +303,7 @@ function toHeadState(q: QuoteDetail): HeadState {
     footer_text: q.footer_text ?? "",
     discount_percent: numInput(q.discount_percent),
     discount_amount: numInput(q.discount_amount),
+    labor_template_id: q.labor_template_id ?? "",
     note: q.note ?? "",
   };
 }
@@ -318,6 +322,7 @@ function toBody(head: HeadState, lines: LineState[]) {
     footer_text: opt(head.footer_text),
     discount_percent: toNum(head.discount_percent),
     discount_amount: toNum(head.discount_amount),
+    labor_template_id: head.labor_template_id || null,
     note: opt(head.note),
     lines: linesBody(lines),
   };
@@ -585,6 +590,12 @@ function QuoteEditor({
                 currentName={quote.form_name}
                 onChange={(v) => setH({ form_id: v })}
               />
+              <LaborSelect
+                id="qe-labor"
+                value={head.labor_template_id}
+                templates={templates("labor")}
+                onChange={(v) => setH({ labor_template_id: v })}
+              />
               <label htmlFor="qe-note">
                 Interne Notiz{" "}
                 <span className="field-hint">wird nicht gedruckt</span>
@@ -671,6 +682,7 @@ function QuoteEditor({
           onDiscount={setH}
           problemsTitle="Vor dem Ausgeben zu klären:"
         />
+        <LaborTotals totals={totals} />
         <TextField
           id="qe-footer"
           label="Schlusstext"
